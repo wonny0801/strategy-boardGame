@@ -1,0 +1,48 @@
+name: S14.1 military-market policy verification
+on:
+  push:
+    branches:
+      - feature/S14-1-military-market-ai
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression-and-paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: S13 and S13B historical regression with independent oracles
+        env:
+          PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-1-regression
+      - name: S14 adapter regression
+        env:
+          PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+        run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-1-adapter.json
+      - name: RNGFIX tech-choice log consistency
+        env:
+          PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+        run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-1-tech-log.json
+      - name: Fixed four-country military market policy paired cohort
+        env:
+          PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+        run: python 04_TESTS/S14/S14_1_PAIRED_COMPETITION.py --count 32 --start 5000 --focus --out /tmp/s14-1-focus
+      - name: Mixed opponent policy paired cohort
+        env:
+          PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+        run: python 04_TESTS/S14/S14_1_PAIRED_COMPETITION.py --count 32 --start 6000 --out /tmp/s14-1-mixed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s14-1-regression-paired
+          path: |
+            /tmp/s14-1-regression
+            /tmp/s14-1-adapter.json
+            /tmp/s14-1-tech-log.json
+            /tmp/s14-1-focus
+            /tmp/s14-1-mixed
+          if-no-files-found: warn

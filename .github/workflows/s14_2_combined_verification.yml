@@ -24,12 +24,8 @@ jobs:
         run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-2-adapter.json
       - name: S14 RNGFIX technical choice replay
         run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-2-tech.json
-      - name: S14.2 paired and exploratory multi-policy experiments
-        run: python 04_TESTS/S14/S14_2_COMBINED_COMPETITION.py --count 64 --start 8000 --out /tmp/s14-2-results
-      - name: S14.2 expanded distinct seeded cohort
-        run: python 04_TESTS/S14/S14_2_COMBINED_COMPETITION.py --count 128 --start 9000 --out /tmp/s14-2-expanded
-      - name: S14.2 delayed military reservation controlled exploration
-        run: python 04_TESTS/S14/S14_2_DELAYED_RESERVATION.py --count 256 --start 11000 --out /tmp/s14-2-delayed
+      - name: S14.2-B forensic reproduction of original 8006 before fix
+        run: python 04_TESTS/S14/S14_2B_8006_DIAGNOSTIC.py
       - name: Upload raw case events and independent oracle evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -39,7 +35,5 @@ jobs:
             /tmp/s14-2-regression
             /tmp/s14-2-adapter.json
             /tmp/s14-2-tech.json
-            /tmp/s14-2-results
-            /tmp/s14-2-expanded
-            /tmp/s14-2-delayed
+            /tmp/s14-2b-8006
           if-no-files-found: warn

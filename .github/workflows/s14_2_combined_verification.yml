@@ -1,0 +1,39 @@
+name: S14.2 combined market military robustness
+on:
+  push:
+    branches:
+      - feature/S14-2-combined-path-robustness
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: S13 S13-B and history hashes
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-2-regression
+      - name: S14 adapter regression
+        run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-2-adapter.json
+      - name: S14 RNGFIX technical choice replay
+        run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-2-tech.json
+      - name: S14.2 paired and exploratory multi-policy experiments
+        run: python 04_TESTS/S14/S14_2_COMBINED_COMPETITION.py --count 64 --start 8000 --out /tmp/s14-2-results
+      - name: Upload raw case events and independent oracle evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s14-2-robustness-artifact
+          path: |
+            /tmp/s14-2-regression
+            /tmp/s14-2-adapter.json
+            /tmp/s14-2-tech.json
+            /tmp/s14-2-results
+          if-no-files-found: warn

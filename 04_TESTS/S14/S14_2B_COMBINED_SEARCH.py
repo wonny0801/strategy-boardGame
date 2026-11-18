@@ -83,9 +83,10 @@ def main():
             assert e['post_state']['U_destroyed']-e['pre_state']['U_destroyed']==e['pre_state']['U']
             assert not any(a[0]=='U_PAID_MARKET_OWNER' for a in e['atoms'])
             assert takeovers[0]['step']<e['step']
+            assert e['post_state']['U_destroyed']-e['pre_state']['U_destroyed']==e['pre_state']['U']
             winning_cases.append({'index':i,'arm':arm,'owner':owner,'winner':winner,
                                   'relation':relation,'U_before_end':e['pre_state']['U'],
-                                  'U_destroyed':e['post_state']['U_destroyed']-e['pre_state']['U'],
+                                  'U_destroyed':e['post_state']['U_destroyed']-e['pre_state']['U_destroyed'],
                                   'takeover_step':takeovers[0]['step'],
                                   'end_step':e['step'],'round':e['round']})
           row={'index':i,'seed':m['seed'],'arm':arm,'policy_mapping':m['nation_to_agent'],

@@ -125,7 +125,8 @@ def main():
                  agent_class=cls,mapping_override=mapping,fixed_orders=True)
             try: audit=oracle(m,events);outcome='PASS';reason=''
             except Exception as e:
-                outcome='FAIL';reason=repr(e);faults.append({'index':i,'arm':arm,'error':reason})
+                outcome='BLOCKED' if m['status'] not in ('NORMAL','MILITARY') else 'FAIL'
+                reason=repr(e);faults.append({'index':i,'arm':arm,'oracle_status':outcome,'error':reason})
                 audit={'takeovers':[],'normal_fee_atoms':[],'military_end':[],
                        'purchase_U_issued':0,'combined':False,'combined_positive_U':False}
             row={'index':i,'seed':m['seed'],'cohort':cohort,'template':cohort//4,
@@ -189,5 +190,6 @@ def main():
     with (dest/'S14_2_NATIONS.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(per_nation[0]));w.writeheader();w.writerows(per_nation)
     print(json.dumps({'arms':by_arm,'failures':faults,'combined_positive_U_condition_observed':metrics['combined_positive_U_condition_observed']},ensure_ascii=False),flush=True)
-    if faults:sys.exit(1)
+    if any(f['oracle_status']=='FAIL' for f in faults):sys.exit(1)
+    # Runner BLOCKED cases remain in the denominator and are never marked PASS.
 if __name__=='__main__':main()

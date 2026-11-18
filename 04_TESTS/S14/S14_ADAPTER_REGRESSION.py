@@ -79,7 +79,12 @@ check('HASHSEED_ORDER_SORTED',lambda: (_ for _ in ()).throw(AssertionError('not 
 
 if __name__=='__main__':
  from pathlib import Path
- p=Path(__file__).resolve().parent/'S14_ADAPTER_REGRESSION_RESULTS.json'
+ import argparse,tempfile
+ parser=argparse.ArgumentParser()
+ parser.add_argument('--output',default=None,help='Separate JSON output path; default uses temporary directory')
+ opts=parser.parse_args()
+ p=Path(opts.output).resolve() if opts.output else Path(tempfile.mkdtemp(prefix='s14-adapter-check-'))/'S14_ADAPTER_REGRESSION_RESULTS.json'
+ p.parent.mkdir(parents=True,exist_ok=True)
  p.write_text(json.dumps(RESULTS,indent=2,ensure_ascii=False),encoding='utf-8')
- print(json.dumps({'PASS':sum(x['status']=='PASS' for x in RESULTS),'FAIL':sum(x['status']=='FAIL' for x in RESULTS)},ensure_ascii=False))
+ print(json.dumps({'PASS':sum(x['status']=='PASS' for x in RESULTS),'FAIL':sum(x['status']=='FAIL' for x in RESULTS),'output':str(p)},ensure_ascii=False))
  if any(x['status']=='FAIL' for x in RESULTS):print(json.dumps([x for x in RESULTS if x['status']=='FAIL'],ensure_ascii=False));raise SystemExit(1)

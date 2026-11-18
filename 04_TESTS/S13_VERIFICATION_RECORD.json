@@ -1,0 +1,320 @@
+{
+  "profile": "S13-ENGINE-TRIAL-v0.1",
+  "seed": 16520261118,
+  "statuses": {
+    "PASS": 95
+  },
+  "case_count": 95,
+  "events": 1359,
+  "matches": {
+    "MATCH-1": {
+      "status": "PASS",
+      "ended": "NORMAL",
+      "rounds": 6,
+      "events": 208,
+      "market_owner": null,
+      "U_created": 0,
+      "U_paid": 0,
+      "U_destroyed": 0,
+      "U": 0,
+      "seed": 16520261219
+    },
+    "MATCH-2": {
+      "status": "PASS",
+      "ended": "NORMAL",
+      "rounds": 6,
+      "events": 208,
+      "market_owner": null,
+      "U_created": 0,
+      "U_paid": 0,
+      "U_destroyed": 0,
+      "U": 0,
+      "seed": 16520261220
+    },
+    "MATCH-3": {
+      "status": "PASS",
+      "ended": "NORMAL",
+      "rounds": 6,
+      "events": 208,
+      "market_owner": null,
+      "U_created": 0,
+      "U_paid": 0,
+      "U_destroyed": 0,
+      "U": 0,
+      "seed": 16520261221
+    },
+    "MATCH-4": {
+      "status": "PASS",
+      "ended": "MILITARY",
+      "rounds": 6,
+      "events": 255,
+      "market_owner": null,
+      "U_created": 15,
+      "U_paid": 0,
+      "U_destroyed": 15,
+      "U": 0,
+      "seed": 16520261222
+    },
+    "MATCH-5": {
+      "status": "PASS",
+      "ended": "MILITARY",
+      "rounds": 6,
+      "events": 256,
+      "market_owner": "N03",
+      "U_created": 3,
+      "U_paid": 0,
+      "U_destroyed": 3,
+      "U": 0,
+      "seed": 16520261223
+    }
+  },
+  "s12_historical_original_rerun": {
+    "PASS": 37,
+    "SKIP": 2,
+    "BLOCKED": 1
+  },
+  "s12_historical_cases": [
+    {
+      "id": "S11-163-01",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-02",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-03",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-04",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-05",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-06",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-07",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-08",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-09",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-10",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-11",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-12",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-13",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-14",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-15",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-16",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-17",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-18",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-19",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-20",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-21",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-22",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-23",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-24",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-25",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-26",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-27",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-28",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-29",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-30",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-31",
+      "status": "SKIP",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-32",
+      "status": "SKIP",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-33",
+      "status": "BLOCKED",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-34",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-35",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-36",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-37",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-38",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-39",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    },
+    {
+      "id": "S11-163-40",
+      "status": "PASS",
+      "note": "S12 original isolated harness; turn() fixture not S13 legality evidence"
+    }
+  ],
+  "replay": {
+    "same_seed_a": "c55ff6fcd04bb0db348e10bb50bc412ef288d40b05fdf6e49694b806e7d61d5d",
+    "same_seed_b": "c55ff6fcd04bb0db348e10bb50bc412ef288d40b05fdf6e49694b806e7d61d5d",
+    "different_seed": "fb0f01e17ff34923343a2055796bb03088a34e3c3b1a0652cb6c6ec1fca1161d"
+  },
+  "input_output_hashes": {
+    "S12_CASE_RESULTS_WITH_ORACLES(2).csv": {
+      "sha256": "b8bac94813e0eb769f96280e73a65427afeb3f72973d442d5b0579c7a8952784",
+      "bytes": 11791
+    },
+    "S12_EXECUTABLE_TEST_HARNESS(2).py": {
+      "sha256": "91560676b12046355dc2c26b54741f150b9b6bf8b06bce2007044840c7ee59c2",
+      "bytes": 31635
+    },
+    "MASTER_HANDOFF_DEC165_2026-11-18.md": {
+      "sha256": "d2b33a0855b36aa4b9fa5a0eb7de12bb28920f1e3558294528a664920fc91998",
+      "bytes": 478569
+    },
+    "DEC165_MARKET_TAKEOVER_TRIAL_V0_1(1).md": {
+      "sha256": "8842a753a550870c396c936a04034a7bcdb9557aa69986eafc11295d12d569e7",
+      "bytes": 5924
+    },
+    "S13_COMPLETE_RULE_ENGINE.py": {
+      "sha256": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544",
+      "bytes": 31795
+    },
+    "S13_ENGINE_REGRESSION_TESTS.py": {
+      "sha256": "573f4e3b58c8adf5fc66aaa4f52d67b8aa88d962bf637660e5c73e732be40129",
+      "bytes": 19991
+    },
+    "S13_CASE_RESULTS.csv": {
+      "sha256": "1a3ddad486f7ea6bdc428279c6b029d7d3d31d6c210cf59b6dff20cb5b98012d",
+      "bytes": 13921
+    },
+    "S13_ACTUAL_EVENT_LOG.jsonl": {
+      "sha256": "4f0e0266d0acac0292689a877d970a600a332e0df7c9b10d4d4edb2dbf5aea1f",
+      "bytes": 5857640
+    }
+  },
+  "official_promoted": false,
+  "human_tests": 0,
+  "strategy_ai_tests": 0
+}

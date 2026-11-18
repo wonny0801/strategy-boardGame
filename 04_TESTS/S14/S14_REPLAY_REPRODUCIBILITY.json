@@ -1,0 +1,69 @@
+{
+  "base_run": "baseline 140 matches final sorted legal actions",
+  "crossprocess_PYTHONHASHSEED": [
+    11,
+    997
+  ],
+  "games_compared": 8,
+  "event_sha_same_all": true,
+  "cases": [
+    {
+      "game_id": "S14-BASE-0000",
+      "seed": 1400000,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0001",
+      "seed": 1407919,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0002",
+      "seed": 1415838,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0003",
+      "seed": 1423757,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0004",
+      "seed": 1431676,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0005",
+      "seed": 1439595,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0006",
+      "seed": 1447514,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    },
+    {
+      "game_id": "S14-BASE-0007",
+      "seed": 1455433,
+      "event_sha_identical": true,
+      "winner_identical": true,
+      "status_identical": true
+    }
+  ],
+  "known_previous_failure": "SPECIALS is set in S13B, unordered candidate enumeration changed RNG tie jitter; initial runs invalidated for reproducibility",
+  "fix": "S14Game.legal_actions returns sorted(super().legal_actions(n)); rules/available actions unchanged"
+}

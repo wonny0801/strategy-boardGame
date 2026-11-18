@@ -1,0 +1,60 @@
+{
+  "comparison_type": "AI policy heuristic ablation ONLY, not a game numeric patch",
+  "paired_games": 140,
+  "seeds_draft_objective_assignments_identical": true,
+  "old_all_completed": 140,
+  "new_all_completed": 140,
+  "changed_winner_games": 21,
+  "by_policy": {
+    "adaptive": {
+      "N": 82,
+      "wins_old": 50,
+      "wins_new": 55,
+      "mean_paired_VP_delta": 3.524,
+      "mean_paired_B_delta": 2.902
+    },
+    "economy": {
+      "N": 89,
+      "wins_old": 1,
+      "wins_new": 9,
+      "mean_paired_VP_delta": 13.809,
+      "mean_paired_B_delta": 0
+    },
+    "market": {
+      "N": 85,
+      "wins_old": 2,
+      "wins_new": 0,
+      "mean_paired_VP_delta": -16.612,
+      "mean_paired_B_delta": 21.494
+    },
+    "military": {
+      "N": 62,
+      "wins_old": 0,
+      "wins_new": 0,
+      "mean_paired_VP_delta": 0.903,
+      "mean_paired_B_delta": 37.387
+    },
+    "politics": {
+      "N": 86,
+      "wins_old": 68,
+      "wins_new": 65,
+      "mean_paired_VP_delta": 9.07,
+      "mean_paired_B_delta": 0
+    },
+    "random_legal": {
+      "N": 82,
+      "wins_old": 6,
+      "wins_new": 3,
+      "mean_paired_VP_delta": 4.537,
+      "mean_paired_B_delta": 2.695
+    },
+    "research": {
+      "N": 74,
+      "wins_old": 13,
+      "wins_new": 8,
+      "mean_paired_VP_delta": 0.365,
+      "mean_paired_B_delta": 0
+    }
+  },
+  "numeric_balance_patch": "NOT RUN (insufficient causal evidence, weak military/market exploration)"
+}

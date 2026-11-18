@@ -1,0 +1,46 @@
+[
+  {
+    "test": "ILLEGAL_ACTION_ZERO_CHANGE",
+    "status": "PASS"
+  },
+  {
+    "test": "IMMUTABLE_PUBLIC_SNAPSHOT",
+    "status": "PASS"
+  },
+  {
+    "test": "LEGAL_WORKER_CONSUMPTION",
+    "status": "PASS"
+  },
+  {
+    "test": "AFTER_ACTION_PURCHASE_AND_ADVANCE_GUARD",
+    "status": "PASS"
+  },
+  {
+    "test": "FOREIGN_TURN_REJECTED",
+    "status": "PASS"
+  },
+  {
+    "test": "DUPLICATE_GOAL_REJECTED",
+    "status": "PASS"
+  },
+  {
+    "test": "MARKET_COST_U0",
+    "status": "PASS"
+  },
+  {
+    "test": "EXTERNAL_TECH_CARD_CHOICE",
+    "status": "PASS"
+  },
+  {
+    "test": "SEED_DETERMINISM",
+    "status": "PASS"
+  },
+  {
+    "test": "SEVEN_AGENT_LEGAL_SELECTION",
+    "status": "PASS"
+  },
+  {
+    "test": "HASHSEED_ORDER_SORTED",
+    "status": "PASS"
+  }
+]

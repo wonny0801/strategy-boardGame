@@ -1,0 +1,169 @@
+{
+  "title": "PR #3 supervisor code audit - historical baseline preserved; new RNG-log fix separately measured",
+  "audit_date": "2026-11-18",
+  "branch": "migration/S14-baseline-results-20261118",
+  "source": "GitHub-layout local staging assembled from verified S14 zip and S13B source bytes; S13/S13B harness semantics match 04_TESTS/RUN_VERIFIED_REGRESSION.py",
+  "python_version": "3.13.5",
+  "baseline_main_commit": "d49394f57fc0cf0c2e5c6589a651259360229989",
+  "historical_baseline": {
+    "status": "PRESERVED_NOT_RERUN",
+    "games": 140,
+    "normal": 140,
+    "military": 0,
+    "experiment_id": "S14-AI-BASELINE-v0.1",
+    "original_runner_sha256": "7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76",
+    "original_agent_sha256": "c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a",
+    "known_limitation": "tech_choices logged via first RNG draw but passed to engine via second draw; random_legal may disagree; historical logs not audited retroactively",
+    "historical_csv_json_modified": false
+  },
+  "corrected_profile": "S14-RNG-LOG-FIX-v0.2",
+  "new_game_id_prefix": "S14-RNGFIX-",
+  "new_output_prefix": "S14_RNGFIX_",
+  "numeric_or_DEC_changes": 0,
+  "input_source_sha256": {
+    "S13B_COMPLETE_RULE_ENGINE.py": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544",
+    "S14_AGENTS.py": "c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a",
+    "S14_SIMULATION_RUNNER.py_corrected": "51c7d33381103d83d980ddcb46c16b7fc34072e3741b3b0a06336277491f0a35",
+    "S14_TECH_LOG_CONSISTENCY_TEST.py": "ca891f901f7c401fce3f07666b5f90923dde566e9946d720c8d9a7f5dc0eb368",
+    "S14_ADAPTER_REGRESSION.py_isolated_output": "6d9e9bb01e90baa20bf9c2dc4bdfcd7e1fdc8f7aed39f6292690eed4c0273e7b"
+  },
+  "runs": {
+    "S13_historical_regression": {
+      "status": "PASS",
+      "passed": 95,
+      "failed": 0,
+      "seed": "as fixed in original S13 regression harness"
+    },
+    "S13B_independent_regression": {
+      "status": "PASS_WITH_POLICY_EXCLUSIONS",
+      "passed": 77,
+      "failed": 0,
+      "skipped": 2,
+      "blocked": 1,
+      "historical_S11": {
+        "passed": 37,
+        "skipped": 2,
+        "blocked": 1
+      },
+      "seed": "as fixed in original S13B independent harness"
+    },
+    "historical_output_sha256_comparison": {
+      "status": "PASS",
+      "equal": 4,
+      "total": 4,
+      "sha256": {
+        "S13_CASE_RESULTS.csv": "1a3ddad486f7ea6bdc428279c6b029d7d3d31d6c210cf59b6dff20cb5b98012d",
+        "S13_ACTUAL_EVENT_LOG.jsonl": "4f0e0266d0acac0292689a877d970a600a332e0df7c9b10d4d4edb2dbf5aea1f",
+        "S13B_CASE_RESULTS.csv": "e24e946908d52fbe78a68426a6d505dbab90493ec36ade7fbf7d1dd43066c154",
+        "S13B_EVENT_LOG.jsonl": "edd8c27d19489d82a360910e789631be60d7db2c2f63ea2417591c7c24db847e"
+      }
+    },
+    "S14_adapter": {
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "fixture_seed": 14342,
+      "output": "isolated --output; tracked S14_ADAPTER_REGRESSION_RESULTS.json unchanged"
+    },
+    "tech_selection_audit": {
+      "status": "PASS",
+      "four_country_six_round_matches": 8,
+      "all_normal": 8,
+      "placements_checked": 964,
+      "random_legal_tech_calls_checked": 195,
+      "claimed_tech_cards_checked": 51,
+      "one_choice_call_per_placement": true,
+      "log_equals_engine_input": true,
+      "claimed_card_matches_input": true,
+      "controlled_random_card": {
+        "seed": 19127,
+        "selected": "T1-03",
+        "executed": "T1-03"
+      },
+      "determinism_retested_indices": [
+        0,
+        3
+      ],
+      "repeat_event_and_decision_sha256_equal": true,
+      "seeds": [
+        1400000,
+        1407919,
+        1415838,
+        1423757,
+        1431676,
+        1439595,
+        1447514,
+        1455433
+      ],
+      "per_game_event_replay_sha256": [
+        "3d2c34091080a19b56181862f600bfcd9d573901c1d50d02dc936e0c1ed722cc",
+        "92ccbe97086598f3d17d6822dbf29e94499b9119d6e6e3f1da17c20cd9b4e59b",
+        "a73756b96965aab98b08008cd8b4d33213afd51c5bf49e347f9a18f600512140",
+        "6ac4cb3c76e6293a65b17d100c5c0a2aa65e8d396698bd76d46be27ed3fdce38",
+        "a07d34cb6d7e0eb84a971e84bd0e6fcec241d36edd8e704d61e96174c9d9e133",
+        "4df506da9d5bcb4358e206af2f55b9e695d5d66dc3a48548d89d38a9569562f8",
+        "f7bd2f37cd3de19c918e8b11fe95d1cf0b26d65c021d3a1794c14735e992dc5f",
+        "20aabfc51f6d637abce3a931b6085c6b8906a09554fd50f1808fa884d1494be5"
+      ]
+    },
+    "CLI_smoke": {
+      "status": "PASS",
+      "games": 6,
+      "normal": 6,
+      "military": 0,
+      "failed": 0,
+      "seeds": [
+        1400000,
+        1407919,
+        1415838,
+        1423757,
+        1431676,
+        1439595
+      ],
+      "csv_sha256": "738c3176a5485a834e3971e969caf61c69bdb382130b9044b3323fb1faa5ea70",
+      "output_in_temp_only": true,
+      "old_csv_overwritten": false
+    },
+    "cross_historical_new_comparison": {
+      "old_baseline_first_six_winners": [
+        "N01",
+        "N03",
+        "N04",
+        "N02",
+        "N04",
+        "N04"
+      ],
+      "new_rngfix_first_six_winners": [
+        "N02",
+        "N03",
+        "N04",
+        "N02",
+        "N04",
+        "N04"
+      ],
+      "note": "Changed game_id prefix alone changes replay event hash; winner difference in first seed demonstrates actual behavior changed, but no broad balance claim."
+    }
+  },
+  "statuses": {
+    "PASS": "Scoped runs listed above",
+    "FAIL": "0 observed in executed tests",
+    "SKIP": "S11 historical #31/#32 retained",
+    "BLOCKED": "S11 historical #33 retained; S14 military & market strategy success not established",
+    "NOT_RUN": [
+      "full historical S14 140-game rerun",
+      "historical decision log exhaustive mismatch count",
+      "new 140-game RNGFIX balance trial",
+      "human play / time"
+    ]
+  },
+  "reproduce": {
+    "bash": [
+      "export PYTHONPATH=\"$PWD/03_ENGINE:$PWD/03_ENGINE/agents:$PWD/03_ENGINE/runners:$PWD/04_TESTS\"",
+      "python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-pr3-regression",
+      "python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-pr3-adapter.json",
+      "python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-pr3-tech.json",
+      "python 03_ENGINE/runners/S14_SIMULATION_RUNNER.py --out /tmp/s14-pr3-smoke --count 6"
+    ]
+  },
+  "result_scope_note": "The environment could not git clone the private repository via network; files were staged in exact GitHub path layout from the verified S14 transfer zip and previously supplied inputs. The GitHub committed Python source SHA256 was compared against staged test source. Re-run commands are included for a native git checkout; a native checkout execution remains NOT RUN."
+}

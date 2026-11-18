@@ -32,6 +32,11 @@ def validate(row, events):
     for event in events:
         led=event['U_ledger']
         assert led['issued']==led['paid']+led['destroyed']+led['outstanding']
+        if event['action']=='PURCHASE_OIL' and event['legality']:
+            bought=sum(x[1] for x in event['atoms'] if len(x)==2 and x[0]=='U')
+            assert bought>0 and bought%3==0
+            assert event['post_state']['U_created']==event['pre_state']['U_created']+bought
+            assert event['post_state']['U']==event['pre_state']['U']+bought
         if event['action']=='APPROVE_ECON-MARKET-TAKEOVER' and event['legality']:
             pre=event['pre_state']; post=event['post_state']
             assert post['market_owner']==event['player']
@@ -49,6 +54,8 @@ def validate(row, events):
         if event['action']=='MILITARY_AUTO_END':
             assert event['termination_branch']=='MILITARY'
             assert led['outstanding']==0
+            assert event['post_state']['U_destroyed']==event['pre_state']['U_destroyed']+event['pre_state']['U']
+            assert event['post_state']['U_paid']==event['pre_state']['U_paid']
     if row['status']=='MILITARY':
         assert row['U_outstanding']==0
     if row['status']=='NORMAL':
@@ -81,7 +88,17 @@ def main():
             try:validate(m,events)
             except Exception as exc:failures.append({'index':i,'arm':arm,'error':repr(exc),'status':m['status'],'runner_error':m['errors']})
             pair[arm]=(m,ns,events)
-            raw.append({'index':i,'arm':arm,'seed':m['seed'],'status':m['status'],
+            approvals=[e for e in events if e['action']=='APPROVE_ECON-MARKET-TAKEOVER' and e['legality']]
+            first_approval=approvals[0]['step'] if approvals else None
+            raw.append({'pre_takeover_U':sum(e['pre_state']['U'] for e in approvals),
+                'pre_takeover_U_positive':sum(e['pre_state']['U']>0 for e in approvals),
+                'post_takeover_U_issued':sum(
+                    sum(x[1] for x in e['atoms'] if len(x)==2 and x[0]=='U')
+                    for e in events if first_approval is not None and e['step']>first_approval
+                    and e['action']=='PURCHASE_OIL' and e['legality']),
+                'military_U_destroyed':sum(e['pre_state']['U'] for e in events if e['action']=='MILITARY_AUTO_END'),
+                'military_with_market_owner':bool(m['status']=='MILITARY' and m['market_owner']),
+                'index':i,'arm':arm,'seed':m['seed'],'status':m['status'],
                 'end_round':m['end_round'],'winner':m['winner'],
                 'draft':m['draft_order'],'objectives':m['objectives'],
                 'mapping':m['nation_to_agent'],'seats':m['seat_order'],
@@ -137,6 +154,11 @@ def main():
             'takeovers':sum(bool(r['market_owner']) for r in rows),
             'takeover_approvals':sum(r['takeover_approvals'] for r in rows),
             'U_market_paid':sum(r['market_fee_atoms'] for r in rows),
+            'takeovers_inheriting_positive_U':sum(r['pre_takeover_U_positive'] for r in rows),
+            'U_outstanding_at_takeover':sum(r['pre_takeover_U'] for r in rows),
+            'U_issued_after_takeover':sum(r['post_takeover_U_issued'] for r in rows),
+            'military_U_destroyed':sum(r['military_U_destroyed'] for r in rows),
+            'military_with_market_owner':sum(r['military_with_market_owner'] for r in rows),
             'U_created':sum(r['U_created'] for r in rows),
             'U_paid':sum(r['U_paid'] for r in rows),
             'U_destroyed':sum(r['U_destroyed'] for r in rows)}

@@ -1,0 +1,44 @@
+name: S14.3 same-owner robustness
+on:
+  push:
+    branches:
+      - feature/S14-3-same-owner-robustness
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS:04_TESTS/S14
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: S13 and S13-B preserved regressions
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-3-regression
+      - name: S14 engine adapter
+        run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-3-adapter.json
+      - name: S14 RNG choice replay
+        run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-3-tech.json
+      - name: S14.2-B strict fail-closed gates
+        run: python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+      - name: S14.2-B 8006 boundary regression
+        run: python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+      - name: S14.3 paired market-to-military competition and historical 13005 replay
+        run: python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 96 --out /tmp/s14-3-search
+      - name: Upload all raw events and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s14-3-robustness
+          path: |
+            /tmp/s14-3-regression
+            /tmp/s14-3-adapter.json
+            /tmp/s14-3-tech.json
+            /tmp/s14-2b-gates
+            /tmp/s14-3-search
+          if-no-files-found: warn

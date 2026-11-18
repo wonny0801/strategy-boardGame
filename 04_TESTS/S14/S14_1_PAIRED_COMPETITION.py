@@ -109,6 +109,11 @@ def main():
                 'candidate_vp':v['final_VP'] if trial_row['status']=='NORMAL' else '',
                 'delta_vp':v['final_VP']-c['final_VP'] if control_row['status']==trial_row['status']=='NORMAL' else '',
                 'control_B':c['B_final'],'candidate_B':v['B_final'],
+                'control_M':c['M_final'],'candidate_M':v['M_final'],
+                'control_O':c['O_final'],'candidate_O':v['O_final'],
+                'control_G':c['G_final'],'candidate_G':v['G_final'],
+                'control_military_gap':max(125,sum(x['M_final'] for k,x in control_by.items() if k!=n)+1)-c['M_final'],
+                'candidate_military_gap':max(125,sum(x['M_final'] for k,x in trial_by.items() if k!=n)+1)-v['M_final'],
                 'control_win':control_row['winner']==n,'candidate_win':trial_row['winner']==n})
     def military_diagnostics(arm):
         result=[]
@@ -116,7 +121,9 @@ def main():
             if row['policy']!='military':continue
             i=row['index'];n=row['nation']
             # Military national states are collected separately below in a follow-up diagnostic.
-            result.append({'index':i,'nation':n,'B_control':row['control_B'],'B_candidate':row['candidate_B']})
+            result.append({'index':i,'nation':n,'B_control':row['control_B'],'B_candidate':row['candidate_B'],
+               'M_candidate':row['candidate_M'],'O_candidate':row['candidate_O'],
+               'G_candidate':row['candidate_G'],'military_gap':row['candidate_military_gap']})
         return result[:16]
     def arm_stats(arm):
         rows=[r for r in raw if r['arm']==arm]

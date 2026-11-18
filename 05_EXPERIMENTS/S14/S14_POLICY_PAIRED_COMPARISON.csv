@@ -1,4 +1,4 @@
-game_id,nation,policy,seed,old_policy_v1_win,new_policy_v2_win,old_VP,new_VP,paired_VP_delta,old_oil_bought,new_oil_bought,old_B_end,new_B_end
+﻿game_id,nation,policy,seed,old_policy_v1_win,new_policy_v2_win,old_VP,new_VP,paired_VP_delta,old_oil_bought,new_oil_bought,old_B_end,new_B_end
 S14-BASE-0000,N01,economy,1400000,0,1,48,83,35,0,0,15,15
 S14-BASE-0000,N02,random_legal,1400000,1,0,67,52,-15,13,14,58,57
 S14-BASE-0000,N03,research,1400000,0,0,50,51,1,0,0,15,15

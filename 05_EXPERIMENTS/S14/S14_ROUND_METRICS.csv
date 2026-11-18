@@ -1,4 +1,4 @@
-game_id,round,nation,P,G,O,B,M,R,Q,VP,oil_spent_cumulative,rate_next,U_outstanding,market_owner
+﻿game_id,round,nation,P,G,O,B,M,R,Q,VP,oil_spent_cumulative,rate_next,U_outstanding,market_owner
 S14-BASE-0000,1,N01,32,60,0,15,15,0,106,52,0,100,0,
 S14-BASE-0000,1,N02,78,60,5,18,18,0,63,6,0,100,0,
 S14-BASE-0000,1,N03,32,95,4,15,20,79,50,12,0,100,0,

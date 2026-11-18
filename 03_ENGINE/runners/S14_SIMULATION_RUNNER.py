@@ -17,9 +17,11 @@ def j(o):return json.dumps(o,sort_keys=True,ensure_ascii=False,separators=(',','
 def assignments(i):
     # 7-policy balanced cyclic shifts; within group rotate nation offset and four distinct agents
     rng=random.Random(9713+i*38119);pool=list(POLICIES);rng.shuffle(pool);return {n:pool[k] for k,n in enumerate(NAMES)}
-def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE):
-    seed=1400000+7919*i; t0=time.perf_counter(); mapping=assignments(i)
-    agents={n:Agent(mapping[n],seed+104729*k) for k,n in enumerate(NAMES)}
+def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE, agent_class=None, mapping_override=None, fixed_orders=False):
+    seed=1400000+7919*i; t0=time.perf_counter(); mapping=dict(mapping_override) if mapping_override is not None else assignments(i)
+    if set(mapping)!=set(NAMES):raise ValueError('mapping must cover exactly four nations')
+    actor_class=agent_class or Agent
+    agents={n:actor_class(mapping[n],seed+104729*k) for k,n in enumerate(NAMES)}
     sr=random.Random(seed);draft=sr.sample(NAMES,4);avail=[f'NO-{k:02}' for k in range(1,5)]; objectives={}
     for n in draft:
         legal=avail+[f'NO-{int(n[-1])+4:02}'];target=agents[n].objective(n,legal); objectives[n]=target
@@ -35,7 +37,7 @@ def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE):
             available_numbers=set(range(1,5));selections={}
             for n in priority:
                 observation=g.observe(n);observation['round']=round_no
-                pick=agents[n].action_number(available_numbers,observation)
+                pick=NAMES.index(n)+1 if fixed_orders else agents[n].action_number(available_numbers,observation)
                 if pick not in available_numbers:raise AssertionError('illegal order selection')
                 available_numbers.remove(pick);selections[n]=pick
             g.start_round(order_choices=selections);history.append({'round':round_no,'priority':priority,'numbers':selections,'order':list(g.order)})

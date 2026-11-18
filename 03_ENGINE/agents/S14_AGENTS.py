@@ -151,7 +151,7 @@ class Agent:
   if a=='MIL-VICTORY':
    if r<4:return -1000.0
    if deficit==0 and O>=fee:return 2500.0
-   if deficit<=32 and O>=fee:return 1700.0
+   if deficit<=19 and O>=fee:return 1700.0
    return -500.0
   # Late-turn zero-rate ECON cash cannot fund S; keep support above caution.
   if a=='POL-U':
@@ -181,7 +181,9 @@ class Agent:
   if a=='MIL-F':
    return 110.0 if deficit>0 and B<80 else -130.0
   if a.startswith('REINFORCE-') and deficit>0:
-   return 280.0 if r<=5 else 70.0
+   # Spend one worker to gain two: otherwise four workers cannot fund
+   # political stability, oil, gold, and military growth in the same round.
+   return 2100.0 if r<=5 else 1150.0
   return 0.0
 
  def select(self,obs):

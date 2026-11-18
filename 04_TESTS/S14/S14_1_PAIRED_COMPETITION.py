@@ -59,6 +59,7 @@ def main():
     p.add_argument('--out',required=True)
     p.add_argument('--count',type=int,default=32)
     p.add_argument('--start',type=int,default=5000)
+    p.add_argument('--trace-index',type=int,default=None)
     p.add_argument('--focus',action='store_true',help='Rotating four-country military/market/economy/research competitive cohort')
     args=p.parse_args()
     if args.count<1:raise ValueError('count must be positive')
@@ -74,6 +75,9 @@ def main():
             m,ns,events,decisions=runner.run_one(
                 i,engine,source,profile='S14.1-RNGFIX-v0.2-'+arm,
                 agent_class=cls,mapping_override=mapping,fixed_orders=True)
+            if i==args.trace_index and arm=='candidate':
+                n=next(n for n in NAMES if mapping[n]=='military')
+                print('MILITARY_TRACE',json.dumps([{'r':e['round'],'a':e['action'],'B':e['post_state']['players'][n]['B'],'S':e['post_state']['players'][n]['S'],'M':e['post_state']['players'][n]['M'],'G':e['post_state']['players'][n]['G'],'O':e['post_state']['players'][n]['O'],'P':e['post_state']['players'][n]['P']} for e in events if e['player']==n and e['action'] not in ('ADVANCE',)],ensure_ascii=False))
             try:validate(m,events)
             except Exception as exc:failures.append({'index':i,'arm':arm,'error':repr(exc),'status':m['status'],'runner_error':m['errors']})
             pair[arm]=(m,ns,events)

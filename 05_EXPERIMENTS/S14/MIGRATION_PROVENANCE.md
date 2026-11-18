@@ -10,7 +10,8 @@
 - `03_ENGINE/S14_AI_COMPETITION_ENGINE.py`: 이전 S13-B를 상속하는 S14 행동 공개스냅샷/합법 액션 어댑터.
 - `03_ENGINE/agents/S14_AGENTS.py`: 7정책 최종 v2, 소스 SHA256 `c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a`.
 - `03_ENGINE/agents/S14_AGENTS_ABLATION_V1.py`: 동일조건 정책 전후 비교를 위한 이전 휴리스틱.
-- `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`: 4국6R 실제 게임/국가 CSV 및 gzip 이벤트의 재생성 가능 부분.
+- `06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py`: **S14 140경기 역사적 실행기 원본**. 과거 S14 ZIP의 `S14_DELIVERABLES/S14_SIMULATION_RUNNER.py` 바이트를 변경 없이 보존. SHA256 `7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76`, Git blob SHA-1 `bcaef2dff8e76323f1ecf0dc525ac6107c13244a`, 14,569 bytes. 기술 선택 RNG 중복 호출 결함을 포함한 당시 실행 코드이며 과거 결과의 재현·감사용으로만 사용.
+- `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`: 후속 수정판 `S14-RNG-LOG-FIX-v0.2`; 역사적 실행기와 별도 파일이고 현재 내용은 변경하지 않음.
 - `04_TESTS/S14/`: 어댑터 회귀 원본/기록, 이전 S13/S13-B 회귀 결과, 크로스 해시시드 8경기 재현성 기록.
 - `05_EXPERIMENTS/S14/`: 140경기·560국가·3,360 국가라운드·140쌍 정책 비교 CSV, 정책/국가 합산 JSON, 분석/패치 후보/사례별 소스 매니페스트/완료 요약.
 - `00_PROJECT_CONTROL/CURRENT.md`, `MASTER_HANDOFF_CURRENT.md`, `MPR_GAP_AND_TEST_REGISTER_CURRENT.md`: **기존 정본 경로 업데이트**, 역사 원형 본문 및 의도된 상태 구분 보존.
@@ -54,3 +55,11 @@ CSV 전부 원본처럼 UTF-8 BOM과 CRLF을 보존해 Git 이관; Git blob SHA1
 - **후속 코드의 별도 식별:** `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 `S14-RNG-LOG-FIX-v0.2`로 수정돼 동일 `tech` 객체를 기록과 실행에 재사용한다. 경기 ID는 `S14-RNGFIX-####`, 출력 파일은 `S14_RNGFIX_*`, `trial_profile`에 버전 접미사를 명시한다. 같은 seed라도 에이전트 RNG 경로가 달라 경기·이벤트·승률이 달라질 수 있으므로 과거 140경기와 합산/소급 재평가를 금지한다.
 - **2026-11-18 P0 보완 검증:** 별도 4국6R 8경기 행동 964회에서 `tech_choices` 정확히 1회/행동, 기록·엔진 전달 일치, 무작위 정책 선택 195회, 실제 선점 51건 대조; 2경기 반복 event/decision SHA 일치. 추가 CLI 6경기 모두 NORMAL. 격리된 S13 95 PASS, S13B 77 PASS/2 SKIP/1 BLOCKED, 역사 해시4종 일치; 어댑터 11 PASS. `04_TESTS/S14/S14_PR3_AUDIT_VERIFICATION.json` 참조. 원본 140경기는 재실행하지 않았다.
 - PR 병합 여부는 GitHub PR 상태에서만 확인한다. 문서에 특정 시점 '병합 전'을 현행 영구 상태로 고정하지 않는다.
+
+## 2차 감사: 역사 실행기 원본 GitHub 보존
+
+- 근거 아카이브: `S14_AI_STRATEGY_BALANCE_PACKAGE_2026-11-18.zip`의 정확한 멤버 `S14_DELIVERABLES/S14_SIMULATION_RUNNER.py`.
+- **원본 검증 PASS:** ZIP 멤버 14,569 bytes, SHA256 `7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76` (총감독 제공 기대값과 일치). Git blob SHA-1 `bcaef2dff8e76323f1ecf0dc525ac6107c13244a`는 이관 당시 기존 Git 객체와 동일. 새 `06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py` 경로에 **그 Git 객체를 직접 재사용**하므로 원본 내용의 인코딩·줄바꿈·공백이 수정되지 않음.
+- 사용 방법: 저장소 루트에서 S13B 엔진과 S14 정책 및 어댑터 모듈을 `PYTHONPATH`로 지정한 후 `python 06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py --count 1 --out /tmp/s14-historical-audit` (Windows는 별도 경로 사용). **원본 재현은 격리된 출력 디렉터리에서만 수행하고, 기록된 140경기 CSV/JSON이나 원본 ZIP을 덮어쓰지 않는다.**
+- 역사 실행기의 `agent.tech_choices(obs)` 2회 호출 결함은 의도적으로 보존한다. 해당 결함을 고치면 역사 버전이 아니며, 수정판은 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`에 별도로 존재한다.
+- 이 GitHub 아카이브 보존 작업에서는 **경기 실행 NOT RUN**. 과거 140경기 원본 결과·승률·시드·통계 변경0, DEC 및 S8~S13 시험 승인값 변경0.

@@ -5,7 +5,7 @@
 - 규칙 엔진: `03_ENGINE/S13B_COMPLETE_RULE_ENGINE.py` (기존 main의 검증 원본, SHA256 `150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544`).
 - S14 엔진 어댑터: `03_ENGINE/S14_AI_COMPETITION_ENGINE.py`.
 - 정책: `03_ENGINE/agents/S14_AGENTS.py` (과거 실행 원본 SHA256 `c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a`).
-- 원본 140경기 실행기는 역사적 ZIP에만 이전 코드로 보관됨. 현재 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 **기술 선택 RNG/로그 일치 수정판 `S14-RNG-LOG-FIX-v0.2`**. `--out` 필수이고 `S14_RNGFIX_*` 결과와 `S14-RNGFIX-*` 경기 ID만 생성하므로 역사 S14 140경기와 비교/합산 금지.
+- 원본 140경기 실행기는 GitHub `06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py`에 **수정 전 원본 바이트**로 보존됨 (원본 ZIP 멤버 `S14_DELIVERABLES/S14_SIMULATION_RUNNER.py`; SHA256 `7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76`). 현재 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 **기술 선택 RNG/로그 일치 수정판 `S14-RNG-LOG-FIX-v0.2`**. `--out` 필수이고 `S14_RNGFIX_*` 결과와 `S14-RNGFIX-*` 경기 ID만 생성하므로 역사 S14 140경기와 비교/합산 금지.
 - Python 표준 라이브러리만 사용. Python 3.10 이상.
 
 ## 저장소 루트에서 실행 (bash)
@@ -46,3 +46,28 @@ python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output "$env:TEMP/s14-tec
 6. 시장 인수 성공0, 군사 즉시종료0, 규칙 수치 패치 NOT RUN, 인간 플레이시간 NOT RUN.
 
 7. 원본 S14 기술 카드 선택은 이중 RNG 호출에 의해 로그가 실제 실행과 달라질 수 있다. 역사 로그의 기술 선택 필드는 독립 검증 증거가 아니며, 원본 결과와 수정판의 실험 계보는 `MIGRATION_PROVENANCE.md`의 P0 내용을 참고한다.
+
+## 과거 140경기 실행기 원본 재현 용도 (신규 실행을 요청할 때에만)
+
+- 역사적 원본 코드: [`06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py`](../../06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py)
+- 원본 ZIP 내 위치: `S14_DELIVERABLES/S14_SIMULATION_RUNNER.py`
+- 바이트 검증 기준: SHA-256 `7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76`, 14,569 bytes. 원본은 **기술 선택 RNG 이중 추첨 오류를 포함한 그대로**이며 감사·역사 재현용으로만 사용한다.
+- 현재 수정 실행기 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 기록과 실행에서 한 번 추첨하는 `S14-RNG-LOG-FIX-v0.2`로 계속 유지한다. 두 실행 결과는 다른 실험 계보이므로 결과 합산/소급 재평가 금지.
+
+저장소 루트에서 구분된 빈 출력 디렉터리로만 실행할 수 있다 (아래는 **실행 방법 설명이며 이번 원본 보관 작업에서 실행하지 않았다**).
+
+```bash
+export PYTHONPATH="$PWD/03_ENGINE:$PWD/03_ENGINE/agents:$PWD/03_ENGINE/runners"
+python 06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py --count 1 --out /tmp/s14-historical-replay
+# 기록된 기준선 파일을 보호하기 위해 05_EXPERIMENTS/S14/를 --out에 사용하지 않는다.
+```
+
+실행기 원본 검증:
+
+```bash
+sha256sum 06_ARCHIVE/S14/S14_SIMULATION_RUNNER_BASELINE_V0_1.py
+# 기대: 7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76
+```
+
+- 실제 140경기 원본 통계 및 CSV는 그대로 보존되어 있다.
+- 2차 감사에서 수행한 것은 ZIP 추출·SHA256 검증·기존 Git blob 보존·문서 갱신뿐이다. **원본 140경기 재실행 NOT RUN**.

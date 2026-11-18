@@ -151,7 +151,7 @@ class Agent:
   if a=='MIL-VICTORY':
    if r<4:return -1000.0
    if deficit==0 and O>=fee:return 2500.0
-   if deficit<=18 and O>=fee and G>=90:return 550.0
+   if deficit<=32 and O>=fee:return 1700.0
    return -500.0
   # Late-turn zero-rate ECON cash cannot fund S; keep support above caution.
   if a=='POL-U':

@@ -110,6 +110,14 @@ def main():
                 'delta_vp':v['final_VP']-c['final_VP'] if control_row['status']==trial_row['status']=='NORMAL' else '',
                 'control_B':c['B_final'],'candidate_B':v['B_final'],
                 'control_win':control_row['winner']==n,'candidate_win':trial_row['winner']==n})
+    def military_diagnostics(arm):
+        result=[]
+        for row in pair_rows:
+            if row['policy']!='military':continue
+            i=row['index'];n=row['nation']
+            # Military national states are collected separately below in a follow-up diagnostic.
+            result.append({'index':i,'nation':n,'B_control':row['control_B'],'B_candidate':row['candidate_B']})
+        return result[:16]
     def arm_stats(arm):
         rows=[r for r in raw if r['arm']==arm]
         return {'attempted':len(rows),'normal':sum(r['status']=='NORMAL' for r in rows),
@@ -125,7 +133,7 @@ def main():
         'engine_sha256':engine,'control_agent_sha256':control,'candidate_agent_sha256':trial,
         'count':args.count,'start':args.start,'indices':list(range(args.start,args.start+args.count)),
         'focus':args.focus,'control':arm_stats('control'),'candidate':arm_stats('candidate'),
-        'failure_count':len(failures),'failures':failures,
+        'failure_count':len(failures),'failures':failures,'military_B_samples':military_diagnostics('candidate'),
         'interpretation':'Policy comparison only; no numerical game-balance attribution.'}
     with (dest/'S14_1_PAIRED_NATIONS.csv').open('w',newline='',encoding='utf-8') as f:
         w=csv.DictWriter(f,fieldnames=pair_rows[0]);w.writeheader();w.writerows(pair_rows)

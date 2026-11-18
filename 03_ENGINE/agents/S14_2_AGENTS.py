@@ -6,10 +6,10 @@ class Agent(S141Agent):
     All choices use public observation; no state injection or privileged engine access.
     """
     def __init__(self, policy, seed):
-        assert policy in ('hybrid', 'hybrid_late', 'military', 'market',
+        assert policy in ('hybrid', 'hybrid_late', 'military_wait', 'military', 'market',
                           'economy', 'politics', 'research', 'adaptive', 'random_legal')
         self.strategy=policy
-        super().__init__('market' if policy.startswith('hybrid') else policy, seed)
+        super().__init__('market' if policy.startswith('hybrid') else 'military' if policy=='military_wait' else policy, seed)
 
     def _set_phase(self, obs):
         if not self.strategy.startswith('hybrid'):
@@ -29,6 +29,16 @@ class Agent(S141Agent):
     def tech_choices(self, obs):
         self._set_phase(obs)
         return super().tech_choices(obs)
+
+    def strategic_bonus(self, obs, action):
+        base=super().strategic_bonus(obs,action)
+        if self.strategy=='military_wait' and action=='MIL-VICTORY':
+            if obs.get('market_owner') is None:
+                return -1000000.0  # delay reservation, not the military rule
+            p=obs['players'][obs['actor']]
+            opponents=sum(v['M'] for n,v in obs['players'].items() if n!=obs['actor'])
+            if p['M']>=max(106,opponents-18):return 4000.0
+        return base
 
     def objective(self, nation, available):
         return super().objective(nation,available)

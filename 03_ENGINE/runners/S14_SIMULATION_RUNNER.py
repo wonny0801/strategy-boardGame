@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Competitive 4-country / 6-round Monte Carlo, deterministic policies and replay.
-Usage: PYTHONPATH='S14_DELIVERABLES:S14_WORK' python S14_SIMULATION_RUNNER.py --count 120 --out S14_DELIVERABLES
+Usage (from repo root): PYTHONPATH='03_ENGINE:03_ENGINE/agents' python 03_ENGINE/runners/S14_SIMULATION_RUNNER.py --count 8 --out /tmp/s14-rngfix
 All failed attempts remain in denominator. Source S13B file must be available on PYTHONPATH.
 """
 import argparse,collections,csv,gzip,hashlib,json,pathlib,random,statistics,time,traceback,sys
@@ -8,19 +8,23 @@ from S14_AI_COMPETITION_ENGINE import S14Game,PROFILE
 from S14_AGENTS import Agent,POLICIES
 from S13B_COMPLETE_RULE_ENGINE import NAMES
 
+# Historical S14-BASE-v0.1 (140 runs) is immutable. This runner is a separate corrected generation.
+RUNNER_REVISION="S14-RNG-LOG-FIX-v0.2"
+TRIAL_PROFILE=PROFILE+" | "+RUNNER_REVISION
+
 def sha(b):return hashlib.sha256(b).hexdigest()
 def j(o):return json.dumps(o,sort_keys=True,ensure_ascii=False,separators=(',',':'))
 def assignments(i):
     # 7-policy balanced cyclic shifts; within group rotate nation offset and four distinct agents
     rng=random.Random(9713+i*38119);pool=list(POLICIES);rng.shuffle(pool);return {n:pool[k] for k,n in enumerate(NAMES)}
-def run_one(i, engine_sha,agent_sha,profile=PROFILE):
+def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE):
     seed=1400000+7919*i; t0=time.perf_counter(); mapping=assignments(i)
     agents={n:Agent(mapping[n],seed+104729*k) for k,n in enumerate(NAMES)}
     sr=random.Random(seed);draft=sr.sample(NAMES,4);avail=[f'NO-{k:02}' for k in range(1,5)]; objectives={}
     for n in draft:
         legal=avail+[f'NO-{int(n[-1])+4:02}'];target=agents[n].objective(n,legal); objectives[n]=target
         if target in avail:avail.remove(target)
-    game_id=f'S14-BASE-{i:04}';g=S14Game(seed,game_id=game_id,draft=draft,objectives=objectives)
+    game_id=f'S14-RNGFIX-{i:04}';g=S14Game(seed,game_id=game_id,draft=draft,objectives=objectives)
     decisions=[];history=[];error='';attempted=0;illegal=0;status='BLOCKED';winner=None;ties=[]
     oil_purchased=collections.Counter();free=collections.Counter();rein=collections.Counter();approvals=collections.Counter();
     try:
@@ -56,10 +60,10 @@ def run_one(i, engine_sha,agent_sha,profile=PROFILE):
                         approvals[n]+=1
                 obs=g.observe(n);action,score,rank=agent.select(obs)
                 before_p=g.p(n).placements
+                tech=agent.tech_choices(obs)  # exactly one RNG draw sequence; reused for log and engine
                 decisions.append({'game_id':game_id,'round':g.r,'actor':n,'policy':mapping[n],
                                   'action':action,'score':score,'top5':rank,'legal_count':len(obs['legal_actions']),
-                                  'boundary':'action_before','seed':agent.seed,'tech_choices':agent.tech_choices(obs)})
-                tech=agent.tech_choices(obs)
+                                  'boundary':'action_before','seed':agent.seed,'tech_choices':tech})
                 # policy can act at between_completed_atoms on its own prior reservations
                 def atom_hook(game,actor,position):
                     if game.ended:return
@@ -157,16 +161,16 @@ def write_csv(path,rows):
    w=csv.DictWriter(f,fieldnames=rows[0].keys());w.writeheader();w.writerows(rows)
 
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--out',default='/mnt/data/S14_DELIVERABLES');ap.add_argument('--count',type=int,default=120);args=ap.parse_args();out=pathlib.Path(args.out);out.mkdir(parents=True,exist_ok=True)
+ ap=argparse.ArgumentParser();ap.add_argument('--out',required=True,help='Separate output directory; never target historical S14 baseline');ap.add_argument('--count',type=int,default=120);args=ap.parse_args();out=pathlib.Path(args.out);out.mkdir(parents=True,exist_ok=True)
  mod=pathlib.Path(__import__('S13B_COMPLETE_RULE_ENGINE').__file__);engsha=sha(mod.read_bytes());agentsha=sha(pathlib.Path(__import__('S14_AGENTS').__file__).read_bytes());
  matches=[];nations=[];start=time.perf_counter()
- with gzip.open(out/'S14_BASELINE_EVENT_REPLAYS.jsonl.gz','wt',encoding='utf-8') as fe,gzip.open(out/'S14_AGENT_DECISIONS.jsonl.gz','wt',encoding='utf-8') as fd:
+ with gzip.open(out/'S14_RNGFIX_EVENT_REPLAYS.jsonl.gz','wt',encoding='utf-8') as fe,gzip.open(out/'S14_RNGFIX_AGENT_DECISIONS.jsonl.gz','wt',encoding='utf-8') as fd:
   for i in range(args.count):
    row,ns,events,decisions=run_one(i,engsha,agentsha);matches.append(row);nations+=ns
    for e in events:fe.write(j(e)+'\n')
    for d in decisions:fd.write(j(d)+'\n')
    if i<4 or (i+1)%20==0:print('game',i+1,row['status'],'round',row['end_round'],'winner',row['winner'],'events',row['events'],flush=True)
- write_csv(out/'S14_BASELINE_MATCH_RESULTS.csv',matches);write_csv(out/'S14_NATION_RESULTS.csv',nations)
- metrics=aggregate(matches,nations);metrics['elapsed_wall_s']=round(time.perf_counter()-start,3);metrics['agent_sha256']=agentsha;metrics['engine_sha256']=engsha;metrics['profile']=PROFILE
- (out/'S14_AGGREGATE_METRICS.json').write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps({k:metrics[k] for k in ('attempted_games','completed_games','status','unique_matchups','unique_draft_orders','elapsed_wall_s')},ensure_ascii=False))
+ write_csv(out/'S14_RNGFIX_MATCH_RESULTS.csv',matches);write_csv(out/'S14_RNGFIX_NATION_RESULTS.csv',nations)
+ metrics=aggregate(matches,nations);metrics['elapsed_wall_s']=round(time.perf_counter()-start,3);metrics['agent_sha256']=agentsha;metrics['engine_sha256']=engsha;metrics['profile']=TRIAL_PROFILE
+ (out/'S14_RNGFIX_AGGREGATE_METRICS.json').write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps({k:metrics[k] for k in ('attempted_games','completed_games','status','unique_matchups','unique_draft_orders','elapsed_wall_s')},ensure_ascii=False))
 if __name__=='__main__':main()

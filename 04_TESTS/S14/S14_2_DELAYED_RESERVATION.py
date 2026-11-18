@@ -190,6 +190,8 @@ def main():
     with (dest/'S14_2_NATIONS.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(per_nation[0]));w.writeheader();w.writerows(per_nation)
     print(json.dumps({'arms':by_arm,'failures':faults,'combined_positive_U_condition_observed':metrics['combined_positive_U_condition_observed']},ensure_ascii=False),flush=True)
-    if any(f['oracle_status']=='FAIL' for f in faults):sys.exit(1)
-    # Runner BLOCKED cases remain in the denominator and are never marked PASS.
+    # Strict CI: runner FAIL/BLOCKED and oracle mismatch are all fatal for NEW games.
+    # Historic S14.2 index 8006 evidence is immutable; no retroactive exemptions.
+    if faults or any(r['status'] not in ('NORMAL','MILITARY') or r['oracle']!='PASS' for r in rows):
+        sys.exit(1)
 if __name__=='__main__':main()

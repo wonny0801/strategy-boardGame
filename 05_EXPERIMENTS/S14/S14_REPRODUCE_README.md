@@ -5,24 +5,26 @@
 - 규칙 엔진: `03_ENGINE/S13B_COMPLETE_RULE_ENGINE.py` (기존 main의 검증 원본, SHA256 `150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544`).
 - S14 엔진 어댑터: `03_ENGINE/S14_AI_COMPETITION_ENGINE.py`.
 - 정책: `03_ENGINE/agents/S14_AGENTS.py` (과거 실행 원본 SHA256 `c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a`).
-- 실행기: `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`. 원본에 있던 결과 출력 경로 기본값은 세션 환경 전용이므로 **항상 `--out` 지정**.
+- 원본 140경기 실행기는 역사적 ZIP에만 이전 코드로 보관됨. 현재 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 **기술 선택 RNG/로그 일치 수정판 `S14-RNG-LOG-FIX-v0.2`**. `--out` 필수이고 `S14_RNGFIX_*` 결과와 `S14-RNGFIX-*` 경기 ID만 생성하므로 역사 S14 140경기와 비교/합산 금지.
 - Python 표준 라이브러리만 사용. Python 3.10 이상.
 
 ## 저장소 루트에서 실행 (bash)
 
 ```bash
 export PYTHONPATH="$PWD/03_ENGINE:$PWD/03_ENGINE/agents:$PWD/03_ENGINE/runners:$PWD/04_TESTS"
-python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py
-python 04_TESTS/RUN_VERIFIED_REGRESSION.py
-# 140경기 새로 재현할 때에만, 기존 이관 작업에서는 실행하지 않았음:
-python 03_ENGINE/runners/S14_SIMULATION_RUNNER.py --out ./local_outputs/S14_replay --count 140
+python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-adapter-audit.json
+python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-s13b-audit
+python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-tech-log-audit.json
+# 수정판 소규모 신규 smoke (기존 140경기 재실행 아님)
+python 03_ENGINE/runners/S14_SIMULATION_RUNNER.py --out /tmp/s14-rngfix-smoke --count 6
 ```
 
 PowerShell:
 ```powershell
 $env:PYTHONPATH = "$PWD/03_ENGINE;$PWD/03_ENGINE/agents;$PWD/03_ENGINE/runners;$PWD/04_TESTS"
-python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py
-# 필요 시 마지막에 --out 지정하여 시뮬레이션 재실행
+python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output "$env:TEMP/s14-adapter-audit.json"
+python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output "$env:TEMP/s14-s13b-audit"
+python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output "$env:TEMP/s14-tech-log-audit.json"
 ```
 
 ## 파일 및 검증 범위
@@ -39,6 +41,8 @@ python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py
 1. 같은 `seed`뿐 아니라 정책/국가 배정, 엔진 및 AI 소스 SHA256, Python 환경과 행동후보 정렬을 고정한다.
 2. S14 로그에는 140경기 36,636개 이벤트 및 결정 근거가 있으나 반복 gzip 로그는 Git 저장소에 이관하지 않았다. 이전 ZIP SHA256으로 무결성을 검증할 수 있다.
 3. 외부 환경에서 동일 결과가 나오는지 여부는 **이번 이관에서 전체 재확인하지 않았다**. S14 당시 8개 경기의 교차 해시시드 결과는 기록만 계승한다.
-4. S14 어댑터 단위 11개는 이관 중 실제 재실행: PASS 11, FAIL 0. 역사 140경기 및 전체 기존 회귀는 본 이관에서 NOT RUN.
-5. `S14_ADAPTER_REGRESSION.py`는 같은 디렉터리의 `S14_ADAPTER_REGRESSION_RESULTS.json`을 출력 갱신하므로 필요 시 작업트리 변경 여부를 확인한다.
+4. PR #3 감사 보완에서는 S13 95 PASS, S13-B 77 PASS/2 SKIP/1 BLOCKED 및 해시4종 일치, S14 어댑터 11 PASS, 기술 로그 일치 8경기/195 무작위 선택/51 카드 선점 PASS, CLI smoke 6 NORMAL을 실제 재실행. **역사 140경기 전체는 NOT RUN**.
+5. `S14_ADAPTER_REGRESSION.py`는 기본적으로 임시 디렉터리에 기록하고, `--output`으로 경로를 지정할 수 있다. 저장소에 추적된 역사 `S14_ADAPTER_REGRESSION_RESULTS.json`은 변경하지 않는다.
 6. 시장 인수 성공0, 군사 즉시종료0, 규칙 수치 패치 NOT RUN, 인간 플레이시간 NOT RUN.
+
+7. 원본 S14 기술 카드 선택은 이중 RNG 호출에 의해 로그가 실제 실행과 달라질 수 있다. 역사 로그의 기술 선택 필드는 독립 검증 증거가 아니며, 원본 결과와 수정판의 실험 계보는 `MIGRATION_PROVENANCE.md`의 P0 내용을 참고한다.

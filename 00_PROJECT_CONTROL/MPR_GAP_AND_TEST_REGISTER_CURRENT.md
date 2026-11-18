@@ -1,15 +1,17 @@
 # MPR GAP & TEST REGISTER — CURRENT (S14 이관 증분)
 
-> S14 결과는 이관 브랜치에서 검토 중이며, 병합 전까지 main의 S13-B 정본은 유지한다. 과거 상태 행을 삭제하거나 자동 PASS 처리하지 않는다.
+> 기존 S13-B 역사 회귀/경계 제외 상태는 수정하지 않는다. S14 역사 140경기 통계는 실측 그대로 보존하되, 기술 선택 로그의 알려진 한계는 별도로 명시한다.
 
 # MPR GAP & TEST REGISTER — S14 2026-11-18
 
 | 우선순위 | ID | 상태 | 관측/다음 단계 |
 |---|---|---|---|
 | P0 | S14-INPUT-INTEGRITY | PASS | 24첨부, 매니페스트 23/23 크기·SHA 일치; 매니페스트 자체 별도 |
-| P0 | S14-REGRESSION | PASS | 사전/사후 S13 95 PASS, S13B 77 PASS/2 SKIP/1 BLOCKED, SHA 4종 일치 |
+| P0 | S14-REGRESSION | PASS (역사 + PR3 재실행 범위 구분) | 역사 S14 사전/사후 S13 95, S13B 77/2 SKIP/1 BLOCKED; PR #3 보완 중 S13 95, S13B 77/2/1 별도 재실행, 4개 이벤트/CSV SHA 일치 |
 | P0 | S14-INTERNAL-ACTOR | PATCHED S14 ONLY | 불법 배치 후 `_actor` 누수 사전 거부. 원본 불변, 독립 11 PASS + 해시시드 교차 8/8 |
 | P0 | S14-COMPETITIVE-COMPLETE | PASS scoped | AI 이질 정책 4국6R 140/140, 128배치, 24 드래프트. 난수·경기 이벤트 보존 |
+| P0 | S14-TECH-LOG-P0 | FIXED FOR FUTURE / HISTORICAL LIMIT | 원본 기술 선택 함수가 기록·실행에서 2회 호출되어 random_legal RNG 중복 소비; 기존 140경기·결정 로그 소급 변경 금지. S14-RNG-LOG-FIX-v0.2의 8개 실제 경기 195회 random_legal 선택·51기술 선점 대조 PASS, 별도 CLI 6경기 NORMAL; 이전 승률과 합산 금지 |
+| P0 | S14-PR3-AUDIT | PASS scoped | S13 95 PASS, S13B 77 PASS/2 SKIP/1 BLOCKED, S14 어댑터 11 PASS; 입력 SHA와 역사 재생 해시4종 일치. 증거 `04_TESTS/S14/S14_PR3_AUDIT_VERIFICATION.json` |
 | P0 | S14-U-LEDGER | PASS scoped | 36,636 이벤트 전건 불변, U발행=4878 지급=4878 소멸=0 |
 | P0 | S14-MARKET-STRATEGY | OPEN / NOT OBSERVED | 시장 예약327, 성공0. S13B 단독 정상 소유국 검증과 구분 |
 | P0 | S14-MILITARY-STRATEGY | OPEN / NOT OBSERVED | 전투 AI 정상 완주하지만 군사 즉시 승리0; 경로 탐색 개선 필요 |

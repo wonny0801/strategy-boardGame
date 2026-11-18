@@ -46,3 +46,11 @@ CSV 전부 원본처럼 UTF-8 BOM과 CRLF을 보존해 Git 이관; Git blob SHA1
 1. 원본 ZIP을 ChatGPT 외 독립 보관소(GitHub Release 또는 개인 백업)에 별도 보관할지 결정. 이관 작업은 기존 ZIP 자체를 새로 만들거나 main에 쌓지 않음.
 2. 군사0 / 인수0을 규칙상 불가능이나 밸런스 결함으로 단정하지 않을 것. S14.1 정책 탐색 필요.
 3. 이 PR 병합 전까지 main은 S13-B 정본. 공식 DEC·S8/9/10/11/DEC165 시험 수치 변경 없음.
+
+## 총감독 PR #3 코드 감사로 확인된 역사 원본의 제한 (P0)
+
+- **발견:** 원본 역사 `S14_SIMULATION_RUNNER.py`는 행동 의사결정 로그 작성 시 `agent.tech_choices(obs)`를 한 번 호출하고, 실제 `g.place(...,tech_choices=...)` 직전에 같은 함수를 **다시 호출**했다. `random_legal` 정책은 매번 `self.rng.choice(avail)`을 사용하므로, 로그의 `tech_choices`와 실제 엔진이 받은 선택이 달라질 수 있다. 단순 로깅으로도 RNG 상태가 소비된다.
+- **역사 데이터 해석:** 원본 140경기 결과, 통계 CSV/JSON, 시드, 이전 37항목 매니페스트는 **변경하지 않는다**. 과거 결정 JSONL에 기록된 `tech_choices` 값은 **실제 카드 선택 실행의 독립 확정 증거가 아니다**. 원본의 이벤트/엔진 상태는 별도 검증 가능한 범위에서만 근거로 삼는다. 당시 선택이 몇 번 불일치했는지는 신규 전수 대조를 하지 않았으므로 **NOT RUN**이다.
+- **후속 코드의 별도 식별:** `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`는 `S14-RNG-LOG-FIX-v0.2`로 수정돼 동일 `tech` 객체를 기록과 실행에 재사용한다. 경기 ID는 `S14-RNGFIX-####`, 출력 파일은 `S14_RNGFIX_*`, `trial_profile`에 버전 접미사를 명시한다. 같은 seed라도 에이전트 RNG 경로가 달라 경기·이벤트·승률이 달라질 수 있으므로 과거 140경기와 합산/소급 재평가를 금지한다.
+- **2026-11-18 P0 보완 검증:** 별도 4국6R 8경기 행동 964회에서 `tech_choices` 정확히 1회/행동, 기록·엔진 전달 일치, 무작위 정책 선택 195회, 실제 선점 51건 대조; 2경기 반복 event/decision SHA 일치. 추가 CLI 6경기 모두 NORMAL. 격리된 S13 95 PASS, S13B 77 PASS/2 SKIP/1 BLOCKED, 역사 해시4종 일치; 어댑터 11 PASS. `04_TESTS/S14/S14_PR3_AUDIT_VERIFICATION.json` 참조. 원본 140경기는 재실행하지 않았다.
+- PR 병합 여부는 GitHub PR 상태에서만 확인한다. 문서에 특정 시점 '병합 전'을 현행 영구 상태로 고정하지 않는다.

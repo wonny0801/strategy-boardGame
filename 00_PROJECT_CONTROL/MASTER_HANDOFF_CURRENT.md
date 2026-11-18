@@ -11,9 +11,16 @@
 - 미완성: 강한 군사/시장 AI가 승리/인수를 실현한 경쟁 샘플 부재, 전략 능력 편향 분리 미완료, 기술 T2~T4 전조합 탐색 NOT RUN, 인간 재미/소요시간 NOT RUN, DEC 원문 일부 제한.
 - 다음 총감독 권고: S14.1 전용 강한 탐색 및 특정 실패 정책 반례 → 군사/시장 실제 성공 표본 생성 → 동일 조건 paired 규칙 수치 후보(사용자 승인 분리). S15 최소 화면 UX는 별도 인간검증.
 
+## PR #3 감사 보완 (S14 원본과 분리)
+
+- 역사적 S14 140경기 게임 결과 CSV/원본 통계는 수정 없이 보존. 당시 `S14_SIMULATION_RUNNER.py`는 `random_legal` 기술 선택값을 결정 로그 기록과 엔진 실행에 각각 다시 추첨하는 오류가 있어, 그 140경기 의사결정 로그의 `tech_choices` 필드는 실제 카드 실행의 신뢰 가능한 단독 근거가 될 수 없다.
+- 보완 버전 `S14-RNG-LOG-FIX-v0.2`: 기술 선택 `Agent.tech_choices`를 행동당 1회만 호출하고 동일 결과를 기록/전달. 새 경기 ID `S14-RNGFIX-*`, 출력명 `S14_RNGFIX_*`로 과거 기준선과 구분. 동일 시드여도 RNG 소모와 결과가 달라질 수 있으며 과거 승률과 연결·합산 불가.
+- PR #3 보완 검증(역사 140경기 신규 재실행 아님): S13 95 PASS, S13-B 77 PASS/2 SKIP/1 BLOCKED 및 기존 해시4종 일치, S14 어댑터 11 PASS, 8개 정상 4국6R 테스트에서 195회 무작위 정책 기술 선택·51건 선점 로그/엔진 대조 PASS, 별도 6개 CLI smoke NORMAL. 증거 `04_TESTS/S14/S14_PR3_AUDIT_VERIFICATION.json`.
+- 게임 규칙·S8~S13 시험 승인 수치·DEC 상태 변경0. 이전 S14 마스터의 역사 원문은 아래 원형으로 유지.
+
 ## 상세 산출물
 
-`S14_BALANCE_FINDINGS.md`, `S14_PATCH_CANDIDATES.md`, `S14_REGRESSION_REPORT.json`, `S14_PAIRED_COMPARISON.json`, `MPR_GAP_AND_TEST_REGISTER_S14_UPDATED.md`, `SESSION_14_COMPLETION_SUMMARY.md`, S14 3개 Python 및 재현 CSV/JSONL/README.
+`S14_BALANCE_FINDINGS.md`, `S14_PATCH_CANDIDATES.md`, `S14_REGRESSION_REPORT.json`, `S14_PAIRED_COMPARISON.json`, `00_PROJECT_CONTROL/MPR_GAP_AND_TEST_REGISTER_CURRENT.md`, `SESSION_14_COMPLETION_SUMMARY.md`, S14 3개 Python 및 재현 CSV/JSONL/README.
 
 ---
 

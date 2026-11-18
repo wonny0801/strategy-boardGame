@@ -30,7 +30,7 @@ jobs:
       - name: Fixed four-country military market policy paired cohort
         env:
           PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS
-        run: python 04_TESTS/S14/S14_1_PAIRED_COMPETITION.py --count 32 --start 5000 --focus --out /tmp/s14-1-focus
+        run: python 04_TESTS/S14/S14_1_PAIRED_COMPETITION.py --count 32 --start 5000 --focus --trace-index 5002 --out /tmp/s14-1-focus
       - name: Mixed opponent policy paired cohort
         env:
           PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS

@@ -1,0 +1,165 @@
+{
+  "input_manifest_count": 23,
+  "transfer_documents_count": 24,
+  "preflight": {
+    "s13_original_95_same_id_status": true,
+    "s13_statuses": {
+      "PASS": 95
+    },
+    "s13b_statuses": {
+      "PASS": 77,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "historical_migrated": {
+      "PASS": 37,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "s13b_events": 891
+  },
+  "postflight": {
+    "s13_original_95_same_id_status": true,
+    "s13_statuses": {
+      "PASS": 95
+    },
+    "s13b_statuses": {
+      "PASS": 77,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "historical_migrated": {
+      "PASS": 37,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "s13b_events": 891
+  },
+  "pre_post_replay_hashes_equal": true,
+  "source_expected_hash_match": {
+    "S13_CASE_RESULTS.csv": true,
+    "S13_ACTUAL_EVENT_LOG.jsonl": true,
+    "S13B_CASE_RESULTS.csv": true,
+    "S13B_EVENT_LOG.jsonl": true
+  },
+  "adapter_results": [
+    {
+      "test": "ILLEGAL_ACTION_ZERO_CHANGE",
+      "status": "PASS"
+    },
+    {
+      "test": "IMMUTABLE_PUBLIC_SNAPSHOT",
+      "status": "PASS"
+    },
+    {
+      "test": "LEGAL_WORKER_CONSUMPTION",
+      "status": "PASS"
+    },
+    {
+      "test": "AFTER_ACTION_PURCHASE_AND_ADVANCE_GUARD",
+      "status": "PASS"
+    },
+    {
+      "test": "FOREIGN_TURN_REJECTED",
+      "status": "PASS"
+    },
+    {
+      "test": "DUPLICATE_GOAL_REJECTED",
+      "status": "PASS"
+    },
+    {
+      "test": "MARKET_COST_U0",
+      "status": "PASS"
+    },
+    {
+      "test": "EXTERNAL_TECH_CARD_CHOICE",
+      "status": "PASS"
+    },
+    {
+      "test": "SEED_DETERMINISM",
+      "status": "PASS"
+    },
+    {
+      "test": "SEVEN_AGENT_LEGAL_SELECTION",
+      "status": "PASS"
+    },
+    {
+      "test": "HASHSEED_ORDER_SORTED",
+      "status": "PASS"
+    }
+  ],
+  "historical_S11_31_32": "SKIP",
+  "historical_S11_33": "BLOCKED",
+  "new_numeric_rule_patch": "NOT RUN",
+  "human_fun": "NOT RUN",
+  "actual_human_play_time": "NOT RUN",
+  "cross_pythonhashseed_reproducibility": {
+    "base_run": "baseline 140 matches final sorted legal actions",
+    "crossprocess_PYTHONHASHSEED": [
+      11,
+      997
+    ],
+    "games_compared": 8,
+    "event_sha_same_all": true,
+    "cases": [
+      {
+        "game_id": "S14-BASE-0000",
+        "seed": 1400000,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0001",
+        "seed": 1407919,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0002",
+        "seed": 1415838,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0003",
+        "seed": 1423757,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0004",
+        "seed": 1431676,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0005",
+        "seed": 1439595,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0006",
+        "seed": 1447514,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      },
+      {
+        "game_id": "S14-BASE-0007",
+        "seed": 1455433,
+        "event_sha_identical": true,
+        "winner_identical": true,
+        "status_identical": true
+      }
+    ],
+    "known_previous_failure": "SPECIALS is set in S13B, unordered candidate enumeration changed RNG tie jitter; initial runs invalidated for reproducibility",
+    "fix": "S14Game.legal_actions returns sorted(super().legal_actions(n)); rules/available actions unchanged"
+  }
+}

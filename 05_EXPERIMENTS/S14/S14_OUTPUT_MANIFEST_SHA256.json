@@ -1,0 +1,187 @@
+[
+  {
+    "path": "MASTER_HANDOFF_DEC165_S14_UPDATED.md",
+    "bytes": 489138,
+    "sha256": "fd589121064a70bf90080cf53c9ddf1c1c92be641bb5ae8b32fa68fac67e81b2"
+  },
+  {
+    "path": "MPR_GAP_AND_TEST_REGISTER_S14_UPDATED.md",
+    "bytes": 1802,
+    "sha256": "f53ee47cb49518173a08ffd51bab8bc3b1fffe6664c8ac7fae85c4e1c8242654"
+  },
+  {
+    "path": "S14_ADAPTER_REGRESSION.py",
+    "bytes": 3763,
+    "sha256": "3b81c1cd7536810e0d53936b08daa0fb28981a73f0c4933923d48c4c6ee10c83"
+  },
+  {
+    "path": "S14_ADAPTER_REGRESSION_RESULTS.json",
+    "bytes": 769,
+    "sha256": "3ab9426bdec74948dfff67f552782e975eb8f64a13c82ba8092151ea18e29e89"
+  },
+  {
+    "path": "S14_AGENTS.py",
+    "bytes": 6829,
+    "sha256": "c1725178c3ab400d481b09fc9b252a04381d638143135e622ce32bf931836d5a"
+  },
+  {
+    "path": "S14_AGENTS_ABLATION_V1.py",
+    "bytes": 5970,
+    "sha256": "37fb4f23f3f22a5167a78fe97a6396d1e0350990027cc3cb941d10358b001943"
+  },
+  {
+    "path": "S14_AGENT_DECISIONS.jsonl.gz",
+    "bytes": 1039792,
+    "sha256": "73e71e946729c4dda97093cdf93829d52c343e526cbd31ae69e9c9e734c9580d"
+  },
+  {
+    "path": "S14_AGGREGATE_METRICS.json",
+    "bytes": 8459,
+    "sha256": "93810122aaaf93c76064c4f0ac6ce5ddb4281fdf226ec5577cec596afc22a900"
+  },
+  {
+    "path": "S14_AI_COMPETITION_ENGINE.py",
+    "bytes": 2426,
+    "sha256": "d9a53ebc604afc7dac0329eb7b5f2b929f5312ae89a18b50865f7ccffb2bfda5"
+  },
+  {
+    "path": "S14_BALANCE_FINDINGS.md",
+    "bytes": 7971,
+    "sha256": "4be27fb91ffda783fcac0c98cfc3d54ddef0032460f78b21fc97ca2415e6d2cf"
+  },
+  {
+    "path": "S14_BASELINE_EVENT_REPLAYS.jsonl.gz",
+    "bytes": 2333327,
+    "sha256": "3579efd8a47fcdcf7bdf7914297f8ee85404272f28d559880d0caa27a2443841"
+  },
+  {
+    "path": "S14_BASELINE_MATCH_RESULTS.csv",
+    "bytes": 213270,
+    "sha256": "cbfac3c4d605bcc3a03683f17c33ba88f5006e8b68617a420701347595b1391a"
+  },
+  {
+    "path": "S14_CODE_PATCH_NOTE.md",
+    "bytes": 1620,
+    "sha256": "554d9c886d137c3ab70b4a8ae2f29e617ca7c3f17477702917d9745c4e4b94f5"
+  },
+  {
+    "path": "S14_NATION_RESULTS.csv",
+    "bytes": 55228,
+    "sha256": "fb4fa20032ca2c5f4f11e2db58939d1865280a6f3d7bd87fad73ff7d7f5448e4"
+  },
+  {
+    "path": "S14_PAIRED_COMPARISON.json",
+    "bytes": 1450,
+    "sha256": "2d11515e8d41a82053c42bdc04359b6e58e288006bbabec829c842ef006f2c6b"
+  },
+  {
+    "path": "S14_PATCH_CANDIDATES.md",
+    "bytes": 1324,
+    "sha256": "99bfa3030aafebad53778e5149b240bd6cec3efb0b0cc67a13f0faa458f9eb39"
+  },
+  {
+    "path": "S14_POLICY_ABLATION_V1_METRICS.json",
+    "bytes": 6387,
+    "sha256": "a8760195fe4dc45be8d6f68083dbfe09e7a14f6bcf6e66465e61fab8759ef8bd"
+  },
+  {
+    "path": "S14_POLICY_PAIRED_COMPARISON.csv",
+    "bytes": 33712,
+    "sha256": "1567c85dfca664d4075ee35f80567ed08ce9fd0d0675dc15c8cf8f9a8542c603"
+  },
+  {
+    "path": "S14_REGRESSION_REPORT.json",
+    "bytes": 3944,
+    "sha256": "ef261732913c4f27cbd07f894b0aedfcd516cf766e6f5f65f40df8b87ab3273c"
+  },
+  {
+    "path": "S14_REPLAY_REPRODUCIBILITY.json",
+    "bytes": 1804,
+    "sha256": "c43fed71e115cf15bff1a7dcf695b256fa399c809060dc835a2262e5a1b91099"
+  },
+  {
+    "path": "S14_REPRODUCE_README.md",
+    "bytes": 1829,
+    "sha256": "1641598d4c23d3b7ceb15c2a241ba50746fc53bcc4ece3310208a7e63c6c01c7"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/DEC165_MARKET_TAKEOVER_TRIAL_V0_1.md",
+    "bytes": 5924,
+    "sha256": "8842a753a550870c396c936a04034a7bcdb9557aa69986eafc11295d12d569e7"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/MASTER_HANDOFF_DEC165_2026-11-18_S13_UPDATED.md",
+    "bytes": 485161,
+    "sha256": "31a2a54618703fe1d190dfa9a6012346b34a3510c995ff478838391c064d7b6a"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S12_CASE_RESULTS_WITH_ORACLES.csv",
+    "bytes": 11791,
+    "sha256": "b8bac94813e0eb769f96280e73a65427afeb3f72973d442d5b0579c7a8952784"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S12_EXECUTABLE_TEST_HARNESS.py",
+    "bytes": 31635,
+    "sha256": "91560676b12046355dc2c26b54741f150b9b6bf8b06bce2007044840c7ee59c2"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13B_COMPLETE_RULE_ENGINE.py",
+    "bytes": 31795,
+    "sha256": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13B_INDEPENDENT_REGRESSION.py",
+    "bytes": 21830,
+    "sha256": "5783a05db7a9d9c537e502dc9121e91fd8d5709d848e1d1ec3ed7cbc0b4c8c04"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13B_REPRODUCE.py",
+    "bytes": 3016,
+    "sha256": "b040e1576341ccab54d8137ab623bf03e731ecba1a67508d25242d517a12c7ed"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13_CASE_RESULTS.csv",
+    "bytes": 13921,
+    "sha256": "1a3ddad486f7ea6bdc428279c6b029d7d3d31d6c210cf59b6dff20cb5b98012d"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13_COMPLETE_RULE_ENGINE.py",
+    "bytes": 31795,
+    "sha256": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/S13_ENGINE_REGRESSION_TESTS.py",
+    "bytes": 19991,
+    "sha256": "573f4e3b58c8adf5fc66aaa4f52d67b8aa88d962bf637660e5c73e732be40129"
+  },
+  {
+    "path": "S14_REPRO_INPUTS/__pycache__/S13B_COMPLETE_RULE_ENGINE.cpython-313.pyc",
+    "bytes": 63394,
+    "sha256": "dc73b6966f0a6425f706681fc3168b041c0a395172f1163840449b97e485f79d"
+  },
+  {
+    "path": "S14_ROUND_METRICS.csv",
+    "bytes": 176089,
+    "sha256": "342644224f13df30f08aa48779fe594d191c1ee00a776305673c1bf33cd75748"
+  },
+  {
+    "path": "S14_SIMULATION_RUNNER.py",
+    "bytes": 14569,
+    "sha256": "7fea1854f6ad7910b9088af4d8a882e6670d201a50eef3cfe353bb63579e1d76"
+  },
+  {
+    "path": "SESSION_14_COMPLETION_SUMMARY.md",
+    "bytes": 2455,
+    "sha256": "cec4db255cdbfb2fe142bf05bd492364de3936e7a152463aa3d6332d95959109"
+  },
+  {
+    "path": "__pycache__/S14_AGENTS.cpython-313.pyc",
+    "bytes": 13278,
+    "sha256": "34cd3b11eaf265ab779dd771f47a534e9e0fbc3d3510bf7191b910d2d0991e9a"
+  },
+  {
+    "path": "__pycache__/S14_AI_COMPETITION_ENGINE.cpython-313.pyc",
+    "bytes": 3413,
+    "sha256": "27a6169832ce3797abc09d14c3dcdcf8b82b54d9ce84c084d42b48b046a916dc"
+  }
+]

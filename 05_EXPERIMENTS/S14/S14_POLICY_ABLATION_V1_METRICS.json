@@ -1,0 +1,280 @@
+{
+  "attempted_games": 140,
+  "completed_games": 140,
+  "status": {
+    "NORMAL": 140
+  },
+  "unique_matchups": 128,
+  "unique_draft_orders": 24,
+  "by_nation": {
+    "N01": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 23,
+      "win_rate": 0.16428571428571428,
+      "wilson_95": [
+        0.112,
+        0.2345
+      ],
+      "mean_VP_normal_only": 45.879,
+      "free_fraction": 0.3668,
+      "mean_research": 110.24
+    },
+    "N02": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 47,
+      "win_rate": 0.3357142857142857,
+      "wilson_95": [
+        0.2628,
+        0.4174
+      ],
+      "mean_VP_normal_only": 62.664,
+      "free_fraction": 0.3198,
+      "mean_research": 125.51
+    },
+    "N03": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 30,
+      "win_rate": 0.21428571428571427,
+      "wilson_95": [
+        0.1544,
+        0.2894
+      ],
+      "mean_VP_normal_only": 44.443,
+      "free_fraction": 0.3469,
+      "mean_research": 102.19
+    },
+    "N04": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 40,
+      "win_rate": 0.2857142857142857,
+      "wilson_95": [
+        0.2174,
+        0.3655
+      ],
+      "mean_VP_normal_only": 52.371,
+      "free_fraction": 0.3557,
+      "mean_research": 168.71
+    }
+  },
+  "by_policy": {
+    "adaptive": {
+      "entries_all": 82,
+      "entries_completed": 82,
+      "wins": 50,
+      "win_rate": 0.6097560975609756,
+      "wilson_95": [
+        0.5015,
+        0.7082
+      ],
+      "mean_VP_normal_only": 123.061,
+      "free_fraction": 0.1902,
+      "mean_research": 250.89
+    },
+    "economy": {
+      "entries_all": 89,
+      "entries_completed": 89,
+      "wins": 1,
+      "win_rate": 0.011235955056179775,
+      "wilson_95": [
+        0.002,
+        0.0609
+      ],
+      "mean_VP_normal_only": 20.843,
+      "free_fraction": 0.3184,
+      "mean_research": 87.44
+    },
+    "market": {
+      "entries_all": 85,
+      "entries_completed": 85,
+      "wins": 2,
+      "win_rate": 0.023529411764705882,
+      "wilson_95": [
+        0.0065,
+        0.0818
+      ],
+      "mean_VP_normal_only": 14.988,
+      "free_fraction": 0.5253,
+      "mean_research": 18.61
+    },
+    "military": {
+      "entries_all": 62,
+      "entries_completed": 62,
+      "wins": 0,
+      "win_rate": 0.0,
+      "wilson_95": [
+        -0.0,
+        0.0583
+      ],
+      "mean_VP_normal_only": -36.161,
+      "free_fraction": 0.7471,
+      "mean_research": 12.61
+    },
+    "politics": {
+      "entries_all": 86,
+      "entries_completed": 86,
+      "wins": 68,
+      "win_rate": 0.7906976744186046,
+      "wilson_95": [
+        0.6932,
+        0.8633
+      ],
+      "mean_VP_normal_only": 141.163,
+      "free_fraction": 0.1075,
+      "mean_research": 51.29
+    },
+    "random_legal": {
+      "entries_all": 82,
+      "entries_completed": 82,
+      "wins": 6,
+      "win_rate": 0.07317073170731707,
+      "wilson_95": [
+        0.034,
+        0.1506
+      ],
+      "mean_VP_normal_only": 10.573,
+      "free_fraction": 0.2512,
+      "mean_research": 56.01
+    },
+    "research": {
+      "entries_all": 74,
+      "entries_completed": 74,
+      "wins": 13,
+      "win_rate": 0.17567567567567569,
+      "wilson_95": [
+        0.1056,
+        0.2777
+      ],
+      "mean_VP_normal_only": 64.392,
+      "free_fraction": 0.2486,
+      "mean_research": 421.73
+    }
+  },
+  "by_seat": {
+    "1": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 23,
+      "win_rate": 0.16428571428571428,
+      "wilson_95": [
+        0.112,
+        0.2345
+      ],
+      "mean_VP_normal_only": 45.879,
+      "free_fraction": 0.3668,
+      "mean_research": 110.24
+    },
+    "2": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 47,
+      "win_rate": 0.3357142857142857,
+      "wilson_95": [
+        0.2628,
+        0.4174
+      ],
+      "mean_VP_normal_only": 62.664,
+      "free_fraction": 0.3198,
+      "mean_research": 125.51
+    },
+    "3": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 30,
+      "win_rate": 0.21428571428571427,
+      "wilson_95": [
+        0.1544,
+        0.2894
+      ],
+      "mean_VP_normal_only": 44.443,
+      "free_fraction": 0.3469,
+      "mean_research": 102.19
+    },
+    "4": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 40,
+      "win_rate": 0.2857142857142857,
+      "wilson_95": [
+        0.2174,
+        0.3655
+      ],
+      "mean_VP_normal_only": 52.371,
+      "free_fraction": 0.3557,
+      "mean_research": 168.71
+    }
+  },
+  "by_draft_position": {
+    "1": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 41,
+      "win_rate": 0.29285714285714287,
+      "wilson_95": [
+        0.2238,
+        0.373
+      ],
+      "mean_VP_normal_only": 49.4,
+      "free_fraction": 0.3572,
+      "mean_research": 113.63
+    },
+    "2": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 41,
+      "win_rate": 0.29285714285714287,
+      "wilson_95": [
+        0.2238,
+        0.373
+      ],
+      "mean_VP_normal_only": 56.786,
+      "free_fraction": 0.3182,
+      "mean_research": 136.57
+    },
+    "3": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 27,
+      "win_rate": 0.19285714285714287,
+      "wilson_95": [
+        0.1361,
+        0.2661
+      ],
+      "mean_VP_normal_only": 49.214,
+      "free_fraction": 0.3623,
+      "mean_research": 122.33
+    },
+    "4": {
+      "entries_all": 140,
+      "entries_completed": 140,
+      "wins": 31,
+      "win_rate": 0.22142857142857142,
+      "wilson_95": [
+        0.1606,
+        0.2971
+      ],
+      "mean_VP_normal_only": 49.957,
+      "free_fraction": 0.3511,
+      "mean_research": 134.12
+    }
+  },
+  "military_win_rounds": {},
+  "market_acquisitions": 0,
+  "TX_claims": 105,
+  "U_issued": 5244,
+  "U_paid": 5244,
+  "U_destroyed": 0,
+  "oil_purchased": 1748,
+  "oil_upkeep_spent": 2680,
+  "B_lost_to_upkeep": 11472,
+  "political_penalty_end_P_le_30": 404,
+  "free_basic_rate": 0.34759358288770054,
+  "military_wins_by_policy": {},
+  "elapsed_wall_s": 14.394,
+  "agent_sha256": "37fb4f23f3f22a5167a78fe97a6396d1e0350990027cc3cb941d10358b001943",
+  "engine_sha256": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544",
+  "profile": "S13B-ENGINE-TRIAL-v0.2 | S14-AI-BASELINE-v0.1"
+}

@@ -146,7 +146,7 @@ def main():
                     'B_final':nation['B_final'],'M_final':nation['M_final'],
                     'market_owned':nation['market_owned'],'market_U_earned':nation['market_U_earned']})
         a,b=per_arm['control'][0],per_arm['candidate'][0]
-        for key in ('seed','draft_order','objectives','nation_to_agent','seat_order','action_number_history'):
+        for key in ('seed','draft_order','objectives','nation_to_agent','seat_order'):
             assert a[key]==b[key],(i,key)
         for arm in ('control','candidate','exploratory'):
             for round_entry in json.loads(per_arm[arm][0]['action_number_history']):

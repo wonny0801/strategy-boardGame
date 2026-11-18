@@ -24,8 +24,10 @@ jobs:
         run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-2-adapter.json
       - name: S14 RNGFIX technical choice replay
         run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-2-tech.json
-      - name: S14.2-B forensic reproduction of original 8006 before fix
-        run: python 04_TESTS/S14/S14_2B_8006_DIAGNOSTIC.py
+      - name: S14.2-B targeted 8006 fixed-boundary regression
+        run: python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+      - name: S14.2-B new distinct seeded market-military search
+        run: python 04_TESTS/S14/S14_2B_COMBINED_SEARCH.py --start 13000 --count 96 --out /tmp/s14-2b-search
       - name: Upload raw case events and independent oracle evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -35,5 +37,6 @@ jobs:
             /tmp/s14-2-regression
             /tmp/s14-2-adapter.json
             /tmp/s14-2-tech.json
-            /tmp/s14-2b-8006
+            /tmp/s14-2b-gates
+            /tmp/s14-2b-search
           if-no-files-found: warn

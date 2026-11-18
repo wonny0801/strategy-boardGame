@@ -24,6 +24,8 @@ jobs:
         run: python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-2-adapter.json
       - name: S14 RNGFIX technical choice replay
         run: python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-2-tech.json
+      - name: Strict CI gate synthetic negative controls
+        run: python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
       - name: S14.2-B targeted 8006 fixed-boundary regression
         run: python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
       - name: S14.2-B new distinct seeded market-military search

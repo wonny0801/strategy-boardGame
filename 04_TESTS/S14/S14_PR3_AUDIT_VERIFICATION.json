@@ -142,6 +142,28 @@
         "N04"
       ],
       "note": "Changed game_id prefix alone changes replay event hash; winner difference in first seed demonstrates actual behavior changed, but no broad balance claim."
+    },
+    "cross_python_hash_seed": {
+      "status": "PASS",
+      "python_hash_seeds": [
+        11,
+        997
+      ],
+      "game_seeds": [
+        1400000,
+        1407919
+      ],
+      "compared_fields": [
+        "status",
+        "winner",
+        "replay_sha256"
+      ],
+      "equal": true,
+      "replay_sha256": [
+        "3d2c34091080a19b56181862f600bfcd9d573901c1d50d02dc936e0c1ed722cc",
+        "92ccbe97086598f3d17d6822dbf29e94499b9119d6e6e3f1da17c20cd9b4e59b"
+      ],
+      "scope": "2 corrected RNGFIX games run twice; not entire 140-game baseline"
     }
   },
   "statuses": {

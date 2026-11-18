@@ -50,6 +50,9 @@ def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE, agent_class=None, map
                 if req>0:
                     if not g.purchase(n,req):raise AssertionError('legal oil purchase rejected')
                     oil_purchased[n]+=req
+                # A legal purchase can trigger MILITARY_AUTO_END at action_before.
+                # Do not ask an agent for moves after the game has ended (S14.2-B 8006).
+                if g.ended:break
                 # reserved specials may succeed in action_before after previously prepared reservation
                 for special in ('ECON-MARKET-TAKEOVER','ECON-GROWTH','TECH-INNOV','POL-SPECIAL'):
                     if g.occupied.get(special)!=n or special in g.closed:continue
@@ -60,7 +63,11 @@ def run_one(i, engine_sha,agent_sha,profile=TRIAL_PROFILE, agent_class=None, map
                     if ok:
                         if g.approve(n,special) is not True:raise AssertionError('legal special approval rejected')
                         approvals[n]+=1
-                obs=g.observe(n);action,score,rank=agent.select(obs)
+                    if g.ended:break
+                if g.ended:break
+                obs=g.observe(n)
+                if g.ended:break
+                action,score,rank=agent.select(obs)
                 before_p=g.p(n).placements
                 tech=agent.tech_choices(obs)  # exactly one RNG draw sequence; reused for log and engine
                 decisions.append({'game_id':game_id,'round':g.r,'actor':n,'policy':mapping[n],

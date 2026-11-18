@@ -1,0 +1,213 @@
+{
+  "profile": "S13B-ENGINE-TRIAL-v0.2",
+  "date": "2026-11-18",
+  "official_numeric_promotion": false,
+  "input_count": 16,
+  "input_hashes": {
+    "OBJECTIVE_AND_ULTIMATE_TRIAL_CATALOG_V0_1.md": {
+      "sha256": "df3cd8d1c1a907a909da62aae5cc211270577b8e91e22792900e6ae53c077578",
+      "bytes": 10460
+    },
+    "S11_TRIAL_OVERLAY_FINAL.md": {
+      "sha256": "3507388c03d9368f32af20cf0d4407d1c1b249b943defc049d905ee5a018bc1d",
+      "bytes": 16914
+    },
+    "S12_CASE_RESULTS_WITH_ORACLES.csv": {
+      "sha256": "b8bac94813e0eb769f96280e73a65427afeb3f72973d442d5b0579c7a8952784",
+      "bytes": 11791
+    },
+    "S12_EXECUTABLE_TEST_HARNESS.py": {
+      "sha256": "91560676b12046355dc2c26b54741f150b9b6bf8b06bce2007044840c7ee59c2",
+      "bytes": 31635
+    },
+    "S13_CASE_RESULTS.csv": {
+      "sha256": "1a3ddad486f7ea6bdc428279c6b029d7d3d31d6c210cf59b6dff20cb5b98012d",
+      "bytes": 13921
+    },
+    "S13_COMPLETE_RULE_ENGINE.py": {
+      "sha256": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544",
+      "bytes": 31795
+    },
+    "S13_ENGINE_COMPLETENESS_MATRIX.md": {
+      "sha256": "f160ffef4a3a183d4ce468e462883ba479fb66abc4b77802ad5732b87e0d2e9b",
+      "bytes": 5605
+    },
+    "S13_ENGINE_REGRESSION_TESTS.py": {
+      "sha256": "573f4e3b58c8adf5fc66aaa4f52d67b8aa88d962bf637660e5c73e732be40129",
+      "bytes": 19991
+    },
+    "S13_VERIFICATION_RECORD.json": {
+      "sha256": "c67279ba3c45b484f397bf95b0ff98c4a4735efe5e32e78912a3f4f8ca77a637",
+      "bytes": 9171
+    },
+    "SHARED_TECH_CARD_CATALOG_TRIAL_V0_1.md": {
+      "sha256": "b27300dfaed415c1f0851f08a0bd2df42a3fe79d555c09aaa4c826a0a7dbb270",
+      "bytes": 11374
+    },
+    "TRIAL_NUMERIC_BASELINE_V0_1.md": {
+      "sha256": "4f550f6170297327720144f22289f137e7d233f048836a6c52b719d80272aaa6",
+      "bytes": 9880
+    },
+    "DEC165_MARKET_TAKEOVER_TRIAL_V0_1.md": {
+      "sha256": "8842a753a550870c396c936a04034a7bcdb9557aa69986eafc11295d12d569e7",
+      "bytes": 5924
+    },
+    "MASTER_HANDOFF_DEC165_2026-11-18_S13_UPDATED.md": {
+      "sha256": "31a2a54618703fe1d190dfa9a6012346b34a3510c995ff478838391c064d7b6a",
+      "bytes": 485161
+    },
+    "MPR_GAP_AND_TEST_REGISTER_S13_UPDATED.md": {
+      "sha256": "205d0a6a1ab9ca4af82d4cd2a5dfa851c0dbefab5747c2a410f697c51b4ec78f",
+      "bytes": 2547
+    },
+    "NATION_ASYMMETRY_TRIAL_CATALOG_V0_1.md": {
+      "sha256": "ad89c14ba7060e7ec30ef194b5fb63f070b1d8e5ca3439737af8f316ba071bdc",
+      "bytes": 5982
+    },
+    "NEXT_SESSION_S13B_ENGINE_COMPLETION_PROMPT_2026-11-18.md": {
+      "sha256": "18ad404e3271445ab156838c0571cc7d2b40e52ae0de2a137aa38a415ffb67b7",
+      "bytes": 3536
+    }
+  },
+  "input_manifest_source": "16 actual attachments; handoff prompt mentions 19 but only 16 were supplied",
+  "baseline_95": {
+    "cases": 95,
+    "statuses": {
+      "PASS": 95
+    },
+    "independent_rerun": {
+      "PASS": 95
+    },
+    "original_id_status_match": true,
+    "events": 1359
+  },
+  "S13B_new_cases": {
+    "total": 80,
+    "statuses": {
+      "PASS": 77,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "historical": {
+      "PASS": 37,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "extra": {
+      "PASS": 40
+    },
+    "events": 891,
+    "every_event_U_invariant": true
+  },
+  "normal_owner_match": {
+    "ended": "NORMAL",
+    "r": 6,
+    "owner": "N03",
+    "acquisition": {
+      "round": 4,
+      "player": "N03",
+      "before": [
+        165,
+        -2,
+        18,
+        3,
+        15
+      ],
+      "after": [
+        45,
+        18,
+        18,
+        3,
+        15
+      ],
+      "outstanding_accepted": 3
+    },
+    "owner_awards": [
+      {
+        "round": 4,
+        "U_before": 6,
+        "G_delta_at_settlement": 6
+      },
+      {
+        "round": 5,
+        "U_before": 3,
+        "G_delta_at_settlement": 3
+      },
+      {
+        "round": 6,
+        "U_before": 3,
+        "G_delta_at_settlement": 3
+      }
+    ],
+    "B_at_acquire": 60,
+    "B_at_end": 20,
+    "owner_survived_B_fall": true,
+    "U_created": 27,
+    "U_paid": 27,
+    "U_destroyed": 0,
+    "U_outstanding": 0,
+    "post_takeover_purchase_U": 3,
+    "actions": 96,
+    "events": 212,
+    "seed": 16520261389
+  },
+  "military_owner_match": {
+    "case_id": "OWNER-MILITARY",
+    "status": "PASS",
+    "events": {
+      "U_created": 3,
+      "U_destroyed": 3,
+      "ended": "MILITARY",
+      "events": 256,
+      "owner": "N03"
+    }
+  },
+  "historical_status_contract": {
+    "original_S11": "31/32 SKIP, 33 BLOCKED preserved; 37 executable behavioral oracles rerun through S13B engine; no forced turn(g,n)"
+  },
+  "proof_limits": [
+    "95 original plus 77 S13B assertions do not exhaust full reachable state graph",
+    "37 executable S11 conditions are independently asserted on isolated state fixtures; 3 historically prohibited scenarios are not relabeled PASS",
+    "technology four-country actual contention covers tier 1; tier 2–4 source 95 fixtures cover individual card effects, not all multi-national combinations",
+    "human play and adversarial AI NOT RUN",
+    "original DEC001~165 literal completeness cannot be guaranteed from supplied subset"
+  ],
+  "gate_results": {
+    "K1": "PASS",
+    "K2": "PASS",
+    "K3": "PASS",
+    "K4": "PASS with historical SKIP2/BLOCKED1 retained",
+    "K5": "PASS",
+    "K6": "PASS",
+    "K7": "PASS within supplied trial fixtures and actual tier1 4-country contention",
+    "K8": "PASS",
+    "K9": "PASS"
+  },
+  "sources_reproduction_sha256": {
+    "S13_CASE_RESULTS.csv": "1a3ddad486f7ea6bdc428279c6b029d7d3d31d6c210cf59b6dff20cb5b98012d",
+    "S13_ACTUAL_EVENT_LOG.jsonl": "4f0e0266d0acac0292689a877d970a600a332e0df7c9b10d4d4edb2dbf5aea1f",
+    "S13B_CASE_RESULTS.csv": "e24e946908d52fbe78a68426a6d505dbab90493ec36ade7fbf7d1dd43066c154",
+    "S13B_EVENT_LOG.jsonl": "edd8c27d19489d82a360910e789631be60d7db2c2f63ea2417591c7c24db847e"
+  },
+  "reproduction_command": "python S13B_REPRODUCE.py --output S13B_REPLAY",
+  "forbidden_changes": [
+    "DEC165 B60/G120/VP20 unchanged",
+    "S8 k0.10 unchanged",
+    "S9 k0.20 unchanged",
+    "S10/S11 trial approved values unchanged",
+    "no extra DEC decision"
+  ],
+  "not_strategic_ai": true,
+  "not_human_play": true,
+  "deliverable_hashes": {
+    "S13B_COMPLETE_RULE_ENGINE.py": "150f58a2fcca4ed817ae60a2059f0e72055fa8901396a4fa625f4ec30f5a0544",
+    "S13B_INDEPENDENT_REGRESSION.py": "5783a05db7a9d9c537e502dc9121e91fd8d5709d848e1d1ec3ed7cbc0b4c8c04",
+    "S13B_REPRODUCE.py": "b040e1576341ccab54d8137ab623bf03e731ecba1a67508d25242d517a12c7ed",
+    "S13B_CASE_RESULTS.csv": "e24e946908d52fbe78a68426a6d505dbab90493ec36ade7fbf7d1dd43066c154",
+    "S13B_EVENT_LOG.jsonl": "edd8c27d19489d82a360910e789631be60d7db2c2f63ea2417591c7c24db847e",
+    "S13B_ENGINE_COMPLETENESS_MATRIX.md": "867338bb5971d5525fd5af4596b9fa73fed26808996e011e17b0a3665bd164b5",
+    "SESSION_S13B_COMPLETION_SUMMARY.md": "f9cca1bfa86ada38fca4674827f04b2c46dc2d039ca1f153b0bf40290a12ff7b",
+    "MPR_GAP_AND_TEST_REGISTER_S13B_UPDATED.md": "cd22809fdb3ce15c780bb2163150d934cfcde806548718714c64d49719743d45",
+    "MASTER_HANDOFF_DEC165_S13B_UPDATED.md": "3697fbf2a22b7cd3c2a76d2e25a41746d0dd8ec68731c497f91c4006dfae0694"
+  }
+}

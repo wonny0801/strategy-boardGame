@@ -48,13 +48,14 @@ class Agent:
   n=obs['actor'];p=obs['players'][n];r=obs['round'];G,O,B,D=p['G'],p['O'],p['B'],p['D']
   oil_cost=0 if B<=20 else 2 if B<=40 else 5 if B<=60 else 9 if B<=80 else 14 if B<=100 else 20 if B<=120 else 25
   if self.policy=='random_legal':return self.rng.choice([0,0,0,1,2]) if G>=70 else 0
-  if self.policy in ('military','market'):target=max(oil_cost+2, 8 if n=='N03' else 0)
+  if self.policy=='military':target=max(oil_cost+1,8 if n=='N03' and B>=40 else 0)
+  elif self.policy=='market':target=max(oil_cost+2, 8 if n=='N03' else 0)
   elif self.policy=='adaptive':target=oil_cost+1
   else:target=oil_cost
   need=max(0,target-O)
   price=max(8,20-D-(2 if n=='N01' else 0))
-  budget=max(0,G-(120 if self.policy=='market' and B>=45 and obs['market_owner'] is None else 0))
-  return min(need,budget//price,8)
+  budget=max(0,G-(120 if self.policy=='market' and B>=45 and obs['market_owner'] is None else 90 if self.policy=='military' else 0))
+  return min(need,budget//price,3 if self.policy=='military' else 8)
  def score(self,obs,a):
   p=obs['players'][obs['actor']];r=obs['round'];w=WEIGHTS[self.policy]
   if self.policy=='random_legal':return self.rng.random()
@@ -108,7 +109,84 @@ class Agent:
   if a in ('ECON-H-PROD','ECON-M-PROD') and term==0:score-=22
   # deterministic seeded tie jitter, independently of engine PRNG
   return score+self.rng.random()*.0001
+
+ def strategic_bonus(self,obs,a):
+  """Finite-horizon visible-state planning. Scores are AI priorities, never rule values."""
+  if self.policy not in ('military','market'):return 0.0
+  p=obs['players'][obs['actor']];r=obs['round']
+  G,B,O,M,S=p['G'],p['B'],p['O'],p['M'],p['S']
+  occ=obs['occupied'];slots=obs['legal_actions']
+  owner=obs['market_owner'];me=obs['actor']
+  fee=0 if B<=20 else 2 if B<=40 else 5 if B<=60 else 9 if B<=80 else 14 if B<=100 else 20 if B<=120 else 25
+  if self.policy=='market':
+   if owner is not None:return 0.0
+   reserved=occ.get('ECON-MARKET-TAKEOVER')==me
+   if a=='ECON-MARKET-TAKEOVER':
+    # Do not reserve in a round where the prerequisites cannot plausibly be met.
+    if B>=60 and G>=120:return 1000.0
+    if B>=50 and G>=90:return 130.0
+    return -180.0
+   if B<60:
+    deficit=60-B
+    if a in ('MIL-M-B1','MIL-M-B2','MIL-F'):
+     gain=10 if a=='MIL-M-B1' else 8 if a=='MIL-M-B2' else 3
+     if G>=120+(55 if a=='MIL-M-B1' else 45 if a=='MIL-M-B2' else 0):
+      return 210.0+min(deficit,gain)*7
+     if G>=55 and a=='MIL-M-B1' and deficit>=8:return 100.0
+     if G>=45 and a=='MIL-M-B2' and deficit>=8:return 95.0
+    if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):
+     return 180.0 if G<175 else 65.0
+   elif G<120:
+    if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):return 340.0
+   if B>=60 and G>=120 and not reserved and a=='ECON-MARKET-TAKEOVER':return 1200.0
+   if a=='MIL-U-O' and O<fee+2:return 80.0
+   if a in ('MIL-M-B1','MIL-M-B2','MIL-F') and B>=60:return -220.0
+   if reserved and G<120 and a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):return 450.0
+   return 0.0
+  # Military path: protect political gold income and pay upkeep, then stack S/B.
+  rivals=sum(q['M'] for k,q in obs['players'].items() if k!=me)
+  target=max(125,rivals+1)
+  deficit=max(0,target-M)
+  reserved=occ.get('MIL-VICTORY')==me
+  if a=='MIL-VICTORY':
+   if r<4:return -1000.0
+   if deficit==0 and O>=fee:return 2500.0
+   if deficit<=19 and O>=fee:return 1700.0
+   return -500.0
+  # Late-turn zero-rate ECON cash cannot fund S; keep support above caution.
+  if a=='POL-U':
+   if p['P']<42 and r<=5:return 690.0
+   if p['P']<36:return 490.0
+  if a=='POL-F' and p['P']<30:return 200.0
+  if a=='MIL-U-O':
+   if O<fee+2:return 750.0 if fee>0 else 90.0
+   if O<fee+6 and r<=5:return 230.0
+   return -100.0
+  if a=='MIL-H-S':
+   if G>=90 and deficit>0:return 620.0
+   return -150.0
+  if a=='NU-06' and deficit>0:return 670.0
+  if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):
+   if p['rate']==0 and a!='NU-01':return -210.0
+   if G<95:return 570.0
+   if G<165 and deficit>0:return 510.0
+   if G<220 and deficit>30:return 290.0
+   return -90.0
+  if a in ('MIL-M-B1','MIL-M-B2'):
+   if B>=80:return -280.0
+   cost=55 if a=='MIL-M-B1' else 45
+   if G<cost+85:return -160.0
+   if O<fee+2:return -100.0
+   return 360.0 if deficit>0 else -120.0
+  if a=='MIL-F':
+   return 110.0 if deficit>0 and B<80 else -130.0
+  if a.startswith('REINFORCE-') and deficit>0:
+   # Spend one worker to gain two: otherwise four workers cannot fund
+   # political stability, oil, gold, and military growth in the same round.
+   return 2100.0 if r<=5 else 1150.0
+  return 0.0
+
  def select(self,obs):
   opts=obs['legal_actions'];assert opts
-  scored={a:self.score(obs,a) for a in opts}
+  scored={a:self.score(obs,a)+self.strategic_bonus(obs,a) for a in opts}
   pick=max(opts,key=lambda x:scored[x]);return pick,round(scored[pick],5),sorted(scored.items(),key=lambda x:-x[1])[:5]

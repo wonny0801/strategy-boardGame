@@ -72,3 +72,52 @@ python 04_TESTS/S14/S14_2_DELAYED_RESERVATION.py --count 256 --start 11000 --out
 
 ## 롤백
 작업 브랜치 PR을 닫고 필요 시 작업 브랜치를 삭제하면 `main`은 그대로 유지된다. 병합 후에는 해당 PR 도입 커밋을 revert하는 새 PR을 만든다. `reset --hard` / force-push / 역사 기록 재작성 금지.
+
+---
+
+## S14.2-B 집중 보완 — 2026-11-18 (PR #5 후속, 기존 S14.2 원본 집계 유지)
+
+**정본:** 시작 `main=05982ffd5159d3383381192108ee3edfcaf67249`; PR #5 총감독 감사 [의견](https://github.com/wonny0801/strategy-boardGame/pull/5#issuecomment-6970681994) 대응. **기존 S14 140 / S14.1 128 / S14.2 1,344경기 결과를 소급 수정·합산·재실행하지 않았다.** 이 절의 수치만 **신규 독립 96조건×3군 288경기**다. 모든 공식 DEC / 승인 시험값 / S13, S13-B 게임 규칙 변경 0건.
+
+### P1 8006 원인 확정 및 조치
+
+- 원본 실행기에서 `index=8006, seed=64799514` candidate + exploratory **2 FAIL**을 독립 재현 (역사 실패 기록 존치). 이전 코드 재현 증거: [Actions 44249842728](https://github.com/wonny0801/strategy-boardGame/actions/runs/44249842728), [artifact 14403321509](https://github.com/wonny0801/strategy-boardGame/actions/runs/44249842728/artifacts/14403321509), 원본 증거 ZIP SHA256 `27404d18ced52e160b4b24f76e178380182a0e7ca4fa7658347cec1c633ea932`.
+- 실제 원인: R6 N03 (`MIL-VICTORY` 선점) `PURCHASE_OIL` 처리 도중 `MILITARY_AUTO_END` 발생. 종료 전 U=12, 종료 후 U=0 / U_destroyed=12, 마지막 이벤트 step=263. `ended=MILITARY`, `phase=ended`, `current=None`, `turn_phase=ACTION_BEFORE`; N03 workers=0, temp=2, placements=6. `observe(...).legal_actions=[]`는 정상 종료 상태. 그런데 기존 실행기가 구매/승인 이후 종료 확인 없이 `Agent.select`를 호출해 `AssertionError` 발생.
+- 수정은 `03_ENGINE/runners/S14_SIMULATION_RUNNER.py`의 **종료 경계 검사**에 한정. S13/S13-B·S14 엔진이나 군사 승리 판정 수치 변경 없음.
+- 수정 후 단일 시드 + 인접 시드 8005, 8006, 8007 × control/candidate/exploratory **9 PASS**. 8006 candidate/exploratory는 모두 정상적인 게임 `MILITARY` 종료, 실제 이벤트 step=263, U 12 전액 소멸·추가 행동 없음. 새로운 실행 결과는 **역사적 원본 FAIL 기록의 소급 수정이 아니다**.
+
+### CI 신뢰성
+
+- `04_TESTS/S14/S14_2_COMBINED_COMPETITION.py` 및 `S14_2_DELAYED_RESERVATION.py`: **신규 게임**의 `status=FAIL/BLOCKED`, `oracle != PASS`, 또는 fault 1건이라도 존재하면 종료 코드 1. `oracle=BLOCKED`가 엔진 FAIL을 성공으로 바꾸지 못하게 한다.
+- `04_TESTS/S14/S14_2B_STRICT_CI_TEST.py`: 두 실행기 각각 4개 음성 테스트(엔진 FAIL, BLOCKED, 오라클 FAIL, 실패 목록)가 모두 **의도대로 CI 실패를 유도하는지 PASS 8건**. 역사 S11 SKIP/BLOCKED는 기존 회귀 명세대로 보존.
+- [최종 실측 Actions 44250527068](https://github.com/wonny0801/strategy-boardGame/actions/runs/44250527068) **SUCCESS**. 8006 9 PASS, S13 95 PASS, S13-B 77 PASS / 2 SKIP / 1 BLOCKED, S14 adapter 11 PASS, RNGFIX 8 smoke / 188 random tech selections / 44 claims PASS. 기존 1,344경기 재실행 **NOT RUN**.
+
+### P0 실제 4국 결합 종료 — 1건 최초 확인
+
+96개의 **새로운 고유 시드 조건** (`index 13000..13095`, `seed=1400000+7919*index`) × 3군 = 288경기, 각 군 12개 서로 다른 정책 배치, 드래프트 순열 24종. 원본 1,344와 겹치지 않는다. 동일 인덱스에서 control↔candidate의 시드/국가/정책/목표/좌석/행동번호는 동일하다. exploratory는 변경 정책군이므로 1:1 인과 효과와 혼동하지 않는다.
+
+| 군 | 시도 | NORMAL | MILITARY | 시장 인수 | 시장 소유 후 군사 종료 | 미관측/실패 |
+|---|---:|---:|---:|---:|---:|---:|
+| 기존 control | 96 | 96 | 0 | 0 | 0 | 예상 외 FAIL/BLOCKED 0 |
+| S14.1 candidate | 96 | 75 | 21 | 25 | **1** | 예상 외 FAIL/BLOCKED 0 |
+| 신규 market_rush/hybrid_fast exploratory | 96 | 93 | 3 | 1 | 0 | 예상 외 FAIL/BLOCKED 0 |
+
+- 성공 조건의 **고유 수**: 기존 control **0**, candidate **1**, exploratory **0**. 후보군의 군사 종료21경기를 결합 성공21종으로 취급하지 않는다. 군사 승리·시장 인수 동시 달성은 동일 조건 **1개**에서만 실측.
+- 실제 결합 사례 `index=13005`: 원유구매·업적승인 등을 포함한 **실제 행동 로그**에서 N01 거래소 인수 step146 이후 N03 군사 즉시 종료 step258, 6R. 소유국 ≠ 승리국. U 종료 직전 **12**, U_destroyed 원장 증가 **12**, U_paid 원장 변화 **0**, 시장 소유권 **N01 유지**, 군사 종료 이벤트 내 `U_PAID_MARKET_OWNER` **0개**. 독립 오라클 PASS.
+- 군사 승리국 = 거래소 소유국인 결합 종료 **0건, NOT OBSERVED**. 이번 실험은 해당 지점까지 완료라고 주장하지 않는다. `market_rush`/fast hybrid 신규 정책의 강건성 우위도 입증되지 않았다.
+- 실제 경기 replay 원장·국가/정책/승리 유형·기술/시드·모든 소스 SHA-256·U event SHA는 [아티팩트 14402539718](https://github.com/wonny0801/strategy-boardGame/actions/runs/44250527068/artifacts/14402539718). ZIP SHA256 `d0b2e995ee635b38e23f06f67e7a9b1f97f03d7eee289eb3f1c17058575f9124`. 대형 JSONL(gzip)은 Actions 아티팩트로 보존하고 Git에는 중복 저장하지 않음.
+
+### 명령 및 남은 게이트
+
+```bash
+export PYTHONHASHSEED=0
+export PYTHONPATH="03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS"
+python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-2b-regression
+python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-2b-adapter.json
+python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-2b-tech.json
+python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+python 04_TESTS/S14/S14_2B_COMBINED_SEARCH.py --start 13000 --count 96 --out /tmp/s14-2b-search
+```
+
+**GAP 상태:** 8006 종료 경계 P1 **PASS(수정 후)**; CI FAIL 은폐 P1 **PASS(8 음성검증)**; 시장 소유국 ≠ 군사 승리국의 U 양수 소멸 **PASS(독립 실제 경기1)**; 동일국 시장 소유+군사 승리 **NOT OBSERVED**; 국가·정책 성공 유형 일반화 **PARTIAL**; 인간 플레이·시간·밸런스 수치 패치 **NOT RUN**. PR #5는 총감독 검토 전 미병합. 롤백은 PR 닫기/브랜치 폐기(미병합), 이후에는 새 revert PR. force push 및 과거 기록 편집 금지.

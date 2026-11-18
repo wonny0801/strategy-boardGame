@@ -108,7 +108,68 @@ class Agent:
   if a in ('ECON-H-PROD','ECON-M-PROD') and term==0:score-=22
   # deterministic seeded tie jitter, independently of engine PRNG
   return score+self.rng.random()*.0001
+
+ def strategic_bonus(self,obs,a):
+  """Finite-horizon visible-state planning. Scores are AI priorities, never rule values."""
+  if self.policy not in ('military','market'):return 0.0
+  p=obs['players'][obs['actor']];r=obs['round']
+  G,B,O,M,S=p['G'],p['B'],p['O'],p['M'],p['S']
+  occ=obs['occupied'];slots=obs['legal_actions']
+  owner=obs['market_owner'];me=obs['actor']
+  fee=0 if B<=20 else 2 if B<=40 else 5 if B<=60 else 9 if B<=80 else 14 if B<=100 else 20 if B<=120 else 25
+  if self.policy=='market':
+   if owner is not None:return 0.0
+   reserved=occ.get('ECON-MARKET-TAKEOVER')==me
+   if a=='ECON-MARKET-TAKEOVER':
+    # Do not reserve in a round where the prerequisites cannot plausibly be met.
+    if B>=60 and G>=120:return 1000.0
+    if B>=50 and G>=90:return 130.0
+    return -180.0
+   if B<60:
+    deficit=60-B
+    if a in ('MIL-M-B1','MIL-M-B2','MIL-F'):
+     gain=10 if a=='MIL-M-B1' else 8 if a=='MIL-M-B2' else 3
+     if G>=120+(55 if a=='MIL-M-B1' else 45 if a=='MIL-M-B2' else 0):
+      return 210.0+min(deficit,gain)*7
+     if G>=55 and a=='MIL-M-B1' and deficit>=8:return 100.0
+     if G>=45 and a=='MIL-M-B2' and deficit>=8:return 95.0
+    if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):
+     return 180.0 if G<175 else 65.0
+   elif G<120:
+    if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):return 340.0
+   if B>=60 and G>=120 and not reserved and a=='ECON-MARKET-TAKEOVER':return 1200.0
+   if a=='MIL-U-O' and O<fee+2:return 80.0
+   if a in ('MIL-M-B1','MIL-M-B2','MIL-F') and B>=60:return -220.0
+   if reserved and G<120 and a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):return 450.0
+   return 0.0
+  # Military needs to beat the combined rival force, not merely the largest rival.
+  rivals=sum(q['M'] for k,q in obs['players'].items() if k!=me)
+  target=max(125,rivals+1)
+  deficit=max(0,target-M)
+  reserved=occ.get('MIL-VICTORY')==me
+  if a=='MIL-VICTORY':
+   if r<4:return -1000.0
+   if deficit==0 and O>=fee:return 1800.0
+   if deficit<=22 and O>=fee and G>=45:return 390.0
+   if deficit<=35 and O>=fee and r>=5:return 230.0
+   return -400.0
+  if a=='MIL-U-O':
+   if O<fee+3:return 310.0 if reserved or deficit<=35 else 185.0
+   return -70.0
+  if a in ('MIL-M-B1','MIL-M-B2','MIL-F','MIL-H-S','NU-06','T3-04'):
+   if deficit==0:return -130.0
+   if a=='MIL-M-B1':return 320.0 if G>=55 and B<121 else 80.0
+   if a=='MIL-M-B2':return 300.0 if G>=45 and B<121 else 75.0
+   if a=='MIL-F':return 100.0 if G<45 else 55.0
+   if a=='MIL-H-S':return 260.0 if G>=90 else -50.0
+   if a=='NU-06':return 350.0
+  if a in ('ECON-H-CASH','ECON-U-CASH','ECON-F','NU-01'):
+   if G<100:return 340.0
+   if G<160 and deficit>15:return 175.0
+  if a.startswith('REINFORCE-') and deficit>12 and r<=5:return 135.0
+  return 0.0
+
  def select(self,obs):
   opts=obs['legal_actions'];assert opts
-  scored={a:self.score(obs,a) for a in opts}
+  scored={a:self.score(obs,a)+self.strategic_bonus(obs,a) for a in opts}
   pick=max(opts,key=lambda x:scored[x]);return pick,round(scored[pick],5),sorted(scored.items(),key=lambda x:-x[1])[:5]

@@ -59,7 +59,7 @@ def main():
            ('control',baseline.Agent,paired),
            ('candidate',candidate.Agent,paired),
            ('exploratory',exploratory.Agent,exp)):
-          m,ns,events,decisions=runner.run_one(i,sources['engine'],sources[arm],
+          m,ns,events,decisions=runner.run_one(i,sources['engine'],sources['baseline' if arm=='control' else arm],
                 profile='S14.2-B-RNGFIX-new-'+arm,agent_class=cls,
                 mapping_override=mapping,fixed_orders=True)
           if m['status'] not in ('NORMAL','MILITARY'):

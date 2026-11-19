@@ -215,6 +215,11 @@ class Agent(Candidate):
         return chosen,round(scored[chosen],5),ranked
     def oil_request(self,obs):
         if not self.planning_policy:return super().oil_request(obs)
+        if obs['market_owner'] is None:
+            # The legal market acquisition needs its original cash reserve;
+            # post-takeover military oil budget is separately re-optimized.
+            self.policy='market'
+            return super().oil_request(obs)
         p=obs['players'][obs['actor']]
         cost=upkeep(p['B'])
         target=cost+(3 if obs['round']<6 else 0)

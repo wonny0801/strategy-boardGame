@@ -89,7 +89,8 @@ def fee_oracle(match, events):
             max_M=max(p['M'] for p in post['players'].values())
             leaders=[n for n,p in post['players'].items() if p['M']==max_M]
             sole=leaders[0] if len(leaders)==1 else None
-            result['leaders_by_round'].append({'round':round_no,'leaders':leaders,\n                'sole':sole,'market_owner':owner,'U_before':before_U})
+            result['leaders_by_round'].append({'round':round_no,'leaders':leaders,
+                'sole':sole,'market_owner':owner,'U_before':before_U})
             if prior_leader is not None and prior_leader!=sole:
                 result['leader_changes']+=1
             prior_leader=sole

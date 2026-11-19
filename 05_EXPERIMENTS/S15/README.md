@@ -51,3 +51,57 @@ Expected file artifacts: `S15_METRICS.json`, `S15_MATCHES.json`, `S15_COMPONENTS
 ## Rollback
 
 Close unmerged S15 draft PR (main unchanged), or revert the resulting merge commit through an independent PR if subsequently merged. Remove only S15 additions; **never** rewrite previous S14.8 evidence. If the initial test unexpectedly fails, **do not merge**; preserve error rows and exact replay seed.
+
+
+---
+
+## VERIFIED CI RESULTS — 2026-11-19 (supersedes provisional NOT RUN table)
+
+- [Actions #44455280822](https://github.com/wonny0801/strategy-boardGame/actions/runs/44455280822) **SUCCESS**, head SHA `7012aad0227fd12f7cd556608bbe4fda6cd01fdc`. Artifact `s15-balance-verification` ID `14496504060`; size 739,008 bytes; expires 2026-12-19; SHA-256 `5383bffd5b54efb6fa4f07ea16a3362aa676de3b1d8fe1c78e11d95147a659fd`.
+- **384/384 legal audited games**, zero experimental errors; arms A/B/C/D 96 games each with indices `31000..31095`, 24 policy/nation permutations repeated four times. No rule-engine state injection.
+- Arm A: 91 NORMAL, 5 MILITARY; winners politics 91/military5/economy0/research0.
+- Arm B: 96 NORMAL, 0 MILITARY; winners politics94/research2/economy0/military0.
+- Arm C: 91 NORMAL, 5 MILITARY; winners politics91/military5/economy0/research0.
+- Arm D: 96 NORMAL, 0 MILITARY; winners politics82/research14/economy0/military0.
+
+| Trial metric | A old AI + baseline | B defense + baseline | C old AI + VP6 | D defense + VP6 |
+|---|---:|---:|---:|---:|
+| Politics wins | 91 | 94 | 91 | 82 |
+| Research wins | 0 | 2 | 0 | 14 |
+| Economy wins | 0 | 0 | 0 | 0 |
+| Military immediate wins | 5 | 0 | 5 | 0 |
+| Politics normal mean VP | 155.45 | 170.92 | 143.10 | 151.34 |
+| Research normal mean VP | 65.88 | 121.11 | 65.96 | 122.16 |
+| Economy normal mean VP | 9.62 | 32.50 | 4.15 | 34.86 |
+| Research mean political penalty | −48.98 | −8.50 | −48.98 | −8.00 |
+| Economy mean political penalty | −47.77 | −11.50 | −47.77 | −11.52 |
+| Research ending P mean | 0 | 33.67 | 0 | 34.27 |
+| Economy ending P mean | 0 | 28.89 | 0 | 29.76 |
+| Research defense actions per match | 0 | 4.61 | 0 | 4.59 |
+| Economy defense actions per match | 0 | 5.08 | 0 | 5.08 |
+
+**Interpretation, bounded to these seeded conditions:**
+1. The defense policy B reduces research political penalties by ~40.48 VP/match and economy penalties by ~36.27 VP/match. End support zero count changes from 96/96 to 0/96 for both research and economy, but economy still wins **zero** games. The research policy gains substantial final VP, indicating AI management is a major part of its previous gap, not the sole root cause.
+2. Numeric-only C yields political VP reduction (155.45→143.10 normal mean) but **does not change any winner versus A** in this cohort. Single political fixed action nerf is insufficient.
+3. Combined D gains **14 research wins** versus 2 in B. This is conditional interaction evidence; it does **not** prove the candidate is balanced or independently strong.
+4. Military immediate wins 5 in A/C and 0 in B/D despite military numeric rules frozen. Strong opponent-side/AI-policy indirect interactions require further examination; never say military instant victory is impossible.
+5. Politics still wins 82/96 in D. Economy never wins despite ending P improving and large G/Q reserves (D economy mean G336.39, Q280.22). This supports investigating economic VP conversion under existing rules before inventing new conversion rules.
+6. Mean normal VP values use only normal-ending matches (91 for A/C, 96 for B/D), so comparisons involving A/C versus B/D are **not strictly identical normal-game paired sets**. Report match-level differences separately before calling these causal conditional VP effects.
+7. The numeric candidate is still **EXPERIMENTAL / NOT APPROVED**. Small sample, fixed opponent mix, nation-linked seat, adaptive action sequences, and policy-linked objectives limit generalization.
+
+**Audit evidence:** S15 profile restore/replay regression PASS, S15 384 match VP/U/terminal oracles PASS, S13 95 PASS, S13B 77 PASS / 2 historical SKIP / 1 historical BLOCKED; original replay SHA-256 values matched. Workflow job and raw per-game metrics are retained in the artifact.
+
+### S15 G1–G8 evidence-adjusted gate states
+
+| Gate | Status | Scope |
+|---|---|---|
+| G1 | PARTIAL | Major current numeric values sourced, full DEC001~165 verbatim cross-audit not possible |
+| G2 | PARTIAL | VP components extracted and penalties quantified; foregone action/resource counterfactuals incomplete |
+| G3 | PASS (tested policy) | Support defense AI actually 96 matched-condition games vs baseline; economic wins still 0 |
+| G4 | PASS (single candidate) | Experimental overlay, baseline replay restoration/oracle regression executed |
+| G5 | PASS (96 conditions per arm) | Four arms all 96 audited, input mapping/seed/objective assertions |
+| G6 | PARTIAL | Four role results established for tested 2x2; no balanced 4-path competitiveness or independent seats |
+| G7 | PASS (executed scope) | VP/U/termination independent oracles, S13/S13B baseline and historical exceptions preserved |
+| G8 | PARTIAL | Candidate provenance/CI/replay hashes and measured side effects saved; no multiple political penalty/economy/research candidates yet |
+
+**Review priority:** do not merge as a balance approval. Assess nation N04/research concentration and how defense AI displaced military wins. Plan separate penalty, economy-conversion, technology-return candidates only after the original 2x2 evidence is independently audited.

@@ -1,0 +1,45 @@
+name: S15 numeric balance verification
+on:
+  pull_request:
+    paths:
+      - "02_TRIAL_PROFILES/S15/**"
+      - "03_ENGINE/balance/**"
+      - "04_TESTS/S15/**"
+      - ".github/workflows/s15_balance_verification.yml"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Number of unique conditions per arm"
+        required: false
+        default: "96"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: 03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:03_ENGINE/balance:04_TESTS:04_TESTS/S14:04_TESTS/S15
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: S15 baseline restoration and independent regressions
+        run: |
+          python 03_ENGINE/balance/S15_BALANCE_PROFILES.py
+          python 04_TESTS/S15/S15_BALANCE_REGRESSION.py
+      - name: S15 2x2 matched experimental four-nation games
+        run: |
+          mkdir -p /tmp/s15-balanced
+          python 04_TESTS/S15/S15_BALANCE_EXPERIMENT.py --start 31000 --count ${{ github.event.inputs.count || '96' }} --out /tmp/s15-balanced
+      - name: S13/S14 verified core regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s15-core-regressions
+      - name: Upload compressed metrics and diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s15-balance-verification
+          path: |
+            /tmp/s15-balanced/
+            /tmp/s15-core-regressions/
+          retention-days: 30

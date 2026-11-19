@@ -48,7 +48,7 @@ def experiment(args):
         with use_profile(profile):
             for k in range(args.count):
                 idx=args.start+k
-                mapping=dict(zip(NAMES,itertools.permutations(ROLES)[k%24]))
+                mapping=dict(zip(NAMES,list(itertools.permutations(ROLES))[k%24]))
                 match,nations,events,decisions=runner.run_one(
                     idx,engine_hash,agent_hash,
                     profile="S15-"+arm+"-"+profile,

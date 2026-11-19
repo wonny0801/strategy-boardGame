@@ -72,3 +72,12 @@ G1 PARTIAL(DEC 축어 일부 원문 부재); G2 완료(후보 비교); G3 완료
 - I잔여=2, 1표 사용 시 I잔여=1; 다음R로 이월0. 0표 찬성 또는 반대 기권 시 I와 G 소비0, side는 유지. 영향력 확보 출처의 중복 지급 여부 별도 미정.
 - 패배한 국가에 골드를 환불하거나 무효/NO_EFFECT로 투표 원장을 롤백하는 이벤트 발생하면 FAIL.
 - 기존 DEC109/군사자기턴/기술선점 회귀·S14.8 96 및 S15 384역사 결과 보존. 사용자 실측 및 엔진코드 실행 NOT RUN.
+
+
+## S16-Q-P9D 의장 카드 정보 권한 검증 계획 (NOT RUN)
+- 단독 최고P: draw3, chair sees 3 identifiers and full contents, non-chair sees only selected one/full for-against results before voting. Unselected2 remain hidden before/after vote and enter discard; observer/AI views must not reveal them.
+- 최고P 동률: draw top1 only, chair cannot inspect other candidates, all players see selected1 full text before vote. 1장 discard, 2장 virtual draw 없음.
+- 숨김 카드가 셔플 후 재등장하는 경우 카드 ID/덱 총량 불변; 과거 의장 정보는 이미 공개된 것으로 처리하지 않음.
+- 비공개 카드 내용에 접근하는 비의장 AI heuristic은 정보 누출 FAIL. 인간 의장도 공개 선택 카드를 상대에게 보여 주는 정상 UI는 보존.
+- 군사 즉시 종료→카드 공개/추첨 없음; 결의 결과와 상관없이 버림더미·지출 환불0; S14.8/S15 역사 원장 보존.
+- 카드 수/버림더미 통계 표시 허용 여부·덱 부족 0~2장 재셔플·투표 UI는 추가 결정 필요. 신규 엔진/시뮬레이션 NOT RUN.

@@ -121,10 +121,14 @@ def run(args):
                 faults.append({"index":idx,"arm":arm,"error":repr(exc)})
                 break
         if len(pair)==3:
-            for field in ("seed","draft","seats","orders"):
+            for field in ("seed","draft","seats"):
                 # orders are fixed across arms; if encoded metadata differs, fail.
                 if len({str(pair[a][field]) for a in ("A","B","C")})!=1:
                     faults.append({"index":idx,"pairing":field})
+            for a in pair:
+                for history in json.loads(pair[a]["orders"]):
+                    if history["numbers"] != {n:j+1 for j,n in enumerate(NAMES)}:
+                        faults.append({"index":idx,"arm":a,"pairing":"nonfixed_action_numbers"})
             if len({str(pair[a]["objectives"]) for a in ("A","B","C")})!=1:
                 # Objective differences are a recorded confound, not silently ignored.
                 for a in pair:pair[a]["objective_pairing_mismatch"]=True

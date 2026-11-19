@@ -190,10 +190,12 @@ class Agent(Candidate):
             cash_needed=max(0,MARKET_G+55*b_moves-p['G'])
             cash_moves=math.ceil(cash_needed/max(1,pay(100,p['rate'])))
             minimum=b_moves+cash_moves+1  # purchase reservation action
-            if obs['round']<=4 and remaining_actions(obs)>=minimum:
+            if obs['round']<=5:
+                # Preserve a validated legal acquisition controller in the
+                # setup stage. 'minimum' is recorded as an optimistic estimate,
+                # not used as a hard impossibility gate (it omits income and
+                # tech/cash bonuses and was suppressing legitimate takeovers).
                 choice,rank,top=super().select(obs)
-                # Candidate is used only to solve the early acquisition
-                # milestone. The later ownership conversion uses beam search.
                 return choice,rank,top
         if obs['round']==6 and owner!=me and 'ECON-MARKET-TAKEOVER' in legal:
             # No last-round speculative takeover unless military target already met.

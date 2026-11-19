@@ -5,7 +5,7 @@
 | P0 | S14.5-UNOWNED-MILITARY-U | PASS (관측 범위) | 신규 384경기 미인수 군사 단독 선두 수령 U 22,272G; 원유 유지비 이후 군사 순위로 독립 확인 |
 | P0 | S14.5-MARKET-U-TRANSFER | PASS (관측 범위) | 신규 인수117·소유국 정산 U 2,622G. 소유권 영구, 인수 전 U 승계, 종료시 소멸 오라클 |
 | P0 | S14.5-ROLE-AGENTS | PASS (개발/실행) | 군사 비인수·시장 견제·적응형 AI opt-in 정책, 규칙·수치 변경0 |
-| P0 | S14.5-FOUR-NATION | PASS (1차) | 96 고유 조건×4군=384경기, 정상369·군사15, 신규 오류0, 실행 원시 이벤트 보관 |
+| P0 | S14.5-FOUR-NATION | PASS (최종 실행 범위) | 96 고유 조건×4군=384경기, 정상369·군사15, 신규 오류0, 최종 Actions 44431791898 원시 이벤트 보관 |
 | P0 | S14.5-EARLY-TAKEOVER | NOT OBSERVED | 신규 1~3R 거래소 인수0. 조기 인수 전략의 효과 판단 불가 |
 | P0 | S14.5-MARKET-OWNER-MIL-END | NOT OBSERVED (신규) | 신규 소유국 존재 군사 종료0. 역사 `13005` 타국 결합 회귀 PASS는 별도로 유지 |
 | P1 | S14.5-COUNTERPLAY-CAUSALITY | PARTIAL | 인수국이 비소유 군사 선두의 기계적 U 수익권을 차단한 실제 회계 증거 있음. 군사국 승률에 대한 인과적 결론 없음 |

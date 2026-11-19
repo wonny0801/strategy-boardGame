@@ -62,7 +62,7 @@ def fee_oracle(match, events):
             'leader_changes':0,'ownership_changes':0,
             'military_termination_burn':0,'unowned_payments':[],
             'owned_payments':[],'takeover':None,
-            'military_termination':None,'upkeep_oil_total':0,
+            'military_termination':None,'leaders_by_round':[],'upkeep_oil_total':0,
             'upkeep_B_loss':0}
     prior_leader=None
     for e in events:
@@ -89,6 +89,7 @@ def fee_oracle(match, events):
             max_M=max(p['M'] for p in post['players'].values())
             leaders=[n for n,p in post['players'].items() if p['M']==max_M]
             sole=leaders[0] if len(leaders)==1 else None
+            result['leaders_by_round'].append({'round':round_no,'leaders':leaders,\n                'sole':sole,'market_owner':owner,'U_before':before_U})
             if prior_leader is not None and prior_leader!=sole:
                 result['leader_changes']+=1
             prior_leader=sole
@@ -192,7 +193,7 @@ def run(args):
                 followup=fee_to_role_and_followup(events,fee,layout)
                 detailed.append({'index':idx,'arm':arm,'seed':m['seed'],'market_owner':m['market_owner'],
                     'takeover':fee['takeover'],
-                    'takeover_policy':layout[fee['takeover']['owner']] if fee['takeover'] else None,
+                    'takeover_policy':layout[fee['takeover']['owner']] if fee['takeover'] else None,\n                    'nation_to_policy':layout,'leaders_by_round':fee['leaders_by_round'],
                     'takeover_G_paid':120 if fee['takeover'] else 0,
                     'takeover_workers_spent':1 if fee['takeover'] else 0,
                     'unowned_payments':fee['unowned_payments'],
@@ -259,7 +260,7 @@ def run(args):
         records=[p for d in details for p in d['recipient_role_followup']]
         guards=[p for p in records if p['recipient_policy']=='military_guard']
         counters=[p for p in records if p['recipient_policy']=='market_counter']
-        role_fee[arm]={
+        military_leader_rounds=sum(1 for d in details for p in d['leaders_by_round']\n                if p['market_owner'] is None and p['sole'] is not None\n                and d['nation_to_policy'][p['sole']]=='military_guard')\n        role_fee[arm]={\n          'military_guard_unowned_leader_rounds':military_leader_rounds,
           'military_guard_unowned_fee_G':sum(p['U_paid'] for p in guards if p['source']=='unowned_leader'),
           'military_guard_after_fee_paid_military_actions':sum(p['later_paid_military_actions'] for p in guards),
           'military_guard_after_fee_military_G_spent':sum(p['later_military_G_spent'] for p in guards),

@@ -222,9 +222,36 @@ def run(args):
                     "economic_owned_fee_G_total":sum(x["economic_after_takeover_U"] for x in sub),
                     "military_fee_denied_G":sum(x["military_denied"] for x in sub)}
     comparisons={preset:{key:paired([p for p in pairs if p["preset"]==preset],key) for key in METRICS} for preset in presets}
+    strata={}
+    for preset in presets:
+        selected=[p for p in pairs if p["preset"]==preset]
+        strata[preset]={}
+        for role in ("military","economic"):
+            groups=collections.defaultdict(list)
+            for p in selected:
+                groups[p["A"][role]].append(p)
+            strata[preset][role+"_nation"]={
+                nation:{"pairs":len(group),
+                        "market_takeovers_B":sum(z["B"]["market_takeover"] for z in group),
+                        "military_U":paired(group,"military_U"),
+                        "military_M":paired(group,"military_M"),
+                        "military_win":paired(group,"military_win"),
+                        "economic_VP":paired(group,"economic_VP"),
+                        "economic_win":paired(group,"economic_win")}
+                for nation,group in sorted(groups.items())}
+        templates=collections.defaultdict(list)
+        for p in selected:
+            templates[str(((p["A"]["index"]-args.start)//4)%len(TEMPLATES))].append(p)
+        strata[preset]["opponent_template"]={
+            name:{"pairs":len(group),
+                  "market_takeovers_B":sum(z["B"]["market_takeover"] for z in group),
+                  "military_U":paired(group,"military_U"),
+                  "military_M":paired(group,"military_M"),
+                  "economic_VP":paired(group,"economic_VP")}
+            for name,group in sorted(templates.items())}
     stats={"base_main":BASE,"start":args.start,"end":args.start+args.count-1,
            "seed_formula":"1400000+7919*index","presets":presets,"games":len(rows),
-           "pairs":len(pairs),"by_arm":by_arm,"paired_ITT":comparisons,
+           "pairs":len(pairs),"by_arm":by_arm,"paired_ITT":comparisons,"stratified_ITT":strata,
            "takeovers_total":sum(x["market_takeover"] for x in rows),
            "new_oracle_errors":faults,"source_sha256":sources,
            "caution":"Policy-permission ITT. Ownership-fee transfer is event-grounded; the wins of selected acquired games are NOT takeover causal estimates. Gold and VP distinct. Normal CI exploratory and not robust with low event counts."}

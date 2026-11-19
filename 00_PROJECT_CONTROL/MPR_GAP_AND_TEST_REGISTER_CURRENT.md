@@ -1,3 +1,22 @@
+# MPR GAP & TEST REGISTER — S14.5 실험 증분 (2026-11-19; 미병합 검토용)
+
+| 우선순위 | ID | 상태 | 증거/제약 |
+|---|---|---|---|
+| P0 | S14.5-UNOWNED-MILITARY-U | PASS (관측 범위) | 신규 384경기 미인수 군사 단독 선두 수령 U 22,272G; 원유 유지비 이후 군사 순위로 독립 확인 |
+| P0 | S14.5-MARKET-U-TRANSFER | PASS (관측 범위) | 신규 인수117·소유국 정산 U 2,622G. 소유권 영구, 인수 전 U 승계, 종료시 소멸 오라클 |
+| P0 | S14.5-ROLE-AGENTS | PASS (개발/실행) | 군사 비인수·시장 견제·적응형 AI opt-in 정책, 규칙·수치 변경0 |
+| P0 | S14.5-FOUR-NATION | PASS (최종 실행 범위) | 96 고유 조건×4군=384경기, 정상369·군사15, 신규 오류0, 최종 Actions 44431791898 원시 이벤트 보관 |
+| P0 | S14.5-EARLY-TAKEOVER | NOT OBSERVED | 신규 1~3R 거래소 인수0. 조기 인수 전략의 효과 판단 불가 |
+| P0 | S14.5-MARKET-OWNER-MIL-END | NOT OBSERVED (신규) | 신규 소유국 존재 군사 종료0. 역사 `13005` 타국 결합 회귀 PASS는 별도로 유지 |
+| P1 | S14.5-COUNTERPLAY-CAUSALITY | PARTIAL | 인수국이 비소유 군사 선두의 기계적 U 수익권을 차단한 실제 회계 증거 있음. 군사국 승률에 대한 인과적 결론 없음 |
+| P1 | S14.5-ROLE-ROBUSTNESS | PARTIAL | 국가·배치별 역할 승률, 행동 기회비용, U 수령 이후 군사투자 사건 분리 기록. 군사국 직접 인수의 승률상 우위 미검증 |
+| P0 | S14.4-STRATEGY-INTENT | CORRECTED | 총감독 감사에 따라 S14.4 Planning을 기본 군사 최적전략으로 채택하지 않음. 정상279/군사9, 동일국 NOT OBSERVED 유지 |
+| P2 | S14-DEC-ORIGINALS | VERIFICATION NEEDED | 일부 DEC 축어 원문 미보유, 자동 복원/승격 금지 |
+
+기존 S13/S13B·S11 SKIP/BLOCKED·S14~S14.4 역사 원장, 테스트/수치 기록을 아래에 원형 보존한다. S14.5 CI 최종 증거·G1~G8 정량 판정은 `05_EXPERIMENTS/S14_5/README.md`에 기록하며 총감독 감사 전 병합 불가.
+
+---
+
 # MPR GAP & TEST REGISTER — CURRENT (S14 이관 증분)
 
 > 기존 S13-B 역사 회귀/경계 제외 상태는 수정하지 않는다. S14 역사 140경기 통계는 실측 그대로 보존하되, 기술 선택 로그의 알려진 한계는 별도로 명시한다.

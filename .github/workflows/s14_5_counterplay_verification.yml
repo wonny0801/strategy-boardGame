@@ -1,0 +1,60 @@
+name: S14.5 military fee and market counterplay
+on:
+  push:
+    branches: [feature/S14-5-strategic-counterplay]
+    paths:
+      - '03_ENGINE/agents/S14_5_COUNTERPLAY_AGENTS.py'
+      - '04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py'
+      - '.github/workflows/s14_5_counterplay_verification.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONPATH: '03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS:04_TESTS/S14'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and smoke actual legal competition
+        run: |
+          python -m py_compile 03_ENGINE/agents/S14_5_COUNTERPLAY_AGENTS.py 04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py
+          python 04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py --start 17000 --count 4 --out /tmp/s14-5-smoke
+      - name: Historical regression and strict CI negative controls
+        run: |
+          python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-5-regression
+          python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-5-adapter.json
+          python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-5-tech.json
+          python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+          python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+          python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 0 --out /tmp/s14-5-13005
+          python 04_TESTS/S14/S14_4_TARGETED_15036.py
+      - name: New 96 paired conditions x 4 arms
+        run: |
+          python 04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py --start 17000 --count 96 --out /tmp/s14-5-competition
+      - name: Provenance
+        if: always()
+        run: |
+          git rev-parse HEAD
+          sha256sum 03_ENGINE/agents/S14_5_COUNTERPLAY_AGENTS.py 04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py
+          if [ -f /tmp/s14-5-competition/S14_5_METRICS.json ]; then cat /tmp/s14-5-competition/S14_5_METRICS.json | head -c 35000; fi
+      - name: Preserve evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s14-5-counterplay-evidence
+          path: |
+            /tmp/s14-5-smoke/
+            /tmp/s14-5-regression/
+            /tmp/s14-5-adapter.json
+            /tmp/s14-5-tech.json
+            /tmp/s14-5-13005/
+            /tmp/s14-4-15036.json
+            /tmp/s14-5-competition/
+          if-no-files-found: warn
+          retention-days: 30

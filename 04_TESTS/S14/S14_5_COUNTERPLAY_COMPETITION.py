@@ -141,6 +141,31 @@ def fee_oracle(match, events):
     assert result['ownership_changes']==(1 if match['market_owner'] else 0)
     return result
 
+def fee_to_role_and_followup(events, fee, mapping):
+    """Observed fee recipient role and post-receipt spend; NO fungible-G causality claim."""
+    cash_actions=('MIL-M-B1','MIL-M-B2','MIL-H-S')
+    timeline=[]
+    for pay in fee['unowned_payments']+fee['owned_payments']:
+        step=pay['step'];recipient=pay['winner']
+        next_pay=min((p['step'] for p in fee['unowned_payments']+fee['owned_payments']
+                      if p['step']>step and p['winner']==recipient),
+                     default=10**9)
+        later=[e for e in events if step<e['step']<next_pay and e['player']==recipient]
+        # An action following a fee receipt is correlation only; money is fungible.
+        purchases=[e for e in later if e['action']=='PURCHASE_OIL' and e['legality']]
+        military=[e for e in later if e['action'] in cash_actions and e['legality']]
+        military_cost=sum(e['pre_state']['players'][recipient]['G']-
+                          e['post_state']['players'][recipient]['G'] for e in military)
+        oil_cost=sum(e['pre_state']['players'][recipient]['G']-
+                     e['post_state']['players'][recipient]['G'] for e in purchases)
+        timeline.append({'round':pay['round'],'owner':pay['market_owner'],
+            'source':'owner' if pay['market_owner'] else 'unowned_leader',
+            'recipient':recipient,'recipient_policy':mapping[recipient],
+            'U_paid':pay['U'],'later_paid_military_actions':len(military),
+            'later_military_G_spent':military_cost,
+            'later_oil_G_spent':oil_cost})
+    return timeline
+
 def run(args):
     out=pathlib.Path(args.out);out.mkdir(parents=True,exist_ok=True)
     hashes={k:sha(p) for k,p in ROOT.items()}
@@ -164,9 +189,15 @@ def run(args):
             else:failure=m['errors']
             if failure:faults.append({'index':idx,'arm':arm,'status':m['status'],'error':failure})
             if fee:
+                followup=fee_to_role_and_followup(events,fee,layout)
                 detailed.append({'index':idx,'arm':arm,'seed':m['seed'],'market_owner':m['market_owner'],
-                    'takeover':fee['takeover'],'unowned_payments':fee['unowned_payments'],
+                    'takeover':fee['takeover'],
+                    'takeover_policy':layout[fee['takeover']['owner']] if fee['takeover'] else None,
+                    'takeover_G_paid':120 if fee['takeover'] else 0,
+                    'takeover_workers_spent':1 if fee['takeover'] else 0,
+                    'unowned_payments':fee['unowned_payments'],
                     'owned_payments':fee['owned_payments'],
+                    'recipient_role_followup':followup,
                     'leader_changes':fee['leader_changes'],
                     'denial_fee_mechanical':fee['denial_fee'],
                     'military_termination':fee['military_termination'],
@@ -222,6 +253,21 @@ def run(args):
           'leader_change_rounds':sum(r['leader_changes'] or 0 for r in rr),
           'oracle_pass':sum(r['oracle']=='PASS' for r in rr),
           'mean_elapsed_s':round(statistics.mean(r['elapsed_s'] for r in rr),5) if rr else None}
+    role_fee={}
+    for arm in ('candidate','planning','counterplay','adaptive'):
+        details=[x for x in detailed if x['arm']==arm]
+        records=[p for d in details for p in d['recipient_role_followup']]
+        guards=[p for p in records if p['recipient_policy']=='military_guard']
+        counters=[p for p in records if p['recipient_policy']=='market_counter']
+        role_fee[arm]={
+          'military_guard_unowned_fee_G':sum(p['U_paid'] for p in guards if p['source']=='unowned_leader'),
+          'military_guard_after_fee_paid_military_actions':sum(p['later_paid_military_actions'] for p in guards),
+          'military_guard_after_fee_military_G_spent':sum(p['later_military_G_spent'] for p in guards),
+          'military_guard_after_fee_oil_G_spent':sum(p['later_oil_G_spent'] for p in guards),
+          'market_counter_takeovers':sum(d['takeover_policy']=='market_counter' for d in details),
+          'market_counter_owned_fee_G':sum(p['U_paid'] for p in counters if p['source']=='owner'),
+          'total_takeover_G_paid':sum(d['takeover_G_paid'] for d in details),
+          'total_takeover_worker_cost':sum(d['takeover_workers_spent'] for d in details)}
     performance={}
     for (arm,nation,role),v in sorted(policy_perf.items()):
         performance['/'.join((arm,nation,role))]={
@@ -241,15 +287,15 @@ def run(args):
     report={'experiment':'S14.5','base_main_sha':args.base_sha,'sources_sha256':hashes,
        'index_start':args.start,'index_end':args.start+args.count-1,
        'seed_formula':'1400000+7919*index','count':len(rows),'by_arm':by_arm,
-       'role_by_nation':performance,'wins_by_arm_nation_type':{'/'.join(k):v for k,v in winners.items()},
+       'role_by_nation':performance,'fee_by_role':role_fee,'wins_by_arm_nation_type':{'/'.join(k):v for k,v in winners.items()},
        'scenario_coverage':conditions,'faults':faults,
        'interpretation':'Fees denied are mechanically attributable to legal ownership at that round, not causal win-probability effect.',
-       'history_not_rerun':True}
+       'history_not_rerun':True,'fee_followup_noncausal':True}
     (out/'S14_5_METRICS.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf8')
     with (out/'S14_5_MATCHES.csv').open('w',newline='',encoding='utf8') as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]) if rows else []);writer.writeheader();writer.writerows(rows)
     (out/'S14_5_SCENARIOS.json').write_text(json.dumps(detailed,indent=2,ensure_ascii=False),encoding='utf8')
-    print(json.dumps({'by_arm':by_arm,'scenarios':conditions,'fault_count':len(faults),
+    print(json.dumps({'by_arm':by_arm,'scenarios':conditions,'role_fee':role_fee,'fault_count':len(faults),
          'errors':faults[:5]},ensure_ascii=False),flush=True)
     if faults:raise SystemExit(1)
 

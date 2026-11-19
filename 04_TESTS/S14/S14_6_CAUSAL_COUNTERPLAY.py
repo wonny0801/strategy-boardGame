@@ -139,7 +139,7 @@ def run(args):
         sub=[x for x in rows if x["arm"]==arm]
         by_arm[arm]={"games":len(sub),"military_wins":sum(x["military_win"] for x in sub),
                      "military_ends":sum(x["status"]=="MILITARY" for x in sub),
-                     "takeovers":sum(x["owner"] is not None for x in sub),
+                     "takeovers":sum(bool(x["owner"]) for x in sub),
                      "early_takeovers":sum(x["takeover_round"] is not None and x["takeover_round"]<=3 for x in sub),
                      "military_win_rate":sum(x["military_win"] for x in sub)/len(sub) if sub else None}
     metrics={"base_sha":BASE,"index_start":args.start,"requested_conditions":args.count,
@@ -149,7 +149,7 @@ def run(args):
              "paired_C_minus_A":{key:paired_stats(pairs,key,"A","C") for key in
                   ("military_win","U_received_G","final_G","final_O","final_B","final_M","final_VP")},
              "objective_mismatch_pairs":sum(any(p[a].get("objective_pairing_mismatch") for a in p) for p in pairs),
-             "source_sha256":hashes,"faults":faults,"interpretation":"ITT comparison across all assigned pairs. Observed takeover-only comparisons are selected and NOT causal."}
+             "source_sha256":hashes,"faults":faults,"interpretation":"ITT comparison of randomized-seed fixed policies, not fee-takeover causality unless legal ownership transfers occur. Observed takeover-only comparison is selected and NOT causal."}
     (out/"S14_6_METRICS.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding="utf8")
     (out/"S14_6_SCENARIOS.json").write_text(json.dumps(details,ensure_ascii=False,indent=2),encoding="utf8")
     with (out/"S14_6_MATCHES.csv").open("w",newline="",encoding="utf8") as f:

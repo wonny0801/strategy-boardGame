@@ -178,6 +178,23 @@ class Agent(Candidate):
             # Market cannot be acquired by this nation; switch to legal Candidate.
             self.policy='military'
             return super().select(obs)
+        if owner is None:
+            # Market preparation is a separately planned milestone. The earlier
+            # Candidate's public legal market actions are a validated fallback
+            # for achieving B60/G120, before we run the new finite-horizon
+            # military conversion planner. Do not sacrifice acquisition rate
+            # by treating the distant military gap as the immediate objective.
+            self.policy='market'
+            p=obs['players'][me]
+            b_moves=max(0,math.ceil((MARKET_B-p['B'])/10))
+            cash_needed=max(0,MARKET_G+55*b_moves-p['G'])
+            cash_moves=math.ceil(cash_needed/max(1,pay(100,p['rate'])))
+            minimum=b_moves+cash_moves+1  # purchase reservation action
+            if obs['round']<=4 and remaining_actions(obs)>=minimum:
+                choice,rank,top=super().select(obs)
+                # Candidate is used only to solve the early acquisition
+                # milestone. The later ownership conversion uses beam search.
+                return choice,rank,top
         if obs['round']==6 and owner!=me and 'ECON-MARKET-TAKEOVER' in legal:
             # No last-round speculative takeover unless military target already met.
             if obs['players'][me]['M']<military_target(obs):

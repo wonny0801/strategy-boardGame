@@ -1,3 +1,22 @@
+# S14.7 실험 GAP — 총감독 감사 전, 2026-11-19
+
+| 우선순위 | 게이트 | 상태 | 증거·미완료 |
+|---|---|---|---|
+| P0 | S14.7-G1-HISTORY-117 | PASS | S14.5 384경기 원형 재현, 중후반 인수117(4R43/5R73/6R1), 사건 후 소유 U2622G, 주인 승리1/117. 역사/신규 표본 혼합 금지 |
+| P0 | S14.7-G2-POLICY-ISOLATION | PASS | 경제 담당 AI 시장 예약 행동만 suppress, B 동일 시장 기본 정책 허용, 군사·상대 정책 및 엔진 원형 유지 |
+| P0 | S14.7-G3-COMPETITION | PASS | 신규 96조건×2정책×2군=384 경기, 정상384/군사0, 신규 오라클 오류0 |
+| P0 | S14.7-G4-OWNER-FEE | PASS (관측 범위) | 신규 B 인수69·A 인수0, 중후반 소유국 U1,503G, G120/일꾼1/VP20 원자 및 수익권 기계적 차단 독립 검증 |
+| P0 | S14.7-G5-MILITARY-CAUSAL | PARTIAL | 군사국 U B−A candidate −12.03G, counter −6.09G. M 변화 서로 다른 방향; 양 군 군사 즉시 종료0, 승률 효과 NOT ESTABLISHED |
+| P1 | S14.7-G6-ECONOMY-VALUE | PARTIAL | 경제국 VP B−A +8.00/+5.71, 신규 경제국 우승0; 기회비용·인수 자체 승률 매개효과 입증 미완 |
+| P1 | S14.7-G7-ITT-INFERENCE | PARTIAL | 전체 paired 비교, 정상근사 구간 및 역할/상대 층화; 희귀 군사·경제국 승률 0건의 퇴화 CI는 증거 아님. 사후 인수 성공 승률 인과 주장 금지 |
+| P0 | S14.7-G8-REPLAY | PASS (실행 범위) | S13 95, S13B 77/2SKIP/1BLOCKED, S14 RNG/8006/엄격CI/13005/15036, 독립 U 사건 검증, source/replay SHA 및 Actions artifact |
+| P1 | S14.7-MARKET-OWNER-MIL-END | NOT OBSERVED (신규) | 시장 소유 존재 군사 즉시 종료는 이번 신규 384경기 미관측; 역사 13005는 별도 PASS |
+| P1 | S14.7-SUPERIOR-STRATEGY | NOT ESTABLISHED | 4~6R 인수의 수익권 탈취 효과는 분명하나 군사국 승률 하락 및 경제국 승리 우위 미입증. 사용자 승인 전 수치 패치 금지 |
+
+아래의 S14.5 및 이전 증분은 당시 역사 정본으로 수정 없이 유지. 현행 검증 세부: `05_EXPERIMENTS/S14_7/README.md` 및 PR #10. 총감독 감사 전 `main` 직접 병합 금지.
+
+---
+
 # MPR GAP & TEST REGISTER — S14.5 실험 증분 (2026-11-19; 미병합 검토용)
 
 | 우선순위 | ID | 상태 | 증거/제약 |

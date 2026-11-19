@@ -1,0 +1,64 @@
+name: S14.8 strategy competition and VP ledger verification
+on:
+  push:
+    branches: [feature/S14-8-strategy-vp-audit]
+  pull_request:
+    paths:
+      - '04_TESTS/S14/S14_8_*.py'
+      - '05_EXPERIMENTS/S14_8/README.md'
+      - '.github/workflows/s14_8_strategy_verification.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONPATH: '03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS:04_TESTS/S14'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and VP oracle negative controls
+        run: |
+          python -m py_compile 04_TESTS/S14/S14_8_VP_LEDGER_AUDIT.py 04_TESTS/S14/S14_8_STRATEGY_COMPETITION.py
+          python 04_TESTS/S14/S14_8_VP_LEDGER_AUDIT.py
+      - name: Smoke four actual four-nation games
+        run: |
+          python 04_TESTS/S14/S14_8_STRATEGY_COMPETITION.py --start 21000 --count 4 --out /tmp/s14-8-smoke
+      - name: Historical engine, adapter, technical, U and termination regression
+        run: |
+          python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-8-regression
+          python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-8-adapter.json
+          python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-8-tech.json
+          python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+          python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+          python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 0 --out /tmp/s14-8-13005
+          python 04_TESTS/S14/S14_4_TARGETED_15036.py
+      - name: Novel 96-seed four-specialization crossover
+        run: |
+          python 04_TESTS/S14/S14_8_STRATEGY_COMPETITION.py --start 21000 --count 96 --out /tmp/s14-8-new
+      - name: Provenance and metrics
+        if: always()
+        run: |
+          git rev-parse HEAD
+          sha256sum 04_TESTS/S14/S14_8_VP_LEDGER_AUDIT.py 04_TESTS/S14/S14_8_STRATEGY_COMPETITION.py
+          if [ -f /tmp/s14-8-new/S14_8_METRICS.json ]; then cat /tmp/s14-8-new/S14_8_METRICS.json; fi
+      - name: Preserve attempted, failures and event evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s14-8-strategy-vp-evidence
+          path: |
+            /tmp/s14-8-smoke/
+            /tmp/s14-8-regression/
+            /tmp/s14-8-adapter.json
+            /tmp/s14-8-tech.json
+            /tmp/s14-8-13005/
+            /tmp/s14-4-15036.json
+            /tmp/s14-8-new/
+          if-no-files-found: warn
+          retention-days: 30

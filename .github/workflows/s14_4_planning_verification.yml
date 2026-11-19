@@ -1,0 +1,59 @@
+name: S14.4 planning verification
+on:
+  push:
+    branches:
+      - feature/S14-4-market-military-planning
+    paths:
+      - '03_ENGINE/agents/S14_4_PLANNING_AGENTS.py'
+      - '04_TESTS/S14/S14_4_PLANNING_COMPETITION.py'
+      - '.github/workflows/s14_4_planning_verification.yml'
+  workflow_dispatch:
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONPATH: '03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS:04_TESTS/S14'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile new modules and smoke tests
+        run: |
+          python -m py_compile 03_ENGINE/agents/S14_4_PLANNING_AGENTS.py 04_TESTS/S14/S14_4_PLANNING_COMPETITION.py
+          python 04_TESTS/S14/S14_4_PLANNING_COMPETITION.py --start 16000 --count 4 --out /tmp/s14-4-smoke
+      - name: Historical regression and fail-closed gates
+        run: |
+          python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-4-regression
+          python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-4-adapter.json
+          python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-4-tech.json
+          python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+          python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+          python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 0 --out /tmp/s14-4-13005
+      - name: New paired full 96 conditions x 3 arms
+        run: |
+          python 04_TESTS/S14/S14_4_PLANNING_COMPETITION.py --start 16000 --count 96 --out /tmp/s14-4-competition
+      - name: SHA and summary
+        if: always()
+        run: |
+          git rev-parse HEAD
+          sha256sum 03_ENGINE/agents/S14_4_PLANNING_AGENTS.py 04_TESTS/S14/S14_4_PLANNING_COMPETITION.py
+          if [ -f /tmp/s14-4-competition/S14_4_METRICS.json ]; then cat /tmp/s14-4-competition/S14_4_METRICS.json | head -c 30000; fi
+      - name: Preserve raw logs and forensic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s14-4-planning-evidence
+          path: |
+            /tmp/s14-4-smoke/
+            /tmp/s14-4-regression/
+            /tmp/s14-4-adapter.json
+            /tmp/s14-4-tech.json
+            /tmp/s14-4-13005/
+            /tmp/s14-4-competition/
+          if-no-files-found: warn
+          retention-days: 30

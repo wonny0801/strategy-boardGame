@@ -1,0 +1,69 @@
+name: S14.7 midgame market counterplay value
+on:
+  push:
+    branches: [feature/S14-7-midgame-counterplay-value]
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S14_7_COUNTERPLAY_AGENTS.py'
+      - '04_TESTS/S14/S14_7_*.py'
+      - '05_EXPERIMENTS/S14_7/README.md'
+      - '.github/workflows/s14_7_counterplay_verification.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONPATH: '03_ENGINE:03_ENGINE/agents:03_ENGINE/runners:04_TESTS:04_TESTS/S14'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and smoke real matches
+        run: |
+          python -m py_compile 03_ENGINE/agents/S14_7_COUNTERPLAY_AGENTS.py 04_TESTS/S14/S14_7_COUNTERFACTUAL_COMPETITION.py 04_TESTS/S14/S14_7_HISTORY_TAKEOVER_AUDIT.py
+          python 04_TESTS/S14/S14_7_COUNTERFACTUAL_COMPETITION.py --start 19000 --count 4 --preset both --out /tmp/s14-7-smoke
+      - name: S13/S14 history regression and strict CI
+        run: |
+          python 04_TESTS/RUN_VERIFIED_REGRESSION.py --output /tmp/s14-7-regression
+          python 04_TESTS/S14/S14_ADAPTER_REGRESSION.py --output /tmp/s14-7-adapter.json
+          python 04_TESTS/S14/S14_TECH_LOG_CONSISTENCY_TEST.py --output /tmp/s14-7-tech.json
+          python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
+          python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
+          python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 0 --out /tmp/s14-7-13005
+          python 04_TESTS/S14/S14_4_TARGETED_15036.py
+      - name: Independently reproduce all 117 historical S14.5 takeovers
+        run: |
+          python 04_TESTS/S14/S14_5_COUNTERPLAY_COMPETITION.py --start 17000 --count 96 --base-sha 77b00e524d67c2478209c0fdadcffef12ab231cd --out /tmp/s14-7-history
+          python 04_TESTS/S14/S14_7_HISTORY_TAKEOVER_AUDIT.py --source /tmp/s14-7-history --out /tmp/s14-7-history-audit.json
+      - name: New 96 conditions times 2 arms times 2 market-policy presets
+        run: |
+          python 04_TESTS/S14/S14_7_COUNTERFACTUAL_COMPETITION.py --start 19000 --count 96 --preset both --out /tmp/s14-7-new
+      - name: Provenance
+        if: always()
+        run: |
+          git rev-parse HEAD
+          sha256sum 03_ENGINE/agents/S14_7_COUNTERPLAY_AGENTS.py 04_TESTS/S14/S14_7_COUNTERFACTUAL_COMPETITION.py 04_TESTS/S14/S14_7_HISTORY_TAKEOVER_AUDIT.py
+          if [ -f /tmp/s14-7-new/S14_7_METRICS.json ]; then head -c 37000 /tmp/s14-7-new/S14_7_METRICS.json; fi
+          if [ -f /tmp/s14-7-history-audit.json ]; then head -c 1200 /tmp/s14-7-history-audit.json; fi
+      - name: Save evidence on success or error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s14-7-midgame-counterplay-evidence
+          path: |
+            /tmp/s14-7-smoke/
+            /tmp/s14-7-regression/
+            /tmp/s14-7-adapter.json
+            /tmp/s14-7-tech.json
+            /tmp/s14-7-13005/
+            /tmp/s14-4-15036.json
+            /tmp/s14-7-history/
+            /tmp/s14-7-history-audit.json
+            /tmp/s14-7-new/
+          if-no-files-found: warn
+          retention-days: 30

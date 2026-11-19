@@ -6,6 +6,7 @@ on:
     paths:
       - '03_ENGINE/agents/S14_4_PLANNING_AGENTS.py'
       - '04_TESTS/S14/S14_4_PLANNING_COMPETITION.py'
+      - '04_TESTS/S14/S14_4_TARGETED_15036.py'
       - '.github/workflows/s14_4_planning_verification.yml'
   workflow_dispatch:
 jobs:
@@ -34,6 +35,7 @@ jobs:
           python 04_TESTS/S14/S14_2B_STRICT_CI_TEST.py
           python 04_TESTS/S14/S14_2B_TARGETED_REGRESSION.py
           python 04_TESTS/S14/S14_3_SAME_OWNER_SEARCH.py --start 15000 --count 0 --out /tmp/s14-4-13005
+          python 04_TESTS/S14/S14_4_TARGETED_15036.py
       - name: New paired full 96 conditions x 3 arms
         run: |
           python 04_TESTS/S14/S14_4_PLANNING_COMPETITION.py --start 16000 --count 96 --out /tmp/s14-4-competition
@@ -54,6 +56,7 @@ jobs:
             /tmp/s14-4-adapter.json
             /tmp/s14-4-tech.json
             /tmp/s14-4-13005/
+            /tmp/s14-4-15036.json
             /tmp/s14-4-competition/
           if-no-files-found: warn
           retention-days: 30

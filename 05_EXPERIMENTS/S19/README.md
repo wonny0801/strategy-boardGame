@@ -1,5 +1,37 @@
 # S19 — human choice coverage / operator safety / verification status
 
+## S19 executed verification addendum — 2026-11-23
+
+**Current verified run through HEAD `fe99de0a3c362fb0d0571d7e06dc3e7f37e906f7`: [Actions #45119236972](https://github.com/wonny0801/strategy-boardGame/actions/runs/45119236972) — SUCCESS.** Later commits require a fresh HEAD-specific run.
+
+- S17 original SHA-256 equality PASS; S19 CLI compile PASS.
+- S19 normal numeric-input route: seed19001, 6R NORMAL, 272 original engine events, 416 actual numbered input decisions. Two independent runs with identical input SHA `0d70be05d7d6b3c1b1d79b7899671fcd8e7a093e5892cfac0db4550b6feb8a4f` and original-event SHA `fdee965846c434a5085c3292507d0f5c6469099041251d1140718ddf0349cc8e`.
+- S19 numeric-menu N03 military path: seed18210/rotation0, 5R MILITARY, 378 numbered input decisions, `MILITARY_AUTO_END=1`, `FINAL_6R=0`, U balance PASS. Input SHA `8b925a80b52ee04f13f577cb645f13d839bef95e4d116e59b836a111475eb7a9`; event SHA `33f4297a2ba178ab36942a5e5e0bdee2fa1af64c6d007dff85a69b8622cca5b6`.
+- S19 scenario paths: FOR/AGAINST/TIE_VOID, 50G extra vote, industry development, technology first-claim and national NU07 all PASS. Reject invalid numeric and invalid engine commands with unchanged game snapshot PASS.
+- Existing S17 independent original-event `state_ledger` now called on **both S19 numeric routes** in test, in addition to historical S17 R1/R2 tests; CI SUCCESS confirms sampled G/O/P/VP/industry/upkeep/U/normal-final invariants.
+- S13 historical 95 PASS; S13-B 77 PASS / historical SKIP2 / BLOCKED1; four original hashes preserved. No S18 64-game rerun.
+- **Caveat:** original S18 AI policy helps generate scripted *numbers* in the military reproduction, but all S19 calls go through the numbered CLI and original legal APIs. This proves an interface path and not independent human decision-making or broad military win frequency.
+- **HUMAN PLAYTEST G9 = NOT RUN**. There is no observed human session duration, comprehension, satisfaction, or fun.
+
+### Current gate evaluation, evidence limited to above
+
+| Gate | Status | Qualification |
+|---|---|---|
+| G1 | PASS (mapped approval scope) | S16-only trial/provisional distinct from official DEC; exact full early historical DEC crosscheck remains limited |
+| G2 | PARTIAL | Detailed human decision matrix exists; live intra-atom interrupt and technology mid-batch stepper still gaps |
+| G3 | PASS (covered cases) | invalid numeric and engine-rejected choices do not alter snapshot; untested pathways remain |
+| G4 | PASS (one scripted numeric seed) | 4 seats, 6R NORMAL through CLI, input/event replay PASS; not 4 real people |
+| G5 | PASS (one scripted numeric N03 route) | MILITARY at R5, original event and no normal final |
+| G6 | PASS (covered S19 game paths) | Original S17 independent oracle directly applied to both S19 routes; not an exhaustive rule proof |
+| G7 | PARTIAL | JSON input time/error records, observer sheet prepared; full human interviews/data NOT RUN |
+| G8 | PASS (covered regression and source) | Original source digest, S13/S13B, S17 R1/R2; not all historical/edge cases re-run |
+| G9 | NOT RUN | No actual 4-person human playtest |
+
+The next director audit must particularly focus on S19 P0 technology precommit and P1 between-atom legal intervention. Full human-choice coverage **must not** be approved from G4/G5 alone.
+
+---
+
+
 Date: 2026-11-23. Base main: `b402bc028aef6fec6c8d9c61cb877b69f8f98646`.
 S17 immutable source SHA-256: `56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1`.
 
@@ -61,7 +93,7 @@ sha256sum 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py
 ```
 All automated evidence must be read from the S19 GitHub CI job, not inferred from writing test files. Existing S18 R1–R6 experiments remain historical. Reproduction input SHA and output event SHA are logged by S19 and must be checked under fixed seed.
 
-### Gate status before actual S19 CI evidence
+### Original pre-CI gate snapshot (historical; superseded by executed addendum above)
 
 | Gate | Provisional status / why |
 |---|---|

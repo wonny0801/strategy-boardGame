@@ -80,6 +80,8 @@ class S17Game(S14Game):
                 for tier,cid in by_tier.items():
                     if tier not in TECH or cid not in [x[0] for x in TECH[tier]]:
                         raise Illegal("unknown agenda tech choice")
+        if card is not None and card not in (self.deck if self.deck else self.discard_pile):
+            raise Illegal("card absent in active draw/discard pool")
         before=self.snap();self.agenda_tech_choices=copy.deepcopy(tech_choices or {});self.phase="agenda";self.turn_phase="AGENDA"
         self.agenda_snapshot={n:self.p(n).P for n in NAMES}
         self.agenda_chair=max(NAMES,key=lambda n:(self.agenda_snapshot[n],self.p(n).action_order))

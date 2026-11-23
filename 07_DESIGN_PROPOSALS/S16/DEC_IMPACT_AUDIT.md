@@ -439,3 +439,8 @@ A(추천): **S16 통합 프로필 명세·원자 상태 전이·독립 원장 �
 B: **S16 설계 전용 브랜치와 별도로 구현 실무 세션의 코딩/오라클 작성 허가 범위부터 승인**하되 이 질문에서 실제 코드를 고치거나 시뮬레이션을 실행하지 않는다.
 C: **추가 수치·카드 효과 균형 감사를 먼저 진행**해 AG-01~06 FOR 시험 수치, 산업5단계 지출 및 정치·기술·군사 복합 전략의 반례를 확대 검토; 엔진 준비는 그 다음.
 어느 선택도 이번 단계에서 실제 시뮬레이션 실행·공식 DEC/기존 시험값 수정 허가로 간주하지 않는다.
+
+---
+## S16-Q-E33H-TX A (2026-11-23): political/technology cross-system audit
+**Current USER-SELECTED S16 design:** In an AG-04 FOR simultaneous +2 research grant, an unowned TX-01 with several eligible countries is claimed at the completed common grant boundary by the earliest in the saved current-round action order, **before** regular country batches; sole eligible takes it at that boundary. If a later legitimate regular card immediate research effect newly opens Rsch>=320, claim TX immediately at the completed effect boundary only when still unowned. Already owned TX never changes hands; E28T B national batching, E30R A claim→instant effect, E31C A newly opened ordinary tiers in current batch, and E29W A worker grant/expiry remain intact. S9 final floor(0.20×Rsch) only at normal end for owner; military early end yields no final TX VP. Documentation only, NOT RUN, no S9/engine/DEC alteration.
+**Outstanding decision E34P:** S8 political POL-SPECIAL (4R+, P>=80, G90, immediate +24 VP, one-use) remains historically intact, but S16 treatment must be separately selected: A unchanged, B mechanism-oriented redesign subject to *separate* effect and numeric approval, C S16-only deactivation. Political end ranking, nation fixed/selected objectives and ultimates, economic growth achievement and industry 149 VP must not be silently repealed or duplicated. Complete canonical DEC crosscheck still pending.

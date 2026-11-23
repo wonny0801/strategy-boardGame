@@ -332,7 +332,7 @@ class Terminal:
                      "input_sha256":digest(self.inputs),
                      "elapsed_wall_s":time.monotonic()-self._started,
                      "timing":self.timing,"input_errors":self.errors,
-                     "human_playtest":self.scripted is None}
+                     "input_mode":"interactive" if self.scripted is None else "scripted",\n                     "actual_human_participants":"NOT VERIFIED"}
             target.write_text(canonical(payload)+"\n",encoding="utf-8")
         return game
 

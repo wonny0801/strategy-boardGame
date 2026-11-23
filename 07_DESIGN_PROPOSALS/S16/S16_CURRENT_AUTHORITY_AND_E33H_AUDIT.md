@@ -503,3 +503,16 @@ E42T A가 **시간초과 이후 어떤 행동을 하는지**는 결정했지만,
 - E42T 전체게임 시간초과 결과 패스/합법 행동 무작위 실행 원칙 보존. **E43C C의 사람 플레이테스트 이후 마지막에 타이머 상세설계** 지시 우선; 이 감사로 수치/측정 단위를 앞당겨 결정하지 않는다.
 - 공식 DEC·main·엔진·기존 시험 프로필 변경/실험·사람 플레이테스트 실행/PR 병합 모두 없음.
 - **NEXT S16-Q-E46R (조건부 미선택):** *총감독의 실제 독립감사 결과에서 발견된 P0/P1 충돌 또는 사용자 결정이 필요한 최우선 한 건은 무엇인가?* 감독 감사 회신을 받은 **후에만** 실증 근거로 결정 질문 하나를 만들며, 회신 전 새 설계 질문을 창작하거나 타이머 상세를 진행하지 않음. 감독이 구조적 미결정0이라고 판정하면 그 상태와 남은 CC/IE만 보고하고 별도 가상 질문 금지.
+
+
+---
+## E46R CURRENT AUTHORITY — AG-04 / E33H-TX A (2026-11-23)
+**CURRENT USER-SELECTED S16 DESIGN.** Earlier AG-04 BLOCKED, undefined TX priority, and obsolete candidate wording in this file are **SUPERSEDED HISTORICAL**, retained for provenance, not active rules. E25A +2 is S16-ONLY TRIAL APPROVED, not implemented.
+
+**AG-04 pre-vote public card text:** “국가 연구 지원안 — FOR: 모든 국가의 누적 연구력 동시 +2. 공통 지급 원자 완료 직후 기존 TX-01 소유권 유지; TX 미소유이고 복수 국가가 동시에 최초 적격이라면 이번 라운드 행동 순서가 앞선 국가가 TX를 먼저 단독 선점합니다. 다음으로 행동 순서가 빠른 국가부터 해당 국가의 새 기술 단계를 낮은 단계부터 모두 연속 선택합니다. 기술 1장 공용 선점 후 즉시 효과를 완결하고 연구력·상위 단계·TX 적격 여부를 재검사한 다음, 현재 국가의 합법 기술 batch가 끝나면 다음 국가로 진행합니다. 단계당 1장 및 공용 선점 제한은 유지합니다.”
+
+**Atomic precedence:** (1) all countries research +2 simultaneously; (2) after shared grant, check TX unowned/eligible; (3) multiple first-time eligible countries: current-round action-order leader claims TX, never reassign already owned TX; (4) countries in action order, each lower eligible tier first; (5) claim exactly one legal shared card and complete its immediate effect; (6) recheck research, newly open higher tiers, TX eligibility; (7) finish current country batch before the next country. Newly unlocked higher tiers after an immediate effect remain in current country batch. Existing research and legal ownership constraints still apply.
+
+**T2-04:** if an agenda technology grants its one-use worker, record actual +1 grant; ACTIONS already ended so no placement or use, no industry/NU placement, expire at current R end without carry. No new action phase. Military immediate victory in lawful own action ends game before AGENDA.
+
+**Cross-reference:** S16_E46R_CURRENT_INTEGRATED_SPEC.md / S16_E46R_CANONICAL_SOURCE_AUDIT.md. Prior passages are historical and not current BLOCKED reasons. DEC-001~165 verbatim audit NOT COMPLETE; S16 implementation and experiment NOT RUN.

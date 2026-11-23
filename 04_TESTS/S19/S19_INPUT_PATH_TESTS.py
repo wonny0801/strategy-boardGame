@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"03_ENGINE"))
 from S19_HUMAN_CLI import Terminal, digest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"S17"))
+from S17_R1_LEGAL_PLAYTHROUGHS import state_ledger
 from S17_S16_INTEGRATED_ENGINE import S17Game, NAMES
 
 
@@ -48,6 +50,7 @@ def test_normal():
     assert sum(e["action"]=="ROUND_END" for e in game.events)==6
     assert sum(e["action"]=="AGENDA_RESOLVE" for e in game.events)==6
     assert game.invariant()
+    state_ledger(game)  # independent original-event oil, VP, politics, industry, DEC109 audit
     assert game.U_created==game.U_paid+game.U_destroyed+game.U
     assert all(e["legality"] for e in game.events)
     print(json.dumps({"test":"interface_normal","result":"PASS","round":game.r,

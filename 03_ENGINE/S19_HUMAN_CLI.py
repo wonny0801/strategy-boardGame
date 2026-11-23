@@ -195,7 +195,8 @@ class Terminal:
             self.errors += 1
             self.say(f"REJECTED: {exc}")
             return False
-        if outcome is False:
+        rejected = outcome is False or any(not ev["legality"] for ev in game.events[event_count:])
+        if rejected:
             # Legacy engine sometimes appends a rejection event; gameplay state must hold.
             if game.snap() != before:
                 raise AssertionError("S19 rejected input changed state")
@@ -310,7 +311,6 @@ class Terminal:
             game.start_round(order_choices=picks)
             self.actions(game)
             if game.ended:break
-            game.begin_agenda if False else None
             self.agenda(game)
             self.industry(game)
             if not game.ended:

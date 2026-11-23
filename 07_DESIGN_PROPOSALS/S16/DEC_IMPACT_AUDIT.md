@@ -444,3 +444,38 @@ C: **추가 수치·카드 효과 균형 감사를 먼저 진행**해 AG-01~06 F
 ## S16-Q-E33H-TX A (2026-11-23): political/technology cross-system audit
 **Current USER-SELECTED S16 design:** In an AG-04 FOR simultaneous +2 research grant, an unowned TX-01 with several eligible countries is claimed at the completed common grant boundary by the earliest in the saved current-round action order, **before** regular country batches; sole eligible takes it at that boundary. If a later legitimate regular card immediate research effect newly opens Rsch>=320, claim TX immediately at the completed effect boundary only when still unowned. Already owned TX never changes hands; E28T B national batching, E30R A claim→instant effect, E31C A newly opened ordinary tiers in current batch, and E29W A worker grant/expiry remain intact. S9 final floor(0.20×Rsch) only at normal end for owner; military early end yields no final TX VP. Documentation only, NOT RUN, no S9/engine/DEC alteration.
 **Outstanding decision E34P:** S8 political POL-SPECIAL (4R+, P>=80, G90, immediate +24 VP, one-use) remains historically intact, but S16 treatment must be separately selected: A unchanged, B mechanism-oriented redesign subject to *separate* effect and numeric approval, C S16-only deactivation. Political end ranking, nation fixed/selected objectives and ultimates, economic growth achievement and industry 149 VP must not be silently repealed or duplicated. Complete canonical DEC crosscheck still pending.
+
+---
+## S16-Q-E34P A — 정치 특수 업적 원형 유지 (2026-11-23, USER-SELECTED S16 DESIGN)
+**사용자 선택: A안 / 추가 의견 없음.** 이전 `NEXT S16-Q-E34P (UNSELECTED)` 문구는 역사 질문으로만 보존하며, 현재는 **E34P A를 선택 완료**한 상태다. 이 결정은 공식 DEC 개정이나 S8 시험 프로필 수정이 아닌 **S16 설계 선택**이다.
+
+### 정본 출처와 유지 규칙
+- S8 `02_TRIAL_PROFILES/S8/TRIAL_NUMERIC_BASELINE_V0_1.md`의 정치 특수 업적 `POL-SPECIAL`: **4라운드부터 개방, 현재 지지율 P≥80%, 골드 90G 지불, 성공 즉시 +24VP, 사용자 수동 승인, 성공 후 1회 영구 폐쇄**. 현행 S16에서도 동일하게 유지한다. 업적에 일꾼 추가 지불, 새로운 영향력 I 요구, 보상 변경, 재사용, 추가 정책 발효 조건을 만들지 않는다.
+- S16 `POL-M-FIX`, `POL-M-SCALE` 두 일반칸의 직접 VP→영향력 +1/+1 **잠정 설계**(P10I)는 특수 업적을 삭제하거나 변경하지 않는다. 일반칸 I+1/+1은 여전히 PROVISIONAL이며 E34P A로 정식 승인된 숫자가 되지 않는다.
+- 기존 허용된 별도 특수 업적 승인 원자 완료 사이 규칙만 적용한다. **단독 업적 판정·90G 차감·24VP 수령·사용 완료/영구 폐쇄는 단 한 번의 성공 사건으로 기록**하고, 선행 완료된 합법 원유 구매 등 다른 원자를 소급 취소하지 않는다. 업적 자체에 새로운 안건/산업 단계 중 끼어들기 권한을 신설하지 않는다. 정확한 기존 승인 허용 시점은 공식 DEC075/082 및 S13B 정본 대조가 필요하다.
+- 지지율 조건은 **승인 사건 당시 유효 P**로 판정한다. 안건 단계 AG-03 지지율 지급을 근거로 이미 끝난 행동 단계 업적 승인을 소급하지 않는다. 정치 자연 감소 후의 지지율도 이전에 성공한 업적 VP를 환수하지 않는다. 정치 패널티가 일반 골드 보상에 적용되어도 이미 수령한 POL-SPECIAL 24VP가 자동 재차감된다고 해석하지 않는다(기존 별도의 라운드 정치 VP 감점은 원형 적용).
+- 군사 즉시 종료 **이전에 이미 성공 지급한 +24VP는 역사적 즉시 VP 사건으로 유지**한다. 단, 군사 즉시 승리 후 신규 업적 승인·안건·산업·정상 종료 VP 지급은 없다. 정상 6R 최종 결산 시 POL-SPECIAL을 다시 지급하지 않는다.
+
+### 정상 종료 VP·다른 콘텐츠와의 정적 충돌 점검 (수치 실험 아님)
+| 경로 | 정본 출처 | E34P A 관계/충돌 |
+|---|---|---|
+| 정치 일반칸 POL-M-FIX / POL-M-SCALE | S8 기존 +9VP, floor(P/10)VP; S16 P10I 잠정 +1/+1I | 일반칸 보상만 별도 설계로 변경. 특수 +24VP와 혼합/중복 일반칸 지급 금지 |
+| POL-SPECIAL | S8 P≥80/90G/+24VP/1회 | 즉시 지급 1회, 재사용 금지, 최종 중복지급 금지 |
+| 최종 정치 지지율 순위 | S8 정상 6R 20/12/6/0VP; 동률 그룹 내 가장 낮은 순위 VP | **이번 결정에서 변경하지 않음**. 특수 +24와 별개 점수 사건, 동일 높은 P가 양쪽 보상에 기여할 수 있으므로 정적 편향 위험 |
+| NF-02 | S10 N-02, 최종 P≥70, +20VP | 정상6R에서만 별개 조건·한 번; POL-SPECIAL P≥80 동시 달성 가능하나 중복 부정 지급 아님 |
+| NO-02 / NO-06 | S10 쉬움 P≥45 +10VP / N-02 전용 어려움 P≥80 +25VP; 선택한 목표 하나만 | 목표 선택·선점 원형 유지. 특수와 조건 중첩 가능하나 **자동 목표 추가 부여 금지** |
+| NU-03 / NU-04 | S10 N-02 P+25%p / P≥65 조건 즉시 +12VP(각 1회, 자기 정상 일꾼 배치) | NU-03로 P80에 도달 가능; NU-04 즉시 VP와 특수 VP는 구별. 둘 다 보상/조건 변경하지 않음 |
+| 정치 안건/영향력/산업 | S16 P1..P12D/E1..E32G; E25A/E26I | P≥80이면 기본 I=floor(P/30)=2; 안건의 의장·투표·산업 I 절약과 +24VP 동시 가능. I 소모는 POL-SPECIAL의 90G를 대체하지 못함; 지출은 각각 독립 회계 |
+| 경제 성장·기술 TX·군사 | 기존 시험 경계/S9 및 E33H-TX A | 경제 업적·TX 정상 최종 VP 독립, 군사 종료 시 정상 최종정산 생략. 어떠한 다른 업적도 재정의하지 않음 |
+
+**정적 계산:** 정치 특수 업적 +24VP와 정상 최종 정치 순위 1위 +20VP의 **조건부 합계는 44VP**다(서로 다른 시점의 독립 정상 진행 보상이며 동시 달성·1위를 가정한 산술적 상한 예시일 뿐 관측값이 아님). N-02가 NF-02(+20VP) 및 허용된 어려운 NO-06(+25VP) 조건을 정상6R에 달성하고 NU-04(+12VP)까지 적법하게 사용했다면, 이 다섯 **서로 독립적인 점수 항목의 단순 합은 101VP**(24+20+20+25+12). 이는 게임 총 VP·시작 VP·라운드 VP·국가산업·그 외 점수를 포함하지 않으며, 사용 중 골드90·일꾼 행동비용·P 유지·기타 기회비용을 고려한 합법 완주 경로 또는 승리/밸런스 결과를 증명하지 않는다. NO-02와 NO-06은 둘 다 중복 선택해서 더할 수 없으며 선택형 목표 1개만 계산한다. 산업5단계 149VP와의 동시 지급 가능성도 실제 재원·시점 조건 미검증이므로 관측이라고 주장하지 않는다.
+**사례별 위험:** AG-03 P+10은 미래 미실행 지지율 사건만 영향; P80 업적 선행 승인에 소급효과 없음. AG-06 미래 정기골드는 허용된 라운드에서만 사용; R6 FOR는 NO_R7. AG-01 산업 골드−20은 POL-SPECIAL 90G 할인에 적용하지 않는다. 투표용/산업 대체용 공유50G는 업적 비용과 별도이며, 이미 소비한 I 재활용 금지. 군사 조기 종료는 최종 순위/NF/NO/TX를 미지급으로 남긴다.
+
+### 독립 감사/실행 경계
+**PASS-DOCUMENT (S16 정치 특수 업적 보존 결정의 기록·정적 충돌표만)**; 기존 DEC 원문 전건 감사 `NEEDS CANONICAL CROSSCHECK`; 실제 S16 엔진·AI·4국6R·오라클·밸런스 실험 **NOT RUN**. E33H-TX A, S9 원형, 기존 P1–P12D·E1–E32G, E7Q Q조건/할인 없음, E25A 대표 6장 FOR와 E26I 5단계 G/O/I/VP S16 한정 시험 승인, CAND-IND-01 역사 미승인, P10I 잠정 +1/+1, 공유50G, U/DEC109 및 E20P PASS-FEASIBILITY 미래 게이트 유지. 공식 DEC·main·S13B 엔진·S8~S15 시험 프로필 수정, PR 병합, 시뮬레이션 금지.
+
+### NEXT S16-Q-E35F — 최종 정치 지지율 순위 VP 처리 (미선택)
+- **A (추천, 기존 정본 최대 보존):** S8 정상6R 최종 정치 순위 **20/12/6/0VP** 및 동률 그룹 최하위 순위 점수를 S16에서도 그대로 유지한다. 장점 정본·국가 목표·업적 수치 불변; 단점 의장/영향력 우위·특수24VP와 최종20VP 편중 가능.
+- **B:** 정치 최종 순위 보상은 유지하되 S16 전용 **재조정 후보**를 나중에 별도 수치 승인한다. 장점 정치와 다른 전문화 경쟁 조정 여지; 단점 아직 새 수치가 없어 현시점 구현값이 결정되지 않고 시험 프로필 단절 위험.
+- **C:** S16 설계에서 **최종 지지율 순위 VP만 제거**, 정치 특수 업적 +24VP와 기존 목표/궁극기 등은 유지한다. 장점 지지율 의장·표·산업 I와 최종 순위 VP 이중편중 축소; 단점 기존 정상 종료 정치 전문화 보상 20/12/6/0VP를 제거하므로 총점 구조와 타 전략 균형 별도 감사 필요.
+어느 안도 E34P A 정치 특수 업적, S8 원본, NF/NO, NU-03/04, 산업/기술 수치를 자동 변경하지 않는다. 사용자 추가 의견을 선택지보다 최우선 적용하며 이번에는 **미선택**.

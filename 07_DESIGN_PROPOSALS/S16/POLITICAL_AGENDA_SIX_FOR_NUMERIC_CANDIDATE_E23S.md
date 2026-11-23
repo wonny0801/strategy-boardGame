@@ -145,3 +145,16 @@ E28T B의 국가별 연속 기술 선택에서 각 카드는 **기술 1장 선�
 ---
 ## S16-Q-E31C A — AG-04 연쇄 해제 기술 선택 (2026-11-23)
 사용자 A(추가 의견 없음): AG-04 FOR → 연구력 +2/국가 → 행동순서 빠른 국가 batch 먼저(E28T B). 한 카드 선점/즉시효과를 완료(E30R A)한 직후 누적연구력 및 합법 선택 단계를 재검사하며, 카드 효과로 **추가 상위 단계가 새로 열렸다면 현재 국가가 계속 선택** 후 다음 국가에 넘긴다. 단계당1장·공용 선점·낮은 단계 우선/카드 사전공개 그대로. AG04 자체의 시험승인 +2는 불변. 실제 기술 카드에 추가 연구력 효과가 있는지 미확인, 신규 기술효과 또는 수치 창작 금지. E29W 일꾼 지급·즉시사용0·라운드 종료 소멸. 문서만 수정 / 테스트 NOT RUN; 기존 정치/산업 승인 경계 및 총감독 감사→main 병합→별도 실험 순서 보존.
+
+
+---
+## E46R CURRENT AUTHORITY — AG-04 / E33H-TX A (2026-11-23)
+**CURRENT USER-SELECTED S16 DESIGN.** Earlier AG-04 BLOCKED, undefined TX priority, and obsolete candidate wording in this file are **SUPERSEDED HISTORICAL**, retained for provenance, not active rules. E25A +2 is S16-ONLY TRIAL APPROVED, not implemented.
+
+**AG-04 pre-vote public card text:** “국가 연구 지원안 — FOR: 모든 국가의 누적 연구력 동시 +2. 공통 지급 원자 완료 직후 기존 TX-01 소유권 유지; TX 미소유이고 복수 국가가 동시에 최초 적격이라면 이번 라운드 행동 순서가 앞선 국가가 TX를 먼저 단독 선점합니다. 다음으로 행동 순서가 빠른 국가부터 해당 국가의 새 기술 단계를 낮은 단계부터 모두 연속 선택합니다. 기술 1장 공용 선점 후 즉시 효과를 완결하고 연구력·상위 단계·TX 적격 여부를 재검사한 다음, 현재 국가의 합법 기술 batch가 끝나면 다음 국가로 진행합니다. 단계당 1장 및 공용 선점 제한은 유지합니다.”
+
+**Atomic precedence:** (1) all countries research +2 simultaneously; (2) after shared grant, check TX unowned/eligible; (3) multiple first-time eligible countries: current-round action-order leader claims TX, never reassign already owned TX; (4) countries in action order, each lower eligible tier first; (5) claim exactly one legal shared card and complete its immediate effect; (6) recheck research, newly open higher tiers, TX eligibility; (7) finish current country batch before the next country. Newly unlocked higher tiers after an immediate effect remain in current country batch. Existing research and legal ownership constraints still apply.
+
+**T2-04:** if an agenda technology grants its one-use worker, record actual +1 grant; ACTIONS already ended so no placement or use, no industry/NU placement, expire at current R end without carry. No new action phase. Military immediate victory in lawful own action ends game before AGENDA.
+
+**Cross-reference:** S16_E46R_CURRENT_INTEGRATED_SPEC.md / S16_E46R_CANONICAL_SOURCE_AUDIT.md. Prior passages are historical and not current BLOCKED reasons. DEC-001~165 verbatim audit NOT COMPLETE; S16 implementation and experiment NOT RUN.

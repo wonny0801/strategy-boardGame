@@ -1,0 +1,54 @@
+name: S18-R4 cross-nation military and active legal counterplay
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R4_MILITARY_AGENTS.py'
+      - '04_TESTS/S18/S18_R4_*'
+      - '05_EXPERIMENTS/S18/S18_R4_*'
+      - '.github/workflows/s18_r4_military.yml'
+  workflow_dispatch:
+jobs:
+  military-r4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile R4 code
+        run: python -m py_compile 03_ENGINE/agents/S18_R4_MILITARY_AGENTS.py 04_TESTS/S18/S18_R4_COMPETITION.py 04_TESTS/S18/S18_R4_REPLAY.py
+      - name: Verify unchanged S17 integrated engine SHA256
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: S17 independent atomic and mutation oracle
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/r4_atomic.json
+      - name: S13 and S13B historical regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/r4_historical.txt
+      - name: R4 pilot pair (included in primary)
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_COMPETITION.py --output /tmp/r4_pilot --seeds 18401 --rotations 0 --versions r3v02,r4 --mode standard | tee /tmp/r4_pilot.log
+      - name: R4 national cross paired 32 legal attempts
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_COMPETITION.py --output /tmp/r4_standard --seeds 18401,18402,18403,18404 --rotations 0,1,2,3 --versions r3v02,r4 --mode standard | tee /tmp/r4_standard.log
+      - name: R4 original D3 counterplay 16 legal attempts
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_COMPETITION.py --output /tmp/r4_original_d3 --seeds 18405,18406 --rotations 0,1,2,3 --versions r3v02,r4 --mode original_d3 | tee /tmp/r4_original_d3.log
+      - name: R4 enhanced legal counterplay 16 attempts
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_COMPETITION.py --output /tmp/r4_enhanced_d3 --seeds 18407,18408 --rotations 0,1,2,3 --versions r3v02,r4 --mode enhanced_d3 | tee /tmp/r4_enhanced_d3.log
+      - name: R4 deterministic replay (excluded from sample)
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_REPLAY.py | tee /tmp/r4_replay.json
+      - name: Preserve original-event evidence including blocked games
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r4-cross-nation-military
+          path: |
+            /tmp/r4_pilot/**
+            /tmp/r4_standard/**
+            /tmp/r4_original_d3/**
+            /tmp/r4_enhanced_d3/**
+            /tmp/r4_pilot.log
+            /tmp/r4_standard.log
+            /tmp/r4_original_d3.log
+            /tmp/r4_enhanced_d3.log
+            /tmp/r4_replay.json
+            /tmp/r4_atomic.json
+            /tmp/r4_historical.txt
+          if-no-files-found: warn

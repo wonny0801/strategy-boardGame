@@ -23,18 +23,18 @@ FOR executes listed effect, AGAINST is NO_EFFECT for all six cards, ties (includ
 | AG-05 국방 예산 조정안 | Current R military oil upkeep required O−1 floor0 | DEC109 oil upkeep only; not B/M/instant victory change |
 | AG-06 국제 무역 협력안 | Next R regular production basic G+10 | Existing political G impairment/rounding rules apply; R6 FOR NO_R7 payment0 |
 
-### AG-04 full E33H-TX A sequence and public card
+### AG-04: E33H-TX A 기술·TX 처리 순서 및 표결 전 공개 문구
 Public before vote: "FOR이면 전 국가 누적 연구력 동시 +2. 지급 완료 후 TX 미소유 상태에서 복수 국가가 최초 적격이면 현 R 행동순서 선두가 TX를 우선 선점합니다. 그 뒤 현 R 행동순서에 따라 국가별로 낮은 적격 기술 단계부터 연속 선택하고, 카드 1장 공용 선점 및 즉시 효과 완결 뒤 연구력·상위 단계·TX 적격을 재판정하여 현재 국가 batch를 먼저 완료합니다."
 1. One common research +2 grant affecting all countries simultaneously.
-2. After shared atom completes, check TX owner and eligibility.
-3. If TX previously unowned and multiple first become eligible together, earlier current-R action-order country claims TX alone; never reassign owned TX. Existing TX eligibility threshold/owner source remains S9 original, not changed here.
+2. 공통 지급 원자 완료 직후 기존 TX 소유권과 신규 적격 국가를 확인한다. TX가 미소유이며 적격국이 단독 1개이면 그 국가가 즉시 선점한다.
+3. TX가 미소유이며 복수 국가가 동시에 최초 적격에 도달했다면 현재 라운드 행동 순서가 앞선 국가가 단독 선점한다. 이미 소유된 TX는 재배정하지 않는다. 기존 S9의 TX 적격 임계값과 소유권 원칙은 변경하지 않는다.
 4. Countries process in action order; in each country choose lowest legally eligible not-yet-selected tier first.
 5. Claim one shared technology card, then complete all of that card's immediate effects before next card.
 6. Re-evaluate cumulative research, newly eligible higher tiers, TX eligibility (without reallocation).
 7. Only when current country batch ends progress to next country. Per-country one choice per tier; exclusive common card claim respected. If immediate effect unlocks higher tier, same country's batch continues.
 If T2-04 is earned during AGENDA, record actual one-use worker grant +1, but actions have ended; placement0, NU placement0, no reopening actions, unused worker expires at same R end with carry0. This is a ledger obligation, not a new action.
 
-## INDUSTRY — each country's OPEN decision then CLOSED
+## INDUSTRY — 국가별 산업 개발 차례(OPEN → CLOSED)
 After agenda and before DEC109, countries act once in current-R action order. Each country may succeed at most one new industry level per R (levels1→5 in separate rounds). Requirement: previous level and sufficient basic G/O/I or lawful 50G/I shortfall G replacement. **No economic Q minimum and no Q-cost discount** (E7Q A). Existing industry cost is a resource/payment condition, not a worker placement. The per-country industry decision stays OPEN after a rejected unaffordable development attempt; may legally retry within same industry turn, purchase O repeatedly with G, or explicitly pass. A successful development or explicit pass closes that country’s industry turn. A failed development atom changes industry cost G/O/I, level and VP by zero; independently completed prior G→O purchase atom remains final and never refunded. Each actual purchase alone mints U under existing trade schedule; no U for industry base G, O expenditure, influence G substitution, direct agenda O award or an invalid purchase. Repeated purchase: independent G debit/O credit/U issuance per success.
 Industry time window is **after ACTIONS**: no general special achievement manual approval at any before/after purchase/development boundary (E39I A user addition); no new ultimate/NU worker placement (E37U A), even if resources/conditions become satisfied by agenda or industry.
 | Level | Base G | O | I | Immediate VP |
@@ -51,7 +51,7 @@ These numbers (E26I A) are **S16-ONLY TRIAL APPROVED**; effective G can be reduc
 After industry, apply existing DEC109 canonical atomic settlement ordering (original unresolved suborder must not be invented by this summary): military O upkeep, applicable AG-05 reduction, re-evaluate effective military M; U goes to market owner if acquired, else effective military sole leader; military tied top rolls U forward, residual U at R6 expires. Preserve original DEC109 political natural P decline, caution/riot thresholds, penalties, round VP and accounting. Production impairment applies to its existing G payment timing; AG-03 does not retrospectively adjust prior production. AG-06 produced next-R basic G subject to existing political impairment; no R7.
 Normal six-round final exactly once: preserve S8–S10 existing political rank VP, political special achievements, NF/NO fixed and optional objectives, NU use-once/claimed rewards, original research/technology and TX-01 normal-end proportional VP, existing market/economic/military scoring; separately count earned industry immediate VP once per successful level. No new duplicate reward from overlap; TX normal-end VP is NOT granted on military instant ending. Existing tie-breaks and country start VP remain unchanged.
 
-## E42T / E43C time protection
+## E42T / E43C 시간초과 원칙과 상세설계 연기
 E42T A user addition: after a *future separately approved* game-wide timeout, choose lawful auto pass if available; if passing is disallowed for a mandatory action choose one currently lawful random candidate, never force an illegal action. This is a result policy only. E43C C user addition: timer length, scope, start/reset, reconnect/AFK and RNG implementation are explicitly **DEFERRED UNTIL AFTER REAL HUMAN PLAYTEST, AS LAST DESIGN PHASE**. No new timer question, value, seed, or event is introduced in E46R, and this deferral does not block S16 documentation completion.
 
 ## Gate/state boundary

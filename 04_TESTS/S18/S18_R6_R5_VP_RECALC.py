@@ -40,10 +40,10 @@ with tempfile.TemporaryDirectory(prefix="s18-r6-r5-vp-") as tmp:
                 if atom[0]=="U_PAID" and atom[1]==n:
                     assert p["G"]>=q["G"]+atom[2] or e["action"]=="ROUND_END"
                     Gold_U+=atom[2]
-                if e["action"]=="INDUSTRY_DEVELOP" and atom[0]=="VP":
+                if e["action"]=="INDUSTRY_DEVELOP" and e["player"]==n and atom[0]=="VP":
                     assert atom[1] in [x[3] for x in INDUSTRY]
                     assert p["VP"]-q["VP"]==atom[1]
-                if e["action"]=="INDUSTRY_DEVELOP" and atom[0]=="LEVEL":
+                if e["action"]=="INDUSTRY_DEVELOP" and e["player"]==n and atom[0]=="LEVEL":
                     assert row["industry_levels"][n]>=atom[1]
             assert e["post_state"]["U_created"]==e["post_state"]["U_paid"]+e["post_state"]["U_destroyed"]+e["post_state"]["U"]
             if e["action"]=="ROUND_END":

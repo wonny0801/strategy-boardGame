@@ -120,7 +120,7 @@ class S17Game(S14Game):
         forvotes=sum(v["count"] for v in self.agenda_votes.values() if v["side"]=="FOR")
         against=sum(v["count"] for v in self.agenda_votes.values() if v["side"]=="AGAINST")
         result="FOR" if forvotes>against else "AGAINST" if against>forvotes else "TIE_VOID"
-        self.agenda_result=result;atoms=[["TALLY",forvotes,against,result]]
+        atoms=[["TALLY",forvotes,against,result]]
         if result=="FOR":
             card=self.agenda_card
             if card=="AG-01":self.agenda_01=True;atoms.append(["INDUSTRY_G_DISCOUNT",20])
@@ -130,24 +130,20 @@ class S17Game(S14Game):
                 for n in NAMES:
                     p=self.p(n);old=p.P;p.P=min(100,p.P+10);atoms.append([n,"P",p.P-old])
             if card=="AG-04":
+                # Research grant, TX decision, and each exclusive technology card
+                # are real events. The parent AGENDA_RESOLVE is metadata only.
                 grant_before=self.snap()
                 for n in NAMES:self.p(n).R+=2
                 self.record(None,"AG04_RESEARCH_SIMULTANEOUS",grant_before,
-                            [[n,"R",2] for n in NAMES],boundary="one common +2 research atom")
-                atoms.append(["AG04_GRANT_COMPLETED",2])
+                            [[n,"R",2] for n in NAMES],boundary="one atomic four-country grant")
                 tx_before=self.snap();tx_atoms=[]
                 self._claim_tx(tx_atoms)
                 self.record(None,"AG04_TX_PRE_BATCH",tx_before,tx_atoms,
-                            boundary="TX assignment before ordinary technology selection")
-                atoms.extend(tx_atoms)
-                for n in self.order:
-                    batch_before=self.snap()
-                    effects=self.tech_unlock(n,self.agenda_tech_choices.get(n,{}))
-                    batch_atoms=[[n,*x] for x in effects]
-                    self._claim_tx(batch_atoms)
-                    self.record(n,"AG04_TECH_BATCH",batch_before,batch_atoms,
-                                boundary="ordered country technology batch")
-                    atoms.extend(batch_atoms)
+                            boundary="single TX decision after common grant")
+                for n in self.order:self._agenda_technology_batch(n)
+                # Take a fresh snapshot AFTER child effects: no overlapping parent delta.
+                before=self.snap()
+                atoms=[["TALLY",forvotes,against,result],["AG04_CHILD_EVENTS_LEDGER_ONLY"]]
             if card=="AG-05":self.agenda_05=True;atoms.append(["UPKEEP_O_REDUCTION",1])
             if card=="AG-06":
                 if self.r==6:atoms.append(["NO_R7",0])
@@ -155,16 +151,50 @@ class S17Game(S14Game):
                     for n in NAMES:self.next_income_bonus[n]=10
                     atoms.append(["NEXT_R_G_BASIC",10])
         else:atoms.append(["NO_EFFECT" if result=="AGAINST" else "TIE_VOID",self.agenda_card])
+        self.agenda_result=result
         self.discard_pile.append(self.agenda_card)
         atoms.append(["I_REMAIN_FOR_INDUSTRY",dict(self.influence)])
         self.phase="industry";self.turn_phase="INDUSTRY_OPEN";self.industry_index=0
         self.refresh()
-        self.record(None,"AGENDA_RESOLVE",before,atoms,boundary="remaining I retained for industry, no vote refund")
+        self.record(None,"AGENDA_RESOLVE",before,atoms,boundary="summary only for AG04; no duplicated child payments")
     def _claim_tx(self,atoms):
         if self.tx_owner is not None:return
         eligible=[n for n in self.order if self.p(n).R>=320]
         if eligible:
             self.tx_owner=eligible[0];atoms.append(["TX-01_CLAIM",eligible[0]])
+
+    def _agenda_technology_batch(self,n):
+        """Only AG-04 uses this instrumented, card-by-card S9 technology path."""
+        p=self.p(n);choices=self.agenda_tech_choices.get(n,{})
+        guard=0;cards=0
+        while True:
+            pending=next((t for t,threshold in enumerate(THRESHOLDS,1)
+                          if p.R>=threshold and
+                          not any(x.startswith("T"+str(t)+"-") for x in p.claimed)),None)
+            if pending is None:break
+            available=[v for v in TECH[pending] if v[0] not in self.tech_owners]
+            if not available:raise Blocked("no remaining card at stage "+str(pending))
+            selected=choices.get(pending,available[0][0])
+            card=next((v for v in available if v[0]==selected),None)
+            if card is None:raise Illegal("invalid AG04 tech choice "+selected)
+            cid,target,amount=card
+            before=self.snap()
+            self.tech_owners[cid]=n;p.claimed.append(cid)
+            self.apply_target(p,target,amount,tech=True)
+            self.record(n,"AG04_TECH_CARD",before,
+                        [["CLAIM",cid],["TECH_TIER",pending],[target,amount]],
+                        boundary="exclusive claim and full immediate effect; then eligibility recheck")
+            cards+=1
+            tx_before=self.snap();tx_atoms=[]
+            self._claim_tx(tx_atoms)
+            if tx_atoms:
+                self.record(n,"AG04_TX_AFTER_CARD",tx_before,tx_atoms,
+                            boundary="first TX eligibility after full card effect")
+            guard+=1
+            if guard>5:raise Blocked("AG04 tech unlock recursion")
+        before=self.snap()
+        self.record(n,"AG04_TECH_BATCH",before,[["BATCH_DONE",n,cards]],
+                    boundary="zero resource delta: country batch completed")
     def industry_current(self):
         if self.phase!="industry" or self.industry_index>=4:return None
         return self.order[self.industry_index]
@@ -205,6 +235,15 @@ class S17Game(S14Game):
     def settle_round(self):
         if self.phase!="industry" or self.industry_index!=4 or self.ended:
             raise Illegal("industry not complete")
+        # Agenda-earned T2-04 worker has no legal placement after ACTIONS.
+        # Expire at R end in a separately auditable, zero-U event.
+        for p in self.players.values():
+            if p.temp:
+                expired=p.temp;expire_before=self.snap()
+                p.temp=0
+                self.record(p.id,"S17_TEMP_WORKER_EXPIRE",expire_before,
+                            [["TEMP_WORKER_EXPIRE",expired]],
+                            boundary="round end after industry; no action phase reopened")
         # S13-B settlement implemented here without changing old class or profile.
         before=self.snap();atoms=[]
         for p in self.players.values():

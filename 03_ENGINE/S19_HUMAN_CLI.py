@@ -306,6 +306,8 @@ class Terminal:
                 objectives[n]=goal
                 if goal in common:common.remove(goal)
         game=S17Game(seed=seed,game_id="S19-human-path-"+str(seed),draft=draft,objectives=objectives)
+        if callable(getattr(self.scripted, "bind", None)):
+            self.scripted.bind(game)
         while not game.ended:
             picks=self.order_choices(game)
             game.start_round(order_choices=picks)

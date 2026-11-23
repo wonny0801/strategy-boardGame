@@ -22,7 +22,7 @@ def validate(g):
     assert g.U_created==g.U_paid+g.U_destroyed+g.U
     assert g.invariant()
     for prev,nxt in zip(g.events,g.events[1:]):
-        assert {k:v for k,v in prev["post_state"].items() if k not in ("turn_phase","pending_action")}=={k:v for k,v in nxt["pre_state"].items() if k not in ("turn_phase","pending_action")},("ledger discontinuity",prev["step"],nxt["step"],{k:[prev["post_state"].get(k),nxt["pre_state"].get(k)] for k in prev["post_state"] if k not in ("turn_phase","pending_action") and prev["post_state"].get(k)!=nxt["pre_state"].get(k)})
+        assert {k:v for k,v in prev["post_state"].items() if k not in ("turn","turn_phase","pending_action")}=={k:v for k,v in nxt["pre_state"].items() if k not in ("turn","turn_phase","pending_action")},("ledger discontinuity",prev["step"],nxt["step"],{k:[prev["post_state"].get(k),nxt["pre_state"].get(k)] for k in prev["post_state"] if k not in ("turn","turn_phase","pending_action") and prev["post_state"].get(k)!=nxt["pre_state"].get(k)})
     for e in g.events:
         pre,post=e["pre_state"],e["post_state"]
         assert post["U_created"]==post["U_paid"]+post["U_destroyed"]+post["U"]

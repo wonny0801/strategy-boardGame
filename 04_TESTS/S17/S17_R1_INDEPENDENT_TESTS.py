@@ -192,6 +192,69 @@ def test_industry_oracle():
     assert ev["post_state"]["industry_levels"][n]==1
     return dict(expected_g=expectedG,observed_g=before["players"][n]["G"]-p.G)
 
+def test_reshuffle_synthetic():
+    # Synthetic deck exhaustion to exercise the rule not naturally reached in a six-round game.
+    g=prepared(seed=17571)
+    g.deck=[];g.discard_pile=list(CARDS)
+    assert g.invariant()
+    drawn=g.begin_agenda()
+    assert drawn in CARDS and len(g.deck)==5 and len(g.discard_pile)==0
+    assert g.invariant()
+    ballot(g,"AGAINST")
+    assert len(g.discard_pile)==1 and len(g.deck)==5 and g.invariant()
+    return "reshuffle synthetic deck-only boundary, 6 cards conserved"
+
+def test_invalid_draw_unchanged():
+    g=prepared(seed=17572)
+    before=g.snap()
+    try:g.begin_agenda(card="AG-99")
+    except Exception:pass
+    else:raise AssertionError("invalid card accepted")
+    assert before==g.snap()
+    return "unknown card leaves phase and resources untouched"
+
+def test_industry_i_substitution():
+    g=prepared(seed=17573)
+    g.begin_agenda(card="AG-01")
+    ballot(g,"AGAINST")
+    n=g.industry_current()
+    # Spend the one issued influence in a legal vote before industry.
+    # The existing ballot spent one I; deficit is therefore purchased directly for 50G.
+    assert g.influence[n]==0
+    before=g.snap()
+    assert g.industry_develop(n)
+    after=g.snap()
+    base=INDUSTRY[0][0]
+    assert before["players"][n]["G"]-after["players"][n]["G"]==base+50
+    assert after["players"][n]["O"]==before["players"][n]["O"]-1
+    assert after["players"][n]["VP"]==before["players"][n]["VP"]+4
+    assert g.U_created==0
+    return "voting consumed I; industry replaces missing I for 50G without U"
+
+def test_ag05_reduced_upkeep():
+    g=prepared(seed=17574)
+    # Synthetic DEC109 boundary: isolated military B/O configuration, not E20P match.
+    g.p("N03").B=40;g.p("N03").O=2;g.refresh()
+    g.begin_agenda(card="AG-05");ballot(g,"FOR")
+    while g.industry_current():g.industry_pass(g.industry_current())
+    before=g.snap();g.settle_round()
+    assert g.p("N03").O==before["players"]["N03"]["O"]-1
+    assert g.p("N03").B==40
+    return "synthetic AG05 reduces cost from 2O to 1O, not B/M"
+
+def test_ag06_next_round_impairment():
+    g=prepared(seed=17575)
+    g.begin_agenda(card="AG-06");ballot(g,"FOR")
+    while g.industry_current():g.industry_pass(g.industry_current())
+    g.settle_round()
+    # Synthetic political impairment at start of next R; do not label actual game.
+    g.p("N01").rate=50
+    old=g.p("N01").G
+    g.start_round()
+    assert g.p("N01").G-old==g.pay(g.p("N01").Q,50)+5
+    assert all(v==0 for v in g.next_income_bonus.values())
+    return "synthetic AG06 next-R 10G reduced to 5G by 50% impairment"
+
 for name,fn in [
     ("G3_CARD_INVARIANT",test_card_conservation),
     ("G5_CLOSED_EVENT_STATES",test_closed_and_purchase),
@@ -203,6 +266,11 @@ for name,fn in [
     ("G4_TECH_CHAIN_WORKER",test_t1_t4_and_worker),
     ("G3_AG06_NO_R7",test_ag06_no_r7),
     ("G5_AG01_INDUSTRY_ORACLE",test_industry_oracle),
+    ("G3_RESHUFFLE_SYNTHETIC",test_reshuffle_synthetic),
+    ("G3_INVALID_CARD_UNCHANGED",test_invalid_draw_unchanged),
+    ("G5_I_50G_SUBSTITUTION",test_industry_i_substitution),
+    ("G3_AG05_UPKEEP_SYNTHETIC",test_ag05_reduced_upkeep),
+    ("G3_AG06_INCOME_IMPAIRMENT_SYNTHETIC",test_ag06_next_round_impairment),
 ]:check(name,fn)
 
 if __name__=="__main__":

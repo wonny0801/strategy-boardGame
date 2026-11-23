@@ -164,9 +164,37 @@ def main():
                         fail.append(dict(id=ident,status="BLOCKED",error=repr(exc),traceback=traceback.format_exc()))
                         print(json.dumps(dict(game=ident,status="BLOCKED",error=repr(exc))),flush=True)
     wins=collections.Counter((r["version"],r["scenario"],r["winner_policy"]) for r in rows)
+    cohorts={}
+    for version in versions:
+        for scenario in scenarios:
+            group=[row for row in rows if row["version"]==version and row["scenario"]==scenario]
+            metrics={}
+            for policy in POLICIES:
+                participants=[(row,n) for row in group for n,p in row["assignments"].items() if p==policy]
+                if not participants:continue
+                stage=[row["industry_levels"][n] for row,n in participants]
+                points=[row["vp"][n] for row,n in participants]
+                ballot=[v for row,n in participants for v in row["votes"] if v[1]==n]
+                metrics[policy]=dict(games=len(participants),
+                    wins=sum(row["winner"]==n for row,n in participants),
+                    average_vp=round(sum(points)/len(points),3),
+                    min_vp=min(points),max_vp=max(points),
+                    industry_max=max(stage),industry_stage4=sum(x>=4 for x in stage),
+                    industry_stage5=sum(x>=5 for x in stage),
+                    chair_count=sum(row["chairs"].get(n,0) for row,n in participants),
+                    votes_for=sum(v[3]=="FOR" for v in ballot),
+                    votes_against=sum(v[3]=="AGAINST" for v in ballot),
+                    extra_vote_G=50*sum(v[5] for v in ballot),
+                    tx_claims=sum(row["tx_owner"]==n for row,n in participants),
+                    market_takeovers=sum(row["market_owner"]==n for row,n in participants),
+                    military_wins=sum(row["end"]=="MILITARY" and row["winner"]==n for row,n in participants),
+                    total_U_created_in_games=sum(row["U"]["created"] for row,n in participants))
+            cohorts[version+"/"+scenario]=metrics
+    nation_wins=dict(collections.Counter(row["winner"] for row in rows))
+    distinct_agenda=dict(collections.Counter(v[2]+":"+v[3] for row in rows for v in row["votes"]))
     aggregate=dict(planned=planned,valid=len(rows),blocked=len(fail),
         wins=[dict(version=v,scenario=s,policy=p,wins=count) for (v,s,p),count in sorted(wins.items())],
-        end_counts=dict(collections.Counter(r["end"] for r in rows)),
+        end_counts=dict(collections.Counter(r["end"] for r in rows)),\n        cohorts=cohorts,nation_wins=nation_wins,ballot_tally=distinct_agenda,
         note="Only PASS games counted; mixed opponent policy and national ability confound comparisons. Exploratory, not final balance.")
     (output/"results.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
     (output/"failures.json").write_text(json.dumps(fail,ensure_ascii=False,indent=2))

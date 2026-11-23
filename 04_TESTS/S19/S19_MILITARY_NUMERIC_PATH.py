@@ -12,6 +12,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"03_ENGINE"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"03_ENGINE/agents"))
 from S19_HUMAN_CLI import Terminal, NAMES, INDUSTRY, digest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"S17"))
+from S17_R1_LEGAL_PLAYTHROUGHS import state_ledger
 from S18_R3_V02_MILITARY_AGENTS import S18R3V02Agent
 from S18_R2_COMPETITIVE_AGENTS import S18R2Agent
 from S18_COMPETITIVE_AGENTS import POLICIES
@@ -128,6 +130,7 @@ def main():
                       "final_6R":sum(e["action"]=="FINAL_6R" for e in game.events),
                       "U_balance":game.U_created==game.U_paid+game.U_destroyed+game.U}))
     assert game.invariant()
+    state_ledger(game)  # independent S17 original-event audit, applied to S19 numeric path
     if game.ended!="MILITARY":
         print("S19 G5 NOT OBSERVED in numeric script; no forced success or injected state")
         return

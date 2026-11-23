@@ -903,3 +903,13 @@ E42T A가 **시간초과 이후 어떤 행동을 하는지**는 결정했지만,
 - E42T 전체게임 시간초과 결과 패스/합법 행동 무작위 실행 원칙 보존. **E43C C의 사람 플레이테스트 이후 마지막에 타이머 상세설계** 지시 우선; 이 감사로 수치/측정 단위를 앞당겨 결정하지 않는다.
 - 공식 DEC·main·엔진·기존 시험 프로필 변경/실험·사람 플레이테스트 실행/PR 병합 모두 없음.
 - **NEXT S16-Q-E46R (조건부 미선택):** *총감독의 실제 독립감사 결과에서 발견된 P0/P1 충돌 또는 사용자 결정이 필요한 최우선 한 건은 무엇인가?* 감독 감사 회신을 받은 **후에만** 실증 근거로 결정 질문 하나를 만들며, 회신 전 새 설계 질문을 창작하거나 타이머 상세를 진행하지 않음. 감독이 구조적 미결정0이라고 판정하면 그 상태와 남은 CC/IE만 보고하고 별도 가상 질문 금지.
+
+
+---
+## S16-Q-E46R — DIRECTOR INDEPENDENT AUDIT FEEDBACK / DOCUMENTATION CORRECTION (2026-11-23)
+**CURRENT / DOCUMENT-ONLY / NOT NEW OFFICIAL DEC / NOT MERGED / NOT RUN.** On audited PR HEAD 9262015ad015a55f4210708645c991045e97bfd3 director returned **CHANGES REQUIRED — DOCUMENTATION / CANONICAL AUDIT**, not a new P0 gameplay contradiction. This E46R entry corrects documents; it is not a new game design choice. Preserve P1–P12D, E1–E32G, E33H-TX A, E34P A, E35F A, E36N A, E37U A, E38A C, E39I A (industry achievement approvals forbidden), E40R A, E41D A, E42T A (auto-pass when lawful else random legal mandatory action), E43C C (timer detail after human playtest), E44H A, E45S A.
+- AG-04 five document old BLOCKED/pending descriptions = **SUPERSEDED HISTORICAL**; current E33H-TX A shared research grant, first eligible TX action-order priority, nation batch and technology immediate-effect/recheck now declared at end of each relevant file.
+- E25A six FOR effects and E26I CAND-IND-02 all five G/O/I/VP profiles are **S16-ONLY TRIAL APPROVED**. P10I +1I/+1I remains **PROVISIONAL**. Old CAND-IND-01 unapproved.
+- Source/evidence and 165-row DEC statuses: S16_E46R_CANONICAL_SOURCE_AUDIT.md; current unified S16 specification: S16_E46R_CURRENT_INTEGRATED_SPEC.md. No individual official DEC original claim; original absent from authenticated evidence = NOT VERIFIED. DEC072/075/082/109 partial crosschecks require independent original.
+- H1–H11 documentary status is separated from canonical and future implementation/experiment status; E20P legal 4-country 6R five separate rounds and G/O/I/actions/VP/U independent ledger **NOT RUN**. No actual new unsolved user-decision conflict found in the evidence examined; this does NOT assert a comprehensive 165-DEC original audit.
+- Draft PR #13 remains UNMERGED; director must independently re-audit, user must separately authorize merge, and only then director gives separate experiment work order to a NEW session. No timer/RNG/reconnect details until after actual human playtesting.

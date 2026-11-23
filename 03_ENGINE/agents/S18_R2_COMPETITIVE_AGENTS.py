@@ -48,10 +48,15 @@ class S18R2Agent(S18Agent):
                 val+=Agent.strategic_bonus(self,obs,a)
                 b=p["B"]; oil_req=upkeep(b); gap=max(0,max(125,rivals+1)-p["M"])
                 if a.startswith("REINFORCE-"):val+=260 if r<=5 else 100
-                if a=="POL-U" and p["P"]<=54 and r<=5:val+=900\n                if a=="POL-U" and p["P"]<=30:val+=250\n                if a=="POL-F" and p["P"]<=34:val+=500
+                if a=="POL-U" and p["P"]<=54 and r<=5:val+=900
+                if a=="POL-U" and p["P"]<=30:val+=250
+                if a=="POL-F" and p["P"]<=34:val+=500
                 if a=="MIL-U-O" and p["O"]<oil_req+5:val+=210
                 if a=="MIL-H-S" and p["G"]>=100 and gap>0:val+=320
-                if a in ("MIL-M-B1","MIL-M-B2") and gap>0 and p["G"]>=85 and p["O"]>=oil_req:\n                    val+=830 if b<70 else 330\n                if a=="NU-06" and gap>0:val+=420\n                if a=="NU-05" and p["O"]<oil_req+6:val+=180
+                if a in ("MIL-M-B1","MIL-M-B2") and gap>0 and p["G"]>=85 and p["O"]>=oil_req:
+                    val+=830 if b<70 else 330
+                if a=="NU-06" and gap>0:val+=420
+                if a=="NU-05" and p["O"]<oil_req+6:val+=180
                 if a=="MIL-VICTORY":
                     if r>=4 and p["M"]>rivals and p["M"]>=125 and p["O"]>=oil_req:val+=350
                     else:val-=400

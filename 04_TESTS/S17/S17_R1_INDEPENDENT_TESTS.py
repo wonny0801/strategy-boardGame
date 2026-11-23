@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """S17-R1 independently stated property and edge tests (synthetic fixtures are NOT E20P evidence)."""
 import json
-from S17_S16_INTEGRATED_ENGINE import S17Game,CARDS,NAMES,INDUSTRY
+from S17_S16_INTEGRATED_ENGINE import S17Game,CARDS,NAMES
+from S17_R2_CANONICAL_ORACLE import S16_INDUSTRY_APPROVED as INDUSTRY, verify_industry_event
 
 REPORT=[]
 def check(name,fn):

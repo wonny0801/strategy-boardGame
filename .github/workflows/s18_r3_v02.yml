@@ -5,6 +5,7 @@ on:
       - '03_ENGINE/agents/S18_R3_V02_MILITARY_AGENTS.py'
       - '04_TESTS/S18/S18_R3_V02_*'
       - '.github/workflows/s18_r3_v02.yml'
+      - '05_EXPERIMENTS/S18/S18_R3_*'
   workflow_dispatch:
 jobs:
   military-r3v02:

@@ -57,3 +57,63 @@ At file creation, this is a **preregistered experiment contract, not executed ev
 If GitHub Actions fails, record **BLOCKED**, do not promote to PASS or request merge. Human playtime/fun and final balance remain NOT RUN.
 
 **Rollback:** close Draft PR; no writes to main. Before any merge, total director audit + explicit user authorization required.
+
+---
+
+## S18-R1 observed report — CI SUCCESS at b6a4ff924a18f10f60a40b6104b04a7d22eb262a
+GitHub Actions: https://github.com/wonny0801/strategy-boardGame/actions/runs/45101778300
+S18 artifact: `s18-competitive-experiment` (per-game raw JSONL gzip, results.json, summary.json, failures.json, historic/oracle logs).
+Prior exploratory CI had BLOCKED false-positive event continuity tests; corrected to exclude *scheduler-only* `turn`, `turn_phase`, `pending_action` from between-event identity while independently verifying ledger state, per-event resources, industry, U and VP. One intervening aggregate syntax error was corrected. All prior failed runs remain in GitHub history, not reclassified as PASS.
+
+### A / F: scope and execution
+- Pilot: 4/4 valid, NORMAL 4; overlaps seed 18001 rotation0 from main, **not** added to independent sample size.
+- Main: 32/32 valid, no BLOCKED, NORMAL 32, MILITARY 0. No new game engine rules, historic file writes, or forced stage/cart/win grants.
+- **Only 16 unique trajectories** in 32 recorded runs: adaptive/stop4 produced identical outcomes because no game reached industry 4. Hence a duplicated paired scenario is *not* 32 independent balance observations.
+- AI versions: 8 baseline/adaptive distinct runs and 8 candidate/adaptive distinct runs. Policy and nation are rotated; both seeds 18001,18002. Nation-specific fixed powers remain unchanged. Neither full seat factorial nor action-order intervention was executed.
+- This is a **small exploratory strategy policy experiment**. The baseline and candidate columns have different agents and opponents; cannot estimate causal rule balance from their difference.
+
+### G. Strategy outcomes and main VP statistics (unique adaptive cohort)
+| Policy | Baseline wins/8 | Candidate wins/8 | Baseline mean VP | Candidate mean VP |
+|---|---:|---:|---:|---:|
+| Economy | 0 | 0 | -25.500 | -12.750 |
+| Politics | 5 | 2 | 65.750 | 72.375 |
+| Military | 0 | 0 | 24.500 | -1.000 |
+| Research/technology | 3 | 6 | 62.000 | 72.500 |
+
+Wins are terminal actual VP-ranking winners. No exit-condition stratification beyond NORMAL=all; no genuine military termination in observed cohort. Individual `results.json` contains exact VP per nation, source by event action, placement choices, I/G ballot data, industry investment ledger, tech owners, TX, U and event SHA-256.
+
+### H. Industry and military robustness
+- Economy policy max industry stage = **2** in both baseline and candidate; other policies never reached stage 4 (politics max 3). **Industry stage 4 vs 5 opportunity cost is NOT OBSERVED / not estimable**, not a zero effect.
+- S17-R2's separate legal 5-stage path and military legal own-turn termination remain historical S17 feasibility evidence, **not competitive S18 wins**.
+- All 32 S18 runs completed NORMAL; MILITARY=0. Military candidate mean VP -1 vs baseline 24.5, and wins0. This is a **policy competitiveness issue requiring further analysis**, not a demonstrated military rule defect.
+- No observed market takeover in cohort. Do not infer market takeover is valueless or forbidden; U owner/leader accounting still independently checked via existing oracle.
+- No industry stage injections and no forcing economic AI to attempt stage5.
+
+### I. Political votes and shared technology
+- Candidate/adaptive policy total across 8 matches: economy FOR26/AGAINST22, politics FOR19/AGAINST29, military FOR32/AGAINST16, research FOR23/AGAINST25 (all 48 rounds' ballots for each role). Baseline/adaptive each policy FOR48/AGAINST0. Thus **oppositional voting is operational**, though policy value has not been independently established.
+- Political policy held chair 48/48 round opportunities in candidate cohort; 46/48 in baseline. This is observed under current nation rotations, **not** evidence of a universal political advantage.
+- 50G additional ballot spend: **0 observed** in both policy versions. Swing-vote willingness/benefit NOT ESTABLISHED.
+- TX owned by research policy in **8/8 candidate** and **8/8 baseline** unique matches; TX was not forced by this runner. Tech exclusivity and AG04 boundaries are subject to inherited S17 R2 checks.
+- No statement about actual FOR passed vs failed card portfolio or causal VP impact is established until result-level card tallies receive independent secondary audit.
+
+### J. Defects / weaknesses and severity
+| Severity | Classification | Finding | Interpretation |
+|---|---|---|---|
+| P1 | AI policy / test coverage | Economy never reached stage4; stage4-vs-stage5 comparison absent | Improve future-horizon planning and action opportunity-cost audit *before* considering industry number patches |
+| P1 | AI policy / test coverage | Military wins0; no immediate termination observed | Audit resource planning and opponent response; historical S17 military feasibility remains |
+| P1 | Experimental confound | stop4 and adaptive duplicate trajectories; 2 seeds insufficient | No independently estimated stage5 choice effect, no final win-rate equivalence |
+| P2 | AI policy | Candidate military VP fell, while politics/research win division changed | Distinguish policy regressions from structural rules and opponent interaction |
+| P2 | AI policy/coverage | Extra votes bought 0; market takeovers 0 | Voting 50G and U takeover counterplay not competitively measured |
+| P2 | Provenance | Original S17-R2 full DEC verbatim audit incomplete | No claim of canonical DEC-001..165 full crosscheck |
+| P0 | Confirmed engine defect | **NONE OBSERVED in audited scope** | Absence in small sample does not prove absence globally |
+
+### K. User approval boundary
+No new gameplay rule choices recommended as **confirmed required**. Improve policies/coverage and preregister another distinct comparison before proposing A/B/C numeric changes. E25A/E26I remain S16-only trial approval; P10I stays provisional. Timer detailed design and human playtests NOT RUN.
+
+### L. Director review request / replay
+**Director verdict sought: CHANGES REQUIRED for S18 competitive-robustness claims**, while implementation and 32-match experimental execution are PASS within this limited scope.
+Repeat the frozen baseline at the recorded HEAD SHA; compare individual seed/rotation rows and their raw SHA-256 with CI artifact, verify oracle exception list and that no AI accesses hidden future deck:
+```bash
+PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_reaudit --seeds 18001,18002 --rotations 0,1,2,3 --versions baseline,candidate --scenarios adaptive,stop4
+```
+**DO NOT MERGE** pending director independent audit and explicit user authorization. S18 R1 remains exploratory, incomplete for four-way competitive equivalence.

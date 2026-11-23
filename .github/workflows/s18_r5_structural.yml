@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile R5-only code
-        run: python -m py_compile 03_ENGINE/agents/S18_R5_SPECIALIZATION_AGENTS.py 04_TESTS/S18/S18_R5_COMPETITION.py 04_TESTS/S18/S18_R5_INDEPENDENT_AUDIT.py 04_TESTS/S18/S18_R5_REPLAY.py
+        run: python -m py_compile 03_ENGINE/agents/S18_R5_SPECIALIZATION_AGENTS.py 04_TESTS/S18/S18_R5_COMPETITION.py 04_TESTS/S18/S18_R5_INDEPENDENT_AUDIT.py 04_TESTS/S18/S18_R5_REPLAY.py 04_TESTS/S18/S18_R5_COST_BOUND.py
       - name: Verify unmodified S17 engine SHA
         run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
       - name: S17 independent atomic and mutation oracle
@@ -26,6 +26,8 @@ jobs:
         run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/r5_historical.txt
       - name: R4 immutable national/military-win regression
         run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_R3_WIN_ORACLE.py | tee /tmp/r5_r3_original.json
+      - name: Derive rule-source optimistic M125 worker and gold bounds
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents python 04_TESTS/S18/S18_R5_COST_BOUND.py | tee /tmp/r5_source_cost_bound.json
       - name: R5 pilot two games (subset of main)
         run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R5_COMPETITION.py --output /tmp/r5_pilot --seeds 18501 --rotations 0 --versions r4,normal_vp --mode standard | tee /tmp/r5_pilot.log
       - name: R5 preregistered country cross 48 full 4-player games
@@ -54,4 +56,5 @@ jobs:
             /tmp/r5_independent_audit.json
             /tmp/r5_independent_audit.log
             /tmp/r5_replay.json
+            /tmp/r5_source_cost_bound.json
           if-no-files-found: warn

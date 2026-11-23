@@ -1,0 +1,46 @@
+name: S18-R2 planning competition and independent validation
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R2_COMPETITIVE_AGENTS.py'
+      - '04_TESTS/S18/S18_R2_*'
+      - '05_EXPERIMENTS/S18/S18_R2_*'
+      - '.github/workflows/s18_r2_competition.yml'
+  workflow_dispatch:
+jobs:
+  s18-r2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile R2 isolated files
+        run: python -m py_compile 03_ENGINE/agents/S18_R2_COMPETITIVE_AGENTS.py 04_TESTS/S18/S18_R2_COMPETITION.py 04_TESTS/S18/S18_R2_REPLAY.py
+      - name: Confirm S17 engine unchanged
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: S17-R2 independent oracles
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/s18_r2_atomic.txt
+      - name: Historic regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/s18_r2_historical.txt
+      - name: R2 pilot 2 legal games
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_R2_COMPETITION.py --output /tmp/s18_r2_v03_pilot --seeds 18105 --rotations 0 --versions candidate,r2 --scenarios adaptive | tee /tmp/s18_r2_v03_pilot.log
+      - name: Fixed-budget R2 main 64 legal attempts
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_R2_COMPETITION.py --output /tmp/s18_r2_v03_main --seeds 18105,18106,18107,18108 --rotations 0,1,2,3 --versions candidate,r2 --scenarios adaptive,stop4 | tee /tmp/s18_r2_v03_main.log
+      - name: Exact replay independent of win sample
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R2_REPLAY.py | tee /tmp/s18_r2_v03_replay.json
+      - name: Preserve R2 only evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r2-v03-competitive-results
+          path: |
+            /tmp/s18_r2_v03_pilot/**
+            /tmp/s18_r2_v03_main/**
+            /tmp/s18_r2_v03_pilot.log
+            /tmp/s18_r2_v03_main.log
+            /tmp/s18_r2_v03_replay.json
+            /tmp/s18_r2_atomic.txt
+            /tmp/s18_r2_historical.txt
+          if-no-files-found: warn

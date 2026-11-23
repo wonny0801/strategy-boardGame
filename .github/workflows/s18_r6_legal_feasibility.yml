@@ -1,0 +1,60 @@
+name: S18-R6 legal non-N03 pure military feasibility final audit
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R6_*'
+      - '04_TESTS/S18/S18_R6_*'
+      - '05_EXPERIMENTS/S18/S18_R6_*'
+      - '.github/workflows/s18_r6_legal_feasibility.yml'
+  workflow_dispatch:
+jobs:
+  r6-legal-military:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: R6-only Python compile
+        run: python -m py_compile 03_ENGINE/agents/S18_R6_LEGAL_ROUTE_AGENTS.py 04_TESTS/S18/S18_R6_COMPETITION.py 04_TESTS/S18/S18_R6_INDEPENDENT_AUDIT.py 04_TESTS/S18/S18_R6_REPLAY.py 04_TESTS/S18/S18_R6_R5_VP_RECALC.py
+      - name: Immutable S17 engine SHA256 gate
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: S17 independent atomic and mutation oracle
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/r6_atomic.json
+      - name: S13 and S13B historic regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/r6_historical.txt
+      - name: Revalidate canonical original R3 victory and oil near-misses
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_R3_WIN_ORACLE.py | tee /tmp/r6_r3_win.json
+      - name: Independently recompute all seven R5 normal-VP military-policy wins
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R6_R5_VP_RECALC.py | tee /tmp/r6_r5_vp_recalc.json
+      - name: Subset pilot three arms (not independent additional matches)
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R6_COMPETITION.py --output /tmp/r6_pilot --seeds 18601 --rotations 0 --versions r4,s_route,b_route --mode standard | tee /tmp/r6_pilot.log
+      - name: Fixed primary 48 actual 4-player games across four nations
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R6_COMPETITION.py --output /tmp/r6_standard --seeds 18601,18602,18603,18604 --rotations 0,1,2,3 --versions r4,s_route,b_route --mode standard | tee /tmp/r6_standard.log
+      - name: Fixed original D3 16 legal opponent counterplay matches
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R6_COMPETITION.py --output /tmp/r6_original_d3 --seeds 18605,18606 --rotations 0,1,2,3 --versions s_route,b_route --mode original_d3 | tee /tmp/r6_d3.log
+      - name: Independent audit every original R6 event + state ledger
+        run: set -o pipefail; python 04_TESTS/S18/S18_R6_INDEPENDENT_AUDIT.py --directories /tmp/r6_standard /tmp/r6_original_d3 --output /tmp/r6_independent_audit.json | tee /tmp/r6_independent_audit.log
+      - name: Deterministic full replay four original event SHA
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R6_REPLAY.py | tee /tmp/r6_replay.json
+      - name: Keep ALL original evidence, even on blocked CI
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r6-legal-nonN03-military
+          path: |
+            /tmp/r6_pilot/**
+            /tmp/r6_standard/**
+            /tmp/r6_original_d3/**
+            /tmp/r6_pilot.log
+            /tmp/r6_standard.log
+            /tmp/r6_d3.log
+            /tmp/r6_atomic.json
+            /tmp/r6_historical.txt
+            /tmp/r6_r3_win.json
+            /tmp/r6_r5_vp_recalc.json
+            /tmp/r6_independent_audit.json
+            /tmp/r6_independent_audit.log
+            /tmp/r6_replay.json
+          if-no-files-found: warn

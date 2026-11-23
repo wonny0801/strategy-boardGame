@@ -1,0 +1,29 @@
+# S18-R5 — Fixed structural hypothesis and competitive experiments (registered before new simulation)
+
+Starting and immutable reference: PR #15 HEAD `06076ecf82f074ee34ac2f0d056c979fb9a7fca7`, main `baa4c00a9971140a354c9e38175904c29e341532`, S17 engine SHA256 `56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1`. R1–R4 original AI, raw results, evidence and all approved/trial boundaries retained. E25A/E26I S16-ONLY and P10I provisional. NEVER edit numeric gameplay rules/engine/DEC or national identity.
+
+## Prior causal limits
+R4: 64/64 legit four-country games / 8 distinct seeds / R3-v0.2 vs R4 military; 4 military wins all N03. R4 base fixed opponent (4 seeds, 4 rotations): R4 N01 M max116; N02 max111; N03 M125 4/4, immediate3/4; N04 max109. No non-N03 military normal VP winner. D3 actual premium oil / S / special slot denial; no market takeover. Original per-event hashes + source event files independently audited in R4 PASS. Prior experiments do not identify a formal rule balance defect or prove non-N03 unreachable.
+
+## Source-based military opportunity accounting (no guessed costs)
+S13/S17 currently: initial B15 all nations, S5 for N03 and S0 others; N03 NU-05 +6O, NU-06 +12S, C+6 only when O>=8; N01 NU-01 +75G, N02 political NUs, N04 research NUs. Legal B1 costs 55G/-6P/worker, +10B; B2 45G/-6P/worker, +8B; H-S 90G/worker +9S, single occupant; F B+3/worker; U-O O+4/worker; reinforcements +2 workers for one consumed; oil purchases from own available G, price max(8,20-D-(2 if N01 else 0)), U+3 per unit; stepped B upkeep [0,2,5,9,14,20,25] by plateau. Start G/O differ and Q/rate affect political income. MIL-VICTORY reserved after R4 requires one worker and own legitimate atom to reach M>=125 >sum opponents, enough O current upkeep. R3-v0.2 and R4 agent policy preferences never modify the rule costs.
+
+Normal ending approved VP rule: POL_FINAL ordinal 20/12/6/0, national fixed objective NF20 (N01 Q>=100, N02 P>=70, N03 M>=100, N04 R>=235), chosen objective NO (base10 or harder25), research exclusive TX floor(.2R). *No direct general military M->VP conversion*, U is G not VP; if unowned, uniquely highest M may receive U; if owner, U owner receives. Other field VP mainly approved industry stage and own national ultimates. Existing R4 military final points and U need to be decomposed, not treated as military VP victory path established.
+
+## HYPOTHESES
+H-A: observed N03 threshold advantage is partly national powers (effective +23M conditional on NU + C + starting S) and partly AI own resource/worker planning. Separate national-source additive advantage from purchasing cost/worker burden; not a counterfactual redistribution of ability.
+H-B: N01/N02/N04 may avoid wasted late military expenditures through legitimate *normal victory VP* or *military-to-industry/political/research* hybrid. Any success is specific to national-policy pairing; do not label it pure military instant victory or change official game design.
+H-C: opponent legal D3 slot contention worsens across-national effort, but must not be elevated to causal proof without same-seed paired actions; zero legal market takeover remains NOT OBSERVED. 
+H-D: evaluate mathematical lower bound to achieve M125 with primary permanent increments assuming *unlimited availability and no losses*. A bound does NOT prove legal feasible within 6R. Report real per-round B/S/O/P/worker.
+
+## Fixed new experiment cohort (no winner searches, no injections)
+Unique seeds **18501,18502,18503,18504**; 4 predefined policy/nation rotations 0,1,2,3; three military-country strategies:
+- **r4**: R4 military oil-aware direct instant-victory policy unchanged;
+- **normal_vp**: military-led cash/U/NF+NO support with normal-final VP protection, no forced market takeover, no MIL-VICTORY token merely to win a comparison;
+- **hybrid**: R4 military early then late legal industry/politics/tech/VP fallback when projected M125 gap exceeds feasible remaining slots; S17 industry_develop only legal API.
+All three encounter *the identical* R2-v0.3 economic, political, research opponent agent implementations in primary cohort. **4 seeds×4 rotations×3 military policies=48 fully legal 4-country attempts**, 4 seed clusters. No cherry-picked winners.
+Control contest: fresh seeds **18505,18506**, 4 rotations × versions **r4,hybrid** × original R3 D3 policy on rivals = **16** games; 2 seed clusters. Total 64 fixed main attempts, **6 unique seeds**; seat rotations and paired arms correlated, not 64 statistically independent trials. DO NOT pool experimental policy variants or baseline/contest cohorts. Two-game pilot on seed18501 rot0 (included in main) and three replay tests do not count as extra competition. Any BLOCKED fails workflow, excluded from win-rate denom; never replace seeds after a bad outcome.
+All games retain original nation abilities, objectives, S17 legal worker/round/phase, oil/market U/DEC109/agenda TX/industry. Opponent code fixed for primary. MILITARY terminal and NORMAL VP wins separately. For normal-military VP winners, report final VP sources and military economic U contribution and stage, not count as 125 immediate win.
+
+## Outputs and falsification
+For every state, official logged base B, S, C, M, G/O/P/rate, Q, own action numbers/worker budgets, oil cost and upkeep, shared slots, action score top list, NU actual effect, U ownership and source, industry and TX. R1–R4 must be discussed by cohort and national; no denominator sum. Original JSONL.GZ raw event digest + determinism replay, S17 independent mutation/atomic tests, S13/B historical, event U invariant, normal FINALS, no post-military settlement. For national losses, identify earliest observed binding resource constraint and distinguish inference vs logged shortage. No structural defect promotion without independent design review. PR #15 stays DRAFT unmerged.

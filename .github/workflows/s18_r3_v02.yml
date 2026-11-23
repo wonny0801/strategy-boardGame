@@ -1,0 +1,46 @@
+name: S18-R3-v0.2 political income military followup
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R3_V02_MILITARY_AGENTS.py'
+      - '04_TESTS/S18/S18_R3_V02_*'
+      - '.github/workflows/s18_r3_v02.yml'
+      - '05_EXPERIMENTS/S18/S18_R3_*'
+  workflow_dispatch:
+jobs:
+  military-r3v02:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile v0.2 candidate
+        run: python -m py_compile 03_ENGINE/agents/S18_R3_V02_MILITARY_AGENTS.py 04_TESTS/S18/S18_R3_V02_COMPETITION.py 04_TESTS/S18/S18_R3_V02_REPLAY.py
+      - name: Verify immutable S17 engine
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: Independent oracle
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/r3v02_oracle.json
+      - name: Historical regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/r3v02_historical.txt
+      - name: Pilot pair overlapping main
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_V02_COMPETITION.py --output /tmp/r3v02_pilot --seeds 18207 --rotations 0 --versions r2,r3v02 --mode standard | tee /tmp/r3v02_pilot.log
+      - name: Frozen 32 military-only paired games
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_V02_COMPETITION.py --output /tmp/r3v02_main --seeds 18207,18208,18209,18210 --rotations 0,1,2,3 --versions r2,r3v02 --mode standard | tee /tmp/r3v02_main.log
+      - name: Full event hash replay
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_V02_REPLAY.py | tee /tmp/r3v02_replay.json
+      - name: Preserve separately from v0.1 (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r3-v02-military-followup
+          path: |
+            /tmp/r3v02_pilot/**
+            /tmp/r3v02_main/**
+            /tmp/r3v02_pilot.log
+            /tmp/r3v02_main.log
+            /tmp/r3v02_replay.json
+            /tmp/r3v02_oracle.json
+            /tmp/r3v02_historical.txt
+          if-no-files-found: warn

@@ -1,0 +1,50 @@
+name: S18-R3 military independent competition and oracle
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R3_MILITARY_AGENTS.py'
+      - '04_TESTS/S18/S18_R3_*'
+      - '05_EXPERIMENTS/S18/S18_R3_*'
+      - '.github/workflows/s18_r3_military.yml'
+  workflow_dispatch:
+jobs:
+  s18-r3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile new military-only code
+        run: python -m py_compile 03_ENGINE/agents/S18_R3_MILITARY_AGENTS.py 04_TESTS/S18/S18_R3_COMPETITION.py 04_TESTS/S18/S18_R3_REPLAY.py
+      - name: Frozen S17 engine SHA
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: S17 independent boundary mutation oracle
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/s18_r3_oracle.json
+      - name: Historical independent regressions
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/s18_r3_historical.txt
+      - name: R3 D1 pilot 2 games (subset of main)
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_COMPETITION.py --output /tmp/s18_r3_pilot --seeds 18201 --rotations 0 --versions r2,r3 --mode standard | tee /tmp/s18_r3_pilot.log
+      - name: R3 D1/D2 fixed-seed military-only paired 4-country competition 32
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_COMPETITION.py --output /tmp/s18_r3_standard --seeds 18201,18202,18203,18204 --rotations 0,1,2,3 --versions r2,r3 --mode standard | tee /tmp/s18_r3_standard.log
+      - name: R3 D3 fresh-seed contested 4-country competition 16
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_COMPETITION.py --output /tmp/s18_r3_contested --seeds 18205,18206 --rotations 0,1,2,3 --versions r2,r3 --mode contested | tee /tmp/s18_r3_contested.log
+      - name: Same input original event hash replay
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R3_REPLAY.py | tee /tmp/s18_r3_replay.json
+      - name: Preserve R3-only evidence (also on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r3-military-competition
+          path: |
+            /tmp/s18_r3_pilot/**
+            /tmp/s18_r3_standard/**
+            /tmp/s18_r3_contested/**
+            /tmp/s18_r3_pilot.log
+            /tmp/s18_r3_standard.log
+            /tmp/s18_r3_contested.log
+            /tmp/s18_r3_oracle.json
+            /tmp/s18_r3_historical.txt
+            /tmp/s18_r3_replay.json
+          if-no-files-found: warn

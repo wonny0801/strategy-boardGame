@@ -4,7 +4,8 @@ No fixture gives a player resources or skips workers. Results never imply E20P P
 Run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_SMOKE.py
 """
 import collections,json,random,sys
-from S17_S16_INTEGRATED_ENGINE import S17Game,INDUSTRY,NAMES,CARDS
+from S17_S16_INTEGRATED_ENGINE import S17Game,NAMES,CARDS
+from S17_R2_CANONICAL_ORACLE import S16_INDUSTRY_APPROVED as INDUSTRY, verify_industry_event
 
 def oracle(g):
     # Replay the independent U accounting: only completed purchases may create 3 U per O.
@@ -18,6 +19,7 @@ def oracle(g):
         assert [a[1] for e in events for a in e["atoms"] if a[0]=="LEVEL"]==list(range(1,len(events)+1))
         assert len(set(e["round"] for e in events))==len(events)
         for e in events:
+            verify_industry_event(e)
             level=next(a[1] for a in e["atoms"] if a[0]=="LEVEL")
             g0,o0,i0,vp0=INDUSTRY[level-1]
             pre=e["pre_state"];post=e["post_state"]

@@ -17,6 +17,7 @@ class S17Game(S14Game):
         self.political_i={n:0 for n in NAMES}
         self.deck=list(CARDS);self.discard_pile=[]
         self.agenda_card=None;self.agenda_result=None;self.agenda_votes={}
+        self.agenda_tech_choices={}
         self.agenda_chair=None;self.agenda_snapshot={}
         self.agenda_01=False;self.agenda_05=False;self.next_income_bonus={n:0 for n in NAMES}
         self.industry_index=0;self.industry_closed=set()
@@ -31,6 +32,7 @@ class S17Game(S14Game):
                  agenda_card=self.agenda_card,agenda_result=self.agenda_result,
                  agenda_chair=self.agenda_chair,agenda_snapshot=dict(self.agenda_snapshot),
                  agenda_votes=copy.deepcopy(self.agenda_votes),
+                 agenda_tech_choices=copy.deepcopy(self.agenda_tech_choices),
                  agenda_01=self.agenda_01,agenda_05=self.agenda_05,
                  next_income_bonus=dict(self.next_income_bonus),
                  industry_index=self.industry_index,industry_closed=sorted(self.industry_closed))
@@ -52,6 +54,7 @@ class S17Game(S14Game):
         self.influence={n:0 for n in NAMES}
         self.agenda_01=False;self.agenda_05=False
         self.agenda_card=None;self.agenda_result=None;self.agenda_votes={}
+        self.agenda_tech_choices={}
         self.industry_closed=set();self.industry_index=0
         self.record(None,"S17_ROUND_INIT",before,atoms,boundary="AG06 next-round impaired income")
     def place(self,n,action,tech_choices=None,boundary_hook=None):
@@ -69,9 +72,15 @@ class S17Game(S14Game):
     def _require_post_actions(self):
         if self.ended or self.phase!="actions" or self._pending_action or any(self.avail(n)>0 for n in NAMES):
             raise Illegal("unfinished ACTIONS")
-    def begin_agenda(self,card=None):
+    def begin_agenda(self,card=None,tech_choices=None):
         self._require_post_actions()
-        before=self.snap();self.phase="agenda";self.turn_phase="AGENDA"
+        if tech_choices is not None:
+            if set(tech_choices)-set(NAMES):raise Illegal("unknown tech choice owner")
+            for n,by_tier in tech_choices.items():
+                for tier,cid in by_tier.items():
+                    if tier not in TECH or cid not in [x[0] for x in TECH[tier]]:
+                        raise Illegal("unknown agenda tech choice")
+        before=self.snap();self.agenda_tech_choices=copy.deepcopy(tech_choices or {});self.phase="agenda";self.turn_phase="AGENDA"
         self.agenda_snapshot={n:self.p(n).P for n in NAMES}
         self.agenda_chair=max(NAMES,key=lambda n:(self.agenda_snapshot[n],self.p(n).action_order))
         for n in NAMES:self.influence[n]=self.agenda_snapshot[n]//30+self.political_i[n]
@@ -119,11 +128,24 @@ class S17Game(S14Game):
                 for n in NAMES:
                     p=self.p(n);old=p.P;p.P=min(100,p.P+10);atoms.append([n,"P",p.P-old])
             if card=="AG-04":
-                for n in NAMES:self.p(n).R+=2;atoms.append([n,"R",2])
-                self._claim_tx(atoms) # MUST precede any tier/card effect
+                grant_before=self.snap()
+                for n in NAMES:self.p(n).R+=2
+                self.record(None,"AG04_RESEARCH_SIMULTANEOUS",grant_before,
+                            [[n,"R",2] for n in NAMES],boundary="one common +2 research atom")
+                atoms.append(["AG04_GRANT_COMPLETED",2])
+                tx_before=self.snap();tx_atoms=[]
+                self._claim_tx(tx_atoms)
+                self.record(None,"AG04_TX_PRE_BATCH",tx_before,tx_atoms,
+                            boundary="TX assignment before ordinary technology selection")
+                atoms.extend(tx_atoms)
                 for n in self.order:
-                    atoms.extend([[n,*x] for x in self.tech_unlock(n)])
-                    self._claim_tx(atoms)
+                    batch_before=self.snap()
+                    effects=self.tech_unlock(n,self.agenda_tech_choices.get(n,{}))
+                    batch_atoms=[[n,*x] for x in effects]
+                    self._claim_tx(batch_atoms)
+                    self.record(n,"AG04_TECH_BATCH",batch_before,batch_atoms,
+                                boundary="ordered country technology batch")
+                    atoms.extend(batch_atoms)
             if card=="AG-05":self.agenda_05=True;atoms.append(["UPKEEP_O_REDUCTION",1])
             if card=="AG-06":
                 if self.r==6:atoms.append(["NO_R7",0])
@@ -135,7 +157,7 @@ class S17Game(S14Game):
         atoms.append(["I_REMAIN_FOR_INDUSTRY",dict(self.influence)])
         self.phase="industry";self.turn_phase="INDUSTRY_OPEN";self.industry_index=0
         self.refresh()
-        self.record(None,"AGENDA_RESOLVE",before,atoms,boundary="all voting I expires, no refund")
+        self.record(None,"AGENDA_RESOLVE",before,atoms,boundary="remaining I retained for industry, no vote refund")
     def _claim_tx(self,atoms):
         if self.tx_owner is not None:return
         eligible=[n for n in self.order if self.p(n).R>=320]
@@ -159,17 +181,22 @@ class S17Game(S14Game):
         if level>=5 or self.r in self.industry_rounds[n]:return False
         g,o,i,vp=INDUSTRY[level];g=max(0,g-(20 if self.agenda_01 else 0))
         p=self.p(n);from_i=min(i,self.influence[n]);sub=50*(i-from_i)
-        if p.G<g+sub or p.O<o:return False
+        if p.G<g+sub or p.O<o:
+            self.record(n,"INDUSTRY_REJECT",self.snap(),legality=False,
+                        reason=f"insufficient G/O; need G={g+sub}, O={o}, have G={p.G}, O={p.O}; OPEN retained")
+            return False
         before=self.snap();p.G-=g+sub;p.O-=o;self.influence[n]-=from_i;p.VP+=vp
         self.industry_levels[n]+=1;self.industry_rounds[n].append(self.r)
-        self.record(n,"INDUSTRY_DEVELOP",before,[["LEVEL",level+1],["G",-g-sub],["O",-o],["I",-from_i],
-                    ["I_REPLACED_G",sub],["VP",vp]],boundary="one step per country per round")
         self._industry_close(n)
+        self.record(n,"INDUSTRY_DEVELOP",before,[["LEVEL",level+1],["G",-g-sub],["O",-o],["I",-from_i],
+                    ["I_REPLACED_G",sub],["VP",vp],["INDUSTRY_CLOSED",n]],
+                    boundary="one step per country per round; CLOSED reflected in post-state")
         return True
     def industry_pass(self,n):
         if n!=self.industry_current():return False
-        before=self.snap();self.record(n,"INDUSTRY_PASS",before,boundary="explicit pass")
-        self._industry_close(n);return True
+        before=self.snap();self._industry_close(n)
+        self.record(n,"INDUSTRY_PASS",before,[["INDUSTRY_CLOSED",n]],boundary="explicit pass; CLOSED post-state")
+        return True
     def _industry_close(self,n):
         self.industry_closed.add(n);self.industry_index+=1
         if self.industry_index==4:self.turn_phase="DEC109_READY"
@@ -212,6 +239,10 @@ class S17Game(S14Game):
         self.record(None,"ROUND_END",before,atoms,boundary="S17 post-industry DEC109")
         if self.r==6:self.finalize()
     def invariant(self):
-        return (super().invariant() and len(self.discard_pile)+len(self.deck)==6 and
+        visible=int(self.phase=="agenda" and self.agenda_card is not None and
+                    self.agenda_card not in self.discard_pile)
+        cards=self.deck+self.discard_pile+([self.agenda_card] if visible else [])
+        return (super().invariant() and len(cards)==6 and len(set(cards))==6 and
+                all(card in CARDS for card in cards) and
                 all(0<=v<=5 for v in self.industry_levels.values()) and
                 all(len(set(rs))==len(rs) for rs in self.industry_rounds.values()))

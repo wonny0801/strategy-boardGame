@@ -47,6 +47,71 @@ def state_ledger(game):
         if ev['action']=='AG04_TX_PRE_BATCH':
             eligible=[n for n in game.order if post['players'][n]['R']>=320]
             if pre['tx_owner'] is None and eligible:assert post['tx_owner']==eligible[0]
+        if ev['action']=='FINAL_6R':
+            rank=sorted(NAMES,key=lambda n:-pre['players'][n]['P'])
+            awards=(20,12,6,0)
+            for n in NAMES:
+                p=pre['players'][n]
+                places=[i for i,x in enumerate(rank) if pre['players'][x]['P']==p['P']]
+                pol=awards[max(places)]
+                nf={'N01':p['Q']>=100,'N02':p['P']>=70,
+                    'N03':p['M']>=100,'N04':p['R']>=235}[n]
+                fixed=20 if nf else 0
+                obj=p['objective']
+                optional={
+                    'NO-01':p['Q']>=75,'NO-02':p['P']>=45,
+                    'NO-03':p['M']>=55,'NO-04':p['R']>=90,
+                    'NO-05':p['Q']>=115 and n=='N01',
+                    'NO-06':p['P']>=80 and n=='N02',
+                    'NO-07':p['M']>=115 and n=='N03',
+                    'NO-08':p['R']>=320 and n=='N04'}[obj]
+                goal=(10 if int(obj[-2:])<=4 else 25) if optional else 0
+                tx=int(p['R']*.20) if pre['tx_owner']==n else 0
+                observed=post['players'][n]['VP']-p['VP']
+                assert observed==pol+fixed+goal+tx,(n,observed,pol,fixed,goal,tx)
+        if ev['action']=='ROUND_END':
+            for n in NAMES:
+                p=pre['players'][n];q=post['players'][n]
+                reduction=1 if pre['agenda_05'] else 0
+                def oil_cost(b):
+                    return (0 if b<=20 else 2 if b<=40 else 5 if b<=60
+                            else 9 if b<=80 else 14 if b<=100 else 20 if b<=120 else 25)
+                old=p['B'];need=max(0,oil_cost(old)-reduction)
+                if p['O']<need:
+                    old=max(b for b in (0,20,40,60,80,100,120,old)
+                            if b<=old and max(0,oil_cost(b)-reduction)<=p['O'])
+                    need=max(0,oil_cost(old)-reduction)
+                assert q['B']==old and q['O']==p['O']-need,(n,'upkeep')
+                support=max(0,p['P']-10)
+                assert q['P']==support
+                if support<=15:penalty=-10
+                elif support<=30:penalty=-4
+                else:penalty=0
+                assert q['VP']-p['VP']==penalty,(n,'political penalty')
+            prior_U=pre['U']
+            if prior_U:
+                if pre['market_owner'] is not None:
+                    payee=pre['market_owner']
+                else:
+                    top=max(post['players'][n]['M'] for n in NAMES)
+                    leaders=[n for n in NAMES if post['players'][n]['M']==top]
+                    payee=leaders[0] if len(leaders)==1 else None
+                if payee is not None:
+                    assert post['U_paid']-pre['U_paid']==prior_U
+                    assert post['U']==0
+                elif pre['round']==6:
+                    assert post['U_destroyed']-pre['U_destroyed']==prior_U
+                    assert post['U']==0
+                else:
+                    assert post['U']==prior_U
+    # Independently reconstruct all issued U from paid oil purchases.
+    issued=0
+    for ev in game.events:
+        if ev['legality'] and ev['action'] in ('PURCHASE_OIL','INDUSTRY_OIL_PURCHASE'):
+            n=ev['player']
+            issued+=3*(ev['post_state']['players'][n]['O']-
+                       ev['pre_state']['players'][n]['O'])
+    assert issued==game.U_created,(issued,game.U_created)
     assert not fail,fail
     return changes
 

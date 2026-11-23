@@ -30,7 +30,7 @@ def oil_forecast(obs):
 class S18R4Agent(S18R3V02Agent):
     def select(self,obs):
         selected,_,_=super().select(obs)
-        if self.policy!="military":return super().select(obs)
+        if self.policy!="military":return selected,_,_
         p=obs["players"][obs["actor"]]; legal=obs["legal_actions"];f=oil_forecast(obs)
         scores=dict(self.last_scores);gap=f["win_gap"];r=obs["round"]
         late=r>=4; O=p["O"];B=p["B"];G=p["G"]

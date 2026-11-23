@@ -16,11 +16,13 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile S17 files
-        run: python -m py_compile 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S17/S17_SMOKE.py 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py
+        run: python -m py_compile 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S17/S17_SMOKE.py 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py 04_TESTS/S17/S17_R1_LEGAL_PLAYTHROUGHS.py
       - name: S17 R1 independent boundary tests
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py | tee /tmp/s17_r1_tests.json
       - name: S17 legal full game smoke
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_SMOKE.py | tee /tmp/s17_smoke.txt
+      - name: S17 legal E20P and military playthroughs
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R1_LEGAL_PLAYTHROUGHS.py --output /tmp/s17_r1_games
       - name: S13 and S13B historical regression
         run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py | tee /tmp/s17_historical.txt
       - name: S14 adapter historical regression
@@ -35,4 +37,5 @@ jobs:
             /tmp/s17_smoke.txt
             /tmp/s17_historical.txt
             /tmp/s17_s14_adapter.json
+            /tmp/s17_r1_games/**
           if-no-files-found: warn

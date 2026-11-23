@@ -653,3 +653,41 @@ These names are proposed future ledger labels, not engine event APIs. Required s
 - **B:** 원유구매 원자 완료 후 개발 원자 시작 전 등 **완료 원자 사이에 한해** 기존 DEC075/082에서 이미 허용한 구매/특수 업적 승인만 산업 차례에도 적용한다. 기존 원자 내부 개입 금지와 선행 구매 비환불 유지. 장점 기존 원자 사이 유연성 확대; 위험 업적 성공/자원 변동으로 개발 자격이 달라질 수 있고 기존 허용 단계 확장 여부가 미정이라 별도 명시 승인 필요.
 - **C:** 이 문제를 **NEEDS CANONICAL CROSSCHECK / BLOCKED**로 남기고 DEC075/082, S13-B 실제 허용 단계와 S16 E13T를 축어 대조한 뒤 기존 결정으로 정해지는 부분은 문서 정정, 정말 새로운 권한만 후속 선택한다. 장점 의도하지 않은 기존 권한 확대/축소 방지; 위험 산업 단계 원자 명세 완결 지연.
 모든 안은 **반복 원유구매 합법성·구매 원자 확정/비환불·개발 실패 무변화·G50/I·U/DEC109 및 NU를 행동에서만 사용**하는 기존 결정은 변경하지 않는다. 사용자 추가 의견이 선택지보다 우선한다. 실제 코딩·시뮬레이션 실행 허가 아님.
+
+---
+## S16-Q-E38A C — 기존 DEC·S13-B 경계 정본 대조 후 진짜 미결정만 분리 (2026-11-23)
+**사용자 선택: C안 / 추가 의견 없음. USER-SELECTED S16 DESIGN AUDIT WORKFLOW.** 이전 `NEXT S16-Q-E38A (미선택)` 제안은 역사 문맥, 현행은 **E38A C 선택 완료**. 본 선택은 산업 개입을 즉시 A(금지) 또는 B(허용)로 결정하지 않는다. 정본 확인 전 **신규 개입권 자동 승인·자동 금지 모두 금지**. `NEEDS CANONICAL CROSSCHECK` 범위는 기존 축어 원문이 아직 전부 없는 DEC에 남고, 아래 직접 확인된 내용만 `DOCUMENT-CONFIRMED`로 분류한다.
+
+### 1. 확인한 원문·실제 코드 근거 (읽기 전용, 실행 없음)
+- `06_ARCHIVE/HISTORICAL_MASTERS/MASTER_HANDOFF_DEC075_2026-11-12.md` §06 및 §07: **DEC-072**는 예약한 일반 특수 칸의 성공을 자기 **행동 차례 전·중·후** 수동 승인, 타인 차례 및 종료 정산 중 불허. **DEC-073/074**는 자기 차례 자원 매수, 필수 배치 비용 선불/선택 비용 선택 시 지급. **DEC-075 A**는 **복합 행동의 완료된 개별 효과와 다음 효과 사이**에 골드→자원 매수 및 예약한 일반 특수 칸 성공 승인을 허용, 각 원자 내부의 자발적 끼어들기 금지. 같은 §07은 무료 자원폐기를 행동 전·후 구간에만 허용(원자 사이 무제한 확장 금지).
+- `06_ARCHIVE/HISTORICAL_MASTERS/MASTER_HANDOFF_DEC165_S13_UPDATED.md` DEC-080~083 요약: **DEC-082 A는 '군사 수치 변경 시 군사 정보 탭 즉시 갱신' UI 규칙**이며 개입 창 승인 규칙이 아니다. 문서에 흔히 병기되어 온 'DEC075/082 원자 개입' 표현은 부정확하다. **개입 근거는 DEC-072/073/075 및 S13-B 행위 경계**, DEC-082는 관측/표시 갱신 근거로만 인용해야 한다. 이 정정은 문서 정정이며 새 사용자 DEC 생성 아님.
+- `03_ENGINE/S13B_COMPLETE_RULE_ENGINE.py` 실제 정적 코드: `_boundary_allowed`는 `phase=='actions'`와 현재 플레이어가 필수이며 `action_before`, `action_after`, `between_completed_atoms`를 **정상 행동 단계에만** 허용. `purchase()` 및 `approve()`는 `_boundary_allowed`를 호출. `discard()`는 행동 전후만. 이 엔진은 S16의 `ACTIONS→AGENDA→INDUSTRY→DEC109` 산업 단계를 **아직 구현하지 않음**. 따라서 산업 단계에서 S13B API를 그대로 호출하면 불법 구간이 될 수 있으나 **이 사실만으로 S16 E13T 합법 원유구매를 폐기하거나 역사 코드에 새 허용 단계가 있었다고 주장할 수 없다**. S13-B K2 PASS는 구현된 행동 단계 범위의 역사적 검증이며 S16 신설 산업 단계 시험 결과 아님.
+- `07_DESIGN_PROPOSALS/S16/NATIONAL_INDUSTRY_DESIGN.md` E13T C **최신 사용자 선택**: R 확정 행동순서로 진행되는 각국 **산업 차례의 개발/패스 확정 전**에 골드→원유 구매를 1회 이상 반복해 구매→잔액확인→추가 구매할 수 있다. **각 구매를 G차감/O지급/U발행의 독립 확정 원자**로 기록하여 실패/패스 이후에도 되돌리지 않음. 개발/패스 확정 뒤 같은 산업 차례 재진입·매수 불가.
+- E4P A 및 E9M, E11A: **산업 개발 원자**는 해당 단계 기본G + 부족I×공유 **50G**, O, 잔여I 우선 사용을 전액 사전 검사하고 **성공하면** 한 원자에서 G/O/I 차감→레벨+1→해당 단계 VP 1회. 비용 부족 실패·자발 패스는 **개발 원자의** G/O/I/레벨/VP 무변화, 분할결제/부채 없음. 산업 소비 G/O/I 및 부족I 대체는 **원유 구매가 아니므로 U0**, 구매 원자에서만 U 생성. 거래소 수수료 U는 DEC109 정상 유지비→유효 M→인수국 우선/무소유 단독 M 선두 지급·동률이월/6R잔여소멸. 군사 즉시승리는 자기 합법 행동 완료 경계만 검사, 산업/안건/정상 정산 신규 재진입 불가.
+
+### 2. 결정 없이 정해지는 불변식과 금지 반례
+| 사례 | 정본/최신 S16 판정 | 상태 |
+|---|---|---|
+| 산업 차례에서 원유 2회 이상 반복 구매 | E13T C가 이미 합법화함; 구매별 G−, O+, U+를 독립 기록 | DOCUMENT-CONFIRMED |
+| 첫 구매 성공, 산업 개발 자원부족 실패 | 구매 원자와 U는 환불0; 개발 G/O/I/레벨/VP 추가 변화0 | DOCUMENT-CONFIRMED |
+| 원유매수 중 G 차감 후 O 주입 전에 자원/특수 승인 | 구매 원자 내부 자발적 개입 금지 | DOCUMENT-CONFIRMED |
+| 개발 결제 일부 중단 후 임의 구매로 비용 충당 | 개발 원자 내부 개입 금지; 선검사 실패면 개발 0변화 | DOCUMENT-CONFIRMED |
+| 산업 개발 완료/패스 이후 자기 산업 차례 재진입·재구매 | 불가 (E13T) | DOCUMENT-CONFIRMED |
+| 본래 행동 단계 원자 사이 완료 후 합법 일반 특수 승인 | DEC072/075 및 S13-B existing boundary 원형 유지 | DOCUMENT-CONFIRMED |
+| S13-B `phase=='actions'`를 근거로 S16 산업 매수 금지 | 기존 엔진에 산업 미구현이므로 E13T를 소급 취소할 수 없음 | INVALID INFERENCE |
+| DEC082를 산업 업적 승인 허가로 원용 | DEC082는 군사 UI 수치 즉시 갱신만 규정 | INVALID INFERENCE |
+| 산업 원유매수 완료와 산업 개발 시도 사이 **일반 특수 업적 수동 승인** | DEC072/075의 '자기 행동 차례'에 **새로운 산업 차례가 포함되는지** 정본에서 확인 불가, E13T의 신규 권한은 **원유 반복구매**만 명시. 자동 허용/금지 모두 미확정 | **NEEDS NEW USER DECISION** |
+| 산업 차례 무료 폐기·궁극기 배치·새 행동 단계/군사즉시승리 검사 | E13T 원유 구매 승인만으로 신설 불가, NU 행동 단계 한정(E37U A), 군사 검사 기존 경계 유지 | DOCUMENT-CONFIRMED (확대 불가) |
+
+### 3. 제안 로그/오라클 경계 (실제 엔진 실행 아님)
+`INDUSTRY_TURN_START` → zero or more `OIL_PURCHASE_ATTEMPT` → for each valid purchase `G_DEBIT+O_CREDIT+U_MINT (single purchase atom committed)` → optional **[industry middle special approval: BLOCKED / E39I pending]** → `INDUSTRY_DEVELOPMENT_CHECK` → `(G/O/I pay + level+1 + VP once) OR (NO_CHANGE development/pass)` → `INDUSTRY_TURN_CLOSE` → next player fixed action order; after all DEC109. These are **future independent-oracle labels**, no new engine APIs.
+Explicit future tests: two successful purchases + failed development; purchases succeeded then voluntary pass; industry failed without prior purchase; purchasing O after stage paid forbidden; purchase minted U but developer never owned market; no U from industrial O expense or NU05 O direct; S13B actions-phase API not misread as S16 implementation; declined or disallowed mid-industry specialty action does not erase earlier purchase; own-turn reservation eligibility at each legal completed boundary; normal R6 U residual extinguish vs military no-end U. **NOT RUN**.
+
+### 4. Authority and next narrow question
+**DEC-001~165 축어 전체 미완**, DEC082의 직접 축어 원문은 최신 역사적 정본 요약으로 확인; 이 문서는 DEC082 자체 재확정이 아니다. Existing S16 P1~P12D/E1~E32G/E33H-TX A/E34P A/E35F A/E36N A/E37U A/E38A C; E25A AG-01~06 FOR and E26I CAND-IND-02 industry numbers **S16-ONLY TRIAL APPROVED**, CAND-IND-01 unapproved, P10I +1/+1 provisional, E7Q Q minimum/discount absent, shared G50, E13T repeat buy and E4P pass, U/DEC109, E20P independent legitimate 4-country6R stage5 **future PASS-FEASIBILITY**, all unchanged. Official DEC/main/S13B/S8~S15 profiles/PR merging forbidden; code/test/AI/4-country sim **NOT RUN**; draft audit **NOT READY**.
+
+**NEXT S16-Q-E39I — 원유 구매·산업 개발 완료 원자 사이 특수 업적 승인 창을 S16 산업 차례로 확대할지 (UNSELECTED):**
+- **A (추천, 최소 변경):** S16 산업 자기 차례에서 **원유 반복매수만** 독립 신규 구매 권한으로 유지하고, 예약한 일반 특수 업적 수동 성공 승인은 기존 자기 일꾼 **행동 단계의 DEC072/075 합법 창에서만** 허용한다. 장점 기존 S13B/DEC075 행동 범위 유지, 산업 단계 권한 확대 없음; 단점 산업 중 원유 구매 후 조건 충족을 즉시 업적화하지 못함.
+- **B:** 자기 산업 차례의 완료된 원유 구매 원자와 아직 시작하지 않은 개발/패스 원자 **사이에 한정**, 기존에 예약한 일반 특수 업적의 수동 성공 승인을 1회 이상 허용한다. 매 승인 독립 자원 차감/VP 원자; 사전 조건/점유·다국 차례 금지·단 한 번 성공 후 폐쇄. 장점 원자 간 유연성; 단점 산업 골드·원유 비용/업적 24VP/거래소 영구 소유권이 달라질 수 있으므로 새 단계 범위 승인 및 감사 필요.
+- **C:** 이 단일 권한은 **BLOCKED**로 보류하되 E13T 원유매수·개발/패스 원자만 문서로 유지하고 총감독에게 DEC072/075·엔진 경계의 산업 적용 여부를 별도 법리 판단/사용자 재질문하도록 이관. 장점 임의 결정 방지; 단점 설계 완료 지연.
+모든 선택은 기존 DEC072/075의 행동 단계 승인, E13T 반복 구매/비환불, E4P 산업 실패 원자 0변화, E37U 궁극기 행동 단계 한정, DEC082 군사 UI 갱신을 변경하지 않는다. 사용자 추가 의견 최우선. 신규 수치/엔진/실험 승인과 무관.

@@ -132,8 +132,7 @@ class S17Game(S14Game):
                     atoms.append(["NEXT_R_G_BASIC",10])
         else:atoms.append(["NO_EFFECT" if result=="AGAINST" else "TIE_VOID",self.agenda_card])
         self.discard_pile.append(self.agenda_card)
-        expired=dict(self.influence);self.influence={n:0 for n in NAMES}
-        atoms.append(["I_EXPIRE",expired])
+        atoms.append(["I_REMAIN_FOR_INDUSTRY",dict(self.influence)])
         self.phase="industry";self.turn_phase="INDUSTRY_OPEN";self.industry_index=0
         self.refresh()
         self.record(None,"AGENDA_RESOLVE",before,atoms,boundary="all voting I expires, no refund")
@@ -201,6 +200,8 @@ class S17Game(S14Game):
                 elif self.r==6:
                     self.U_destroyed+=self.U;atoms.append(["U_DESTROY_TIE",self.U]);self.U=0
                 else:self.U_carried+=self.U;atoms.append(["U_CARRIED",self.U])
+        atoms.append(["I_EXPIRE",dict(self.influence)])
+        self.influence={n:0 for n in NAMES}
         self.occupied={}
         for p in self.players.values():
             p.temp=0;p.P=max(0,p.P-10)

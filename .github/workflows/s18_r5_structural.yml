@@ -1,0 +1,57 @@
+name: S18-R5 country specialization structural audit
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/agents/S18_R5_SPECIALIZATION_AGENTS.py'
+      - '04_TESTS/S18/S18_R5_*'
+      - '05_EXPERIMENTS/S18/S18_R5_*'
+      - '.github/workflows/s18_r5_structural.yml'
+  workflow_dispatch:
+jobs:
+  r5-structural:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile R5-only code
+        run: python -m py_compile 03_ENGINE/agents/S18_R5_SPECIALIZATION_AGENTS.py 04_TESTS/S18/S18_R5_COMPETITION.py 04_TESTS/S18/S18_R5_INDEPENDENT_AUDIT.py 04_TESTS/S18/S18_R5_REPLAY.py
+      - name: Verify unmodified S17 engine SHA
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
+      - name: S17 independent atomic and mutation oracle
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/r5_atomic.json
+      - name: S13/S13B historic original regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/r5_historical.txt
+      - name: R4 immutable national/military-win regression
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R4_R3_WIN_ORACLE.py | tee /tmp/r5_r3_original.json
+      - name: R5 pilot two games (subset of main)
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R5_COMPETITION.py --output /tmp/r5_pilot --seeds 18501 --rotations 0 --versions r4,normal_vp --mode standard | tee /tmp/r5_pilot.log
+      - name: R5 preregistered country cross 48 full 4-player games
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R5_COMPETITION.py --output /tmp/r5_standard --seeds 18501,18502,18503,18504 --rotations 0,1,2,3 --versions r4,normal_vp,hybrid --mode standard | tee /tmp/r5_standard.log
+      - name: R5 preregistered D3 16 real 4-player contests
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R5_COMPETITION.py --output /tmp/r5_original_d3 --seeds 18505,18506 --rotations 0,1,2,3 --versions r4,hybrid --mode original_d3 | tee /tmp/r5_d3.log
+      - name: Independent full 64 game original event and VP-source oracle
+        run: set -o pipefail; python 04_TESTS/S18/S18_R5_INDEPENDENT_AUDIT.py --directories /tmp/r5_standard /tmp/r5_original_d3 --output /tmp/r5_independent_audit.json | tee /tmp/r5_independent_audit.log
+      - name: Same seed full original event deterministic replay
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_R5_REPLAY.py | tee /tmp/r5_replay.json
+      - name: Preserve all source evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s18-r5-specialization-structural
+          path: |
+            /tmp/r5_pilot/**
+            /tmp/r5_standard/**
+            /tmp/r5_original_d3/**
+            /tmp/r5_pilot.log
+            /tmp/r5_standard.log
+            /tmp/r5_d3.log
+            /tmp/r5_atomic.json
+            /tmp/r5_historical.txt
+            /tmp/r5_r3_original.json
+            /tmp/r5_independent_audit.json
+            /tmp/r5_independent_audit.log
+            /tmp/r5_replay.json
+          if-no-files-found: warn

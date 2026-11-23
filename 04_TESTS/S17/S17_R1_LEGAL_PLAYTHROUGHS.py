@@ -4,7 +4,8 @@ No state assignment/injection. All moves are existing legal actions or approved 
 Exports every event (including snapshots) to CI artifact for independent review.
 """
 import argparse,collections,csv,gzip,hashlib,json,pathlib,random
-from S17_S16_INTEGRATED_ENGINE import S17Game,INDUSTRY,NAMES
+from S17_S16_INTEGRATED_ENGINE import S17Game,NAMES
+from S17_R2_CANONICAL_ORACLE import S16_INDUSTRY_APPROVED as INDUSTRY, verify_industry_event
 WAR={
 1:['REINFORCE-A','REINFORCE-B','NU-05','NU-06','MIL-U-O','ECON-H-CASH','ECON-U-CASH','ECON-F'],
 2:['REINFORCE-A','REINFORCE-B','MIL-U-O','ECON-H-CASH','ECON-U-CASH','ECON-F','POL-F','TECH-F'],
@@ -25,6 +26,7 @@ def state_ledger(game):
                 if d:changes.append((ev['step'],ev['round'],ev['action'],n,key,d))
         assert post['U_created']==post['U_paid']+post['U_destroyed']+post['U'],ev['step']
         if ev['action']=='INDUSTRY_DEVELOP':
+            verify_industry_event(ev)
             n=ev['player'];old=pre['industry_levels'][n]
             base_g,o,i,v=INDUSTRY[old]
             need_g=max(0,base_g-(20 if pre['agenda_01'] else 0))

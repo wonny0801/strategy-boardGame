@@ -194,7 +194,8 @@ def main():
     distinct_agenda=dict(collections.Counter(v[2]+":"+v[3] for row in rows for v in row["votes"]))
     aggregate=dict(planned=planned,valid=len(rows),blocked=len(fail),
         wins=[dict(version=v,scenario=s,policy=p,wins=count) for (v,s,p),count in sorted(wins.items())],
-        end_counts=dict(collections.Counter(r["end"] for r in rows)),\n        cohorts=cohorts,nation_wins=nation_wins,ballot_tally=distinct_agenda,
+        end_counts=dict(collections.Counter(r["end"] for r in rows)),
+        cohorts=cohorts,nation_wins=nation_wins,ballot_tally=distinct_agenda,
         note="Only PASS games counted; mixed opponent policy and national ability confound comparisons. Exploratory, not final balance.")
     (output/"results.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
     (output/"failures.json").write_text(json.dumps(fail,ensure_ascii=False,indent=2))

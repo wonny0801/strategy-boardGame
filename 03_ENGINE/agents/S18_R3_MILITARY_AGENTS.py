@@ -97,6 +97,7 @@ class S18R3Agent(S18R2Agent):
             if f["deficit"]==0 and a in ("MIL-M-B1","MIL-M-B2","MIL-H-S"):
                 s-=200
             scores[a]=round(s,4)
+        self.last_scores=dict(scores)
         pick=max(legal,key=lambda a:scores[a])
         return pick,scores[pick],sorted(scores.items(),key=lambda z:(-z[1],legal.index(z[0])))[:5]
 

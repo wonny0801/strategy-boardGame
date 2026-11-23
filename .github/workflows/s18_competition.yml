@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile isolated S18 files
-        run: python -m py_compile 03_ENGINE/agents/S18_COMPETITIVE_AGENTS.py 04_TESTS/S18/S18_COMPETITION.py
+        run: python -m py_compile 03_ENGINE/agents/S18_COMPETITIVE_AGENTS.py 04_TESTS/S18/S18_COMPETITION.py 04_TESTS/S18/S18_REPLAY_CHECK.py
       - name: Confirm unchanged S17 engine checksum
         run: |
           echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum -c -
@@ -25,6 +25,8 @@ jobs:
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py > /tmp/s18_s17_oracle.json
       - name: Historical regression
         run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/s18_historic.txt
+      - name: Same input deterministic replay (not extra sample)
+        run: PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17:04_TESTS/S18 python 04_TESTS/S18/S18_REPLAY_CHECK.py | tee /tmp/s18_replay.json
       - name: S18 pilot (4 actual games)
         run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_pilot --seeds 18001 --rotations 0 --versions baseline,candidate --scenarios adaptive,stop4 | tee /tmp/s18_pilot.log
       - name: S18 preregistered main experiment (32 actual games)
@@ -41,4 +43,5 @@ jobs:
             /tmp/s18_main.log
             /tmp/s18_s17_oracle.json
             /tmp/s18_historic.txt
+            /tmp/s18_replay.json
           if-no-files-found: warn

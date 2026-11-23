@@ -6,6 +6,7 @@ interactive mode. Trial-only S16/S17 values remain trial-only.
 """
 import argparse
 import hashlib
+import os
 import json
 import random
 import sys
@@ -18,6 +19,7 @@ from S17_S16_INTEGRATED_ENGINE import (
     PROVISIONAL_POLITICAL_I, Illegal, Blocked,
 )
 from S13B_COMPLETE_RULE_ENGINE import BASICS
+from S19_HUMAN_ENGINE_ADAPTER import S19HumanGame
 
 APPROVALS = ("ECON-GROWTH", "TECH-INNOV", "POL-SPECIAL", "ECON-MARKET-TAKEOVER")
 NU_EFFECTS = {"NU-01": "G +75", "NU-02": "Q +18",
@@ -104,7 +106,17 @@ class Terminal:
 
     def public(self, game):
         s = game.snap()
-        self.observations.append(digest(s))
+        # The public observation hash must not depend on the unrevealed deck.
+        public_state = {"round": game.r, "phase": game.phase,
+                        "turn": game.current(), "turn_phase": game.turn_phase,
+                        "order": list(game.order), "occupied": s["occupied"],
+                        "closed": s["closed"], "tech_owners": s["tech_owners"],
+                        "tx_owner": s["tx_owner"], "market_owner": s["market_owner"],
+                        "U": s["U"], "players": s["players"],
+                        "industry_levels": s["industry_levels"],
+                        "influence": s["influence"],
+                        "agenda_card": game.agenda_card if game.phase in ("agenda","industry") else None}
+        self.observations.append(digest(public_state))
         self.say(f"ROUND {game.r}/6 PHASE {game.phase} STEP {game.step} TURN {game.current()} / {game.turn_phase}")
         self.say(f"market={game.market_owner} U={game.U} issued={game.U_created} paid={game.U_paid} destroyed={game.U_destroyed}")
         self.say(f"order={game.order} occupied={s['occupied']} closed={s['closed']} technology={s['tech_owners']} TX={s['tx_owner']}")
@@ -117,29 +129,50 @@ class Terminal:
                      f"ultimates={p['used']} tech={p['claimed']}")
         self.say("S16 E25A/E26I: trial only; P10I: provisional; agenda 6 representative cards.")
 
-    def available_tech(self, game, n):
-        p = game.p(n)
-        for tier in TECH:
-            if any(cid.startswith(f"T{tier}-") for cid in p.claimed):
-                continue
-            cards = [c for c in TECH[tier] if c[0] not in game.tech_owners]
-            if cards:
-                yield tier, cards
+    def live_tech_choice(self, game, n, tier, available, source):
+        """Only actual eligibility invokes this callback, after prior card effects.
 
-    def choose_tech(self, game, n, during_agenda=False):
-        """Explicit choices, never the engine's implicit first-card fallback.
-
-        Engine requires choices before the atomic action/AG04 batch, so
-        potential later same-atom unlocks are selected in advance.
+        The decision provider sees just the live unowned public cards for this
+        tier. No precommitments, no implicit engine default.
         """
-        choice = {}
-        for tier, cards in self.available_tech(game, n):
-            choice[tier] = self.choose(
-                f"{n} technology tier {tier}: pre-authorize card if this tier unlocks"
-                + (" in AG04" if during_agenda else " in this action"),
-                [c[0] + f" ({c[1]} {c[2]:+})" for c in cards]
-            ).split(" ")[0]
-        return choice
+        labels = [f"{cid} ({target} {amount:+})" for cid, target, amount in available]
+        self.say(f"Technology decision: {n}, source={source}, R={game.p(n).R}, "
+                 f"tier={tier}, already owned={game.p(n).claimed}")
+        chosen = self.choose(f"{n} technology tier {tier}: choose now ({source})", labels)
+        return chosen.split(" ")[0]
+
+    def atomic_boundary(self, game, n, position):
+        """Called only from S13B's completed after_P_atom hook.
+
+        There is no new atomic boundary, and no discards in this window.
+        """
+        if position != "after_P_atom" or not game.atom_window:
+            raise Blocked("unapproved atomic boundary")
+        while not game.ended:
+            self.say(f"Completed P atom: {n} P={game.p(n).P}; "
+                     f"boundary={game.turn_phase}; position={position}")
+            commands = ["continue action"]
+            p = game.p(n)
+            price = max(8, 20-p.D-(2 if n == "N01" else 0))
+            if p.G >= price:
+                commands.append("purchase oil")
+            for action in APPROVALS:
+                if game.occupied.get(action) == n and action not in game.closed:
+                    commands.append("approve " + action)
+            decision = self.choose(f"{n} BETWEEN_COMPLETED_ATOMS after_P_atom", commands)
+            if decision == "continue action":
+                break
+            if decision == "purchase oil":
+                quantity = self.number(f"atomic oil count (G{price}/unit)", p.G//price, 1)
+                self.submit(game, "purchase", n, quantity, boundary="between_completed_atoms")
+            elif decision.startswith("approve "):
+                self.submit(game, "approve", n, decision[8:],
+                            boundary="between_completed_atoms")
+            if game.ended:
+                # S13B already triggered the original military terminal branch.
+                # S13B's base place() may still append its aggregate placement
+                # event; do not create an artificial new win/round event here.
+                return
 
     def order_choices(self, game):
         rng_state = game.rng.getstate()
@@ -232,17 +265,15 @@ class Terminal:
                 self.submit(game, "approve", n, choice[8:].split(" before")[0])
             else:
                 action = choice.split(" : ")[0][6:]
-                t = self.choose_tech(game,n) if (
-                    action.startswith("TECH-") or action == "NU-07") else {}
-                if self.submit(game, "place", n, action, tech_choices=t) and not game.ended:
+                if self.submit(game, "place", n, action,
+                               boundary_hook=self.atomic_boundary) and not game.ended:
                     self.post_action(game,n)
 
     def agenda(self, game):
-        # AG04 is a random draw: gather explicit precommitments for every possible
-        # nation/tier before draw, because S17 begin_agenda takes precomputed choices.
+        # Reveal by original random engine draw. Actual AG04 FOR resolution
+        # invokes live choices only for nations/tier that are now eligible.
         self.public(game)
-        choices = {n:self.choose_tech(game,n,True) for n in NAMES}
-        card = game.begin_agenda(tech_choices=choices)
+        card = game.begin_agenda()
         self.say(f"AGENDA revealed={card}, chair={game.agenda_chair}, vote order={game.vote_order()}")
         self.say("AG-01 industry G discount; AG-02 O+1 each; AG-03 P+10 each;"
                  " AG-04 R+2 each/technology; AG-05 upkeep O -1; AG-06 next round G+10")
@@ -305,7 +336,9 @@ class Terminal:
                 goal=self.choose(f"{n} public objective",opts)
                 objectives[n]=goal
                 if goal in common:common.remove(goal)
-        game=S17Game(seed=seed,game_id="S19-human-path-"+str(seed),draft=draft,objectives=objectives)
+        game=S19HumanGame(seed=seed,game_id="S19-human-path-"+str(seed),
+                          draft=draft, objectives=objectives,
+                          decision_provider=self.live_tech_choice)
         if callable(getattr(self.scripted, "bind", None)):
             self.scripted.bind(game)
         while not game.ended:
@@ -336,7 +369,13 @@ class Terminal:
                      "timing":self.timing,"input_errors":self.errors,
                      "input_mode":"interactive" if self.scripted is None else "scripted",
                      "actual_human_participants":"NOT VERIFIED"}
-            target.write_text(canonical(payload)+"\n",encoding="utf-8")
+            # No rolling raw logfile during gameplay. Restrict filesystem access
+            # to the operating-system account after the game completes.
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+            descriptor = os.open(target, flags, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(canonical(payload)+"\n")
+            os.chmod(target, 0o600)
         return game
 
 

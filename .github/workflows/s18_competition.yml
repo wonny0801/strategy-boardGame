@@ -26,9 +26,9 @@ jobs:
       - name: Historical regression
         run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py > /tmp/s18_historic.txt
       - name: S18 pilot (4 actual games)
-        run: PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_pilot --seeds 18001 --rotations 0 --versions baseline,candidate --scenarios adaptive,stop4 | tee /tmp/s18_pilot.log
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_pilot --seeds 18001 --rotations 0 --versions baseline,candidate --scenarios adaptive,stop4 | tee /tmp/s18_pilot.log
       - name: S18 preregistered main experiment (32 actual games)
-        run: PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_main --seeds 18001,18002 --rotations 0,1,2,3 --versions baseline,candidate --scenarios adaptive,stop4 | tee /tmp/s18_main.log
+        run: set -o pipefail; PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S18/S18_COMPETITION.py --output /tmp/s18_main --seeds 18001,18002 --rotations 0,1,2,3 --versions baseline,candidate --scenarios adaptive,stop4 | tee /tmp/s18_main.log
       - name: Preserve all new evidence; no historical overwrite
         if: always()
         uses: actions/upload-artifact@v4

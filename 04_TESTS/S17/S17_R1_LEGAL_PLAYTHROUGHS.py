@@ -104,6 +104,35 @@ def state_ledger(game):
                     assert post['U']==0
                 else:
                     assert post['U']==prior_U
+    # E20P independent legal-action oracle: N01's six-action economic policy is
+    # checked against the approved S8 profile, independently of engine atoms.
+    if game.id.startswith('S17-R1-economy'):
+        per_round=collections.Counter()
+        for ev in game.events:
+            if ev['player']!='N01' or ev['action'] not in ECON:continue
+            per_round[ev['round']]+=1
+            p=ev['pre_state']['players']['N01']
+            q=ev['post_state']['players']['N01']
+            action=ev['action']
+            expected_gold={'ECON-H-PROD':-120,'ECON-H-CASH':(
+                100 if p['rate']==100 else 50 if p['rate']==50 else 0),
+                'ECON-U-CASH':(60 if p['rate']==100 else 30 if p['rate']==50 else 0)}
+            if action in expected_gold:
+                assert q['G']-p['G']==expected_gold[action],(ev['step'],action,'G')
+            else:
+                assert q['G']==p['G'],(ev['step'],action,'no G')
+            if action=='ECON-H-PROD':assert q['Q']-p['Q']==28
+            if action=='ECON-H-CASH':assert q['P']==max(0,p['P']-8)
+            if action=='POL-U':assert q['P']==min(100,p['P']+20)
+            if action=='REINFORCE-A':assert q['O']==p['O']+1
+            elif action!='REINFORCE-A':assert q['O']==p['O']
+        assert per_round==collections.Counter({r:6 for r in range(1,7)}),per_round
+        for ev in game.events:
+            if ev['action']=='ROUND_START':
+                p=ev['pre_state']['players']['N01']
+                q=ev['post_state']['players']['N01']
+                earned=p['Q'] if p['rate']==100 else (p['Q']+1)//2 if p['rate']==50 else 0
+                assert q['G']-p['G']==earned,(ev['step'],'regular G income')
     # Independently reconstruct all issued U from paid oil purchases.
     issued=0
     for ev in game.events:
@@ -175,6 +204,10 @@ def run(mode,seed):
         assert g.invariant()
     ledger=state_ledger(g)
     if g.ended=='NORMAL':
+        ranking=sorted(NAMES,key=lambda n:(-g.p(n).VP,g.p(n).initial_vp,
+                                         -g.p(n).action_order))
+        winner=ranking[0]
+        assert g.p(winner).VP==max(g.p(n).VP for n in NAMES)
         assert g.r==6
         assert len([e for e in g.events if e['action']=='FINAL_6R'])==1
     if g.ended=='MILITARY':

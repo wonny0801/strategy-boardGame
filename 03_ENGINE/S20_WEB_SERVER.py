@@ -29,6 +29,14 @@ class BrowserTerminal(Terminal):
         super().__init__(output=lambda _: None)
         self.session = session
         self.game = None
+        self.feedback = ""
+
+    def submit(self, game, method, *args, **kwargs):
+        self.feedback = ""
+        result = super().submit(game, method, *args, **kwargs)
+        if not result:
+            self.feedback = "Engine rejected: " + method + "; choose again if available."
+        return result
 
     def public(self, game):
         self.game = game
@@ -45,7 +53,12 @@ class BrowserTerminal(Terminal):
         # All S19 decisions are finite lists. Never invent a default.
         if not options:
             raise RuntimeError("Unsupported unbounded prompt")
-        return self.session.wait_choice(self.game, caption, list(options))
+        start = time.monotonic()
+        result = self.session.wait_choice(self.game, caption, list(options), self.feedback)
+        self.feedback = ""
+        self.inputs.append({"question": caption, "options": list(options), "input": str(result+1)})
+        self.timing.append({"question": caption, "elapsed_s": time.monotonic()-start, "source": "browser_unverified"})
+        return result
 
 class Session:
     def __init__(self, seed=19001):
@@ -57,34 +70,42 @@ class Session:
         self.view = {}
         self.game = None
         self.token = secrets.token_urlsafe(32)
+        self.revision = 0
+        self.feedback = ""
+        self.terminal = None
 
     def start(self):
         with self.cv:
             if self.status != "menu":
                 return False
             self.status = "running"
+            self.revision += 1
             threading.Thread(target=self.run, daemon=True).start()
             return True
 
     def run(self):
         try:
             terminal = BrowserTerminal(self)
+            self.terminal = terminal
             game = terminal.run(seed=self.seed)
             with self.cv:
                 self.game = game
                 self.view = public_state(game)
                 self.status = "ended"
+                self.revision += 1
                 self.cv.notify_all()
         except Exception:
             # No traceback, raw engine object or seed crosses HTTP.
             with self.cv:
                 self.pending = None
                 self.status = "blocked"
+                self.feedback = "Engine session stopped; consult local operator log."
+                self.revision += 1
                 self.cv.notify_all()
             import traceback
             traceback.print_exc()
 
-    def wait_choice(self, game, caption, options):
+    def wait_choice(self, game, caption, options, feedback=""):
         with self.cv:
             self.game = game
             self.view = public_state(game) if game else {}
@@ -92,6 +113,9 @@ class Session:
                 self.view["board"] = [
                     dict(id=a, description=action_description(game,game.current(),a))
                     for a in ACTIONS]
+            self.view = json.loads(json.dumps(self.view))
+            self.feedback = feedback
+            self.revision += 1
             self.answer = None
             self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
                                 options=options)
@@ -106,7 +130,7 @@ class Session:
         with self.cv:
             # Immutable serialized copy; never inspect a running engine here.
             return json.loads(json.dumps(dict(status=self.status, state=self.view,
-                choice=self.pending, token=self.token)))
+                choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback)))
 
     def choose(self, request):
         with self.cv:
@@ -117,6 +141,8 @@ class Session:
             if type(i) is not int or not 0 <= i < len(p["options"]):
                 return 400
             self.pending = None
+            self.revision += 1
+            self.feedback = ""
             self.answer = i
             self.cv.notify_all()
             return 200
@@ -171,7 +197,7 @@ def make_server(session, port=8765):
                 code = session.choose(data)
             else:
                 code = 404
-            self.reply(code,dict(accepted=code==200))
+            self.reply(code,dict(accepted=code==200, meaning="input receipt only; engine outcome follows in state"))
     return ThreadingHTTPServer(("127.0.0.1",port),Handler)
 
 if __name__ == "__main__":

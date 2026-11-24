@@ -100,6 +100,35 @@ def public_catalog(game, snap):
                 military_victory={"description": "4R 이후 MIL-VICTORY를 점유한 국가의 자기 행동 원자 완료 시 검사. 유효 군사력 M 125 이상, 다른 세 국가의 M 합계 초과, 필요한 원유 보유",
                                   "engine_authority": True})
 
+
+TARGET_KO = {"G": "골드", "O": "원유", "VP": "승점", "P": "지지율",
+             "PVP": "지지율 비례 승점", "B": "기본 군사력", "S": "군사 보정",
+             "Q": "생산력", "D": "무역 할인", "R": "연구력"}
+def korean_action_description(game, actor, action):
+    """Display-only labels derived from the same source tables as the engine."""
+    if action in GENERAL:
+        cost, target, amount, pdelta = GENERAL[action]
+        if action in ("POL-M-FIX", "POL-M-SCALE"):
+            return "정치 P10I 임시 프로필: 영향력 +1, 기존 직접 승점 대신 적용"
+        return " / ".join((("골드 %s 소비" % cost) if cost else "골드 비용 없음",
+                           TARGET_KO.get(target,target) + (" +" + str(amount) if amount else " (현재 지지율 비례)"),
+                           ("지지율 %s" % pdelta) if pdelta else "지지율 추가 비용 없음"))
+    if action in BASICS:
+        target, value = BASICS[action]
+        return "무제한 기본칸 · %s +%s (국가 보정은 엔진 적용)" % (TARGET_KO.get(target,target),value)
+    if action in NU_EFFECTS:
+        return "국가 전용 · 게임당 1회 · " + NU_EFFECTS[action]
+    if action.startswith("REINFORCE-"):
+        return "일꾼 2기 추가(이번 라운드 한정)" + (" · 원유 +1" if action.endswith("A") else "")
+    special = {
+        "ECON-GROWTH":"예약 후 생산력 Q 100·골드 100·원유 3 조건으로 승인 시 24VP",
+        "ECON-MARKET-TAKEOVER":"예약 후 기본 군사력 B 60·골드 120 조건으로 승인 시 20VP 및 거래소 소유",
+        "POL-SPECIAL":"4라운드부터 예약 · 지지율 80·골드 90 조건으로 승인 시 24VP",
+        "TECH-INNOV":"4라운드부터 예약 · 연구력 155·골드 80 조건으로 승인 시 20VP",
+        "MIL-VICTORY":"4라운드부터 예약 · 자기 행동 완료 시 엔진이 군사 승리 조건 검사",
+    }
+    return special.get(action, action_description(game,actor,action))
+
 class BrowserTerminal(Terminal):
     def __init__(self, session):
         super().__init__(output=lambda _: None)
@@ -207,7 +236,7 @@ class Session:
             self.view = public_state(game) if game else {}
             if game:
                 self.view["board"] = [
-                    dict(id=a, description=action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
+                    dict(id=a, description=korean_action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
                     for a in ACTIONS]
             self.view = json.loads(json.dumps(self.view))
             self.feedback = feedback

@@ -74,6 +74,7 @@ def main():
         c=v["choice"];privacy(v)
         before=v["state"]
         i=next(i for i,o in enumerate(c["options"]) if str(o).startswith("place ECON-F :"))
+        page.wait_for_function("(id)=>document.querySelector('#choices').dataset.promptId===id",arg=c["id"])
         tile=page.locator("#board button").filter(has_text="ECON-F")
         tile.wait_for()
         page.wait_for_function("()=>Array.from(document.querySelectorAll(\x27#board button\x27)).some(b=>b.textContent.startsWith(\x27ECON-F\x27)&&!b.disabled)")

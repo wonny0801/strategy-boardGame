@@ -106,7 +106,16 @@ def public_catalog(game, snap):
                                     "owner": snap["market_owner"],
                                     "fee_rule": "원유 구매 수수료 U는 라운드 정산에서 인수국이 있으면 그 국가에 지급; 미인수 시 유효 군사력 단독 1위에 지급. 공동 1위는 이월, 6R 잔여 U 소멸"},
                 military_victory={"description": "4R 이후 MIL-VICTORY를 점유한 국가의 자기 행동 원자 완료 시 검사. 유효 군사력 M 125 이상, 다른 세 국가의 M 합계 초과, 필요한 원유 보유",
-                                  "engine_authority": True})
+                                  "engine_authority": True,
+                                  "public_checkpoints": {
+                                      n: {"round_open": game.r >= 4,
+                                          "reserved": snap["occupied"].get("MIL-VICTORY") == n,
+                                          "effective_at_least_125": p["M"] >= 125,
+                                          "exceeds_other_three_sum": p["M"] > sum(
+                                              q["M"] for m,q in snap["players"].items() if m != n),
+                                          "oil_upkeep_covered": p["O"] >= game.oil_cost(p["B"]),
+                                          "self_action_timing": "자기 행동 완료 시 엔진이 검사"}
+                                      for n,p in snap["players"].items()}})
 
 
 TARGET_KO = {"G": "골드", "O": "원유", "VP": "승점", "P": "지지율",

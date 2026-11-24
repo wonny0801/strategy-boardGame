@@ -1,0 +1,67 @@
+name: S20 UI browser and S19 regression
+on:
+  pull_request:
+    paths:
+      - '03_ENGINE/S20_WEB_SERVER.py'
+      - '03_ENGINE/s20_ui/**'
+      - '04_TESTS/S20_UI/**'
+      - '.github/workflows/s20_ui.yml'
+      - '05_EXPERIMENTS/S20_UI/**'
+  workflow_dispatch:
+jobs:
+  s20-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: S17 immutable engine SHA256
+        run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum --check
+      - name: Compile S19 and source engines
+        run: python -m py_compile 03_ENGINE/S19_HUMAN_CLI.py 03_ENGINE/S19_HUMAN_ENGINE_ADAPTER.py 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S19/S19_INPUT_PATH_TESTS.py 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py
+      - name: Actual S19 human input adapter integration
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S19/S19_INPUT_PATH_TESTS.py | tee /tmp/s19-input-path.txt
+      - name: S19 agenda, industry, technology and ultimate scenario input tests
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py | tee /tmp/s19-scenarios.txt
+      - name: S19 military numeric-menu route attempt
+        run: PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py | tee /tmp/s19-military.txt
+      - name: S19 R1 live technology and atomic boundaries
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py | tee /tmp/s19-r1-boundaries.txt
+      - name: S19 R2 transactional rollback and AG04 fail-closed
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py | tee /tmp/s19-r2-transaction.txt
+      - name: S19 R3 resumed AG04 and parent atom independent parity
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py | tee /tmp/s19-r3-parity.txt
+      - name: S17 R1 independent test
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py | tee /tmp/s19-s17-r1.txt
+      - name: S17 R2 atomic and mutation tests
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py | tee /tmp/s19-s17-r2.txt
+      - name: S13 and S13B historical regression
+        run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py | tee /tmp/s19-history.txt
+      - name: Upload S19 test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-cli-verification
+          path: /tmp/s19-*.txt
+          if-no-files-found: warn
+
+      - name: Install browser test dependency
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Actual HTTP and browser smoke
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-ui.txt
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s20-ui-browser-evidence
+          path: |
+            s20-evidence/
+            /tmp/s20-ui.txt
+          if-no-files-found: warn

@@ -116,7 +116,53 @@ def check_parent():
             "ledger_sha":digest(resumed.events),
             "committed_child_count":1}))
 
+class TechChildScenario(Scenario):
+    def __call__(self,caption,options):
+        g=self.game
+        if "ACTION_BEFORE" in caption and caption.startswith("N04 ") and g.r==1 and g.p("N04").placements==0:
+            return next(str(i+1) for i,x in enumerate(options) if x.startswith("place TECH-H : "))
+        if ("BETWEEN_COMPLETED_ATOMS" in caption and caption.startswith("N04 ") and not self.did_purchase):
+            self.did_purchase=True
+            return str(options.index("purchase oil")+1)
+        return super().__call__(caption,options)
+
+def tech_child_game(interrupt=False):
+    sc=TechChildScenario("TECH_CHILD")
+    ui,g,_=new_game(19351,sc)
+    original=ui.live_tech_choice
+    did=[False]
+    def provider(game,n,tier,available,source):
+        if interrupt and n=="N04" and not did[0]:
+            did[0]=True
+            raise EOFError("interrupt tech after completed oil child")
+        return original(game,n,tier,available,source)
+    g._human_decision_provider=provider
+    g.start_round(order_choices=ui.order_choices(g))
+    try:ui.actions(g)
+    except Blocked:
+        assert interrupt and did[0]
+        assert g._s19_unfinished=="PLACE_WITH_COMMITTED_CHILD"
+        assert g._s19_place["phase"]=="tail"
+        assert not g.atom_window
+        assert g.turn_phase=="ACTION_BEFORE"
+        before=g.snap();events=list(g.events)
+        assert len([e for e in events if e["action"]=="PURCHASE_OIL" and e["legality"]])==1
+        ui.actions(g)
+        assert len([e for e in g.events if e["action"]=="PURCHASE_OIL" and e["legality"]])==1
+    assert sc.did_purchase
+    return g
+
+def check_parent_tech_tail():
+    baseline=tech_child_game()
+    resumed=tech_child_game(True)
+    assert baseline.snap()==resumed.snap()
+    assert baseline.events==resumed.events
+    print(json.dumps({"case":"LEGAL_PARENT_OIL_THEN_TECH_FAILURE","status":"PASS",
+      "event_sha":digest(baseline.events),"purchase_count":1,
+      "open_atom_window_after_recovery":False}))
+
 if __name__=="__main__":
     check_ag04()
     check_parent()
+    check_parent_tech_tail()
     print("S19-R3 resume parity PASS; actual 4-person playtest NOT RUN")

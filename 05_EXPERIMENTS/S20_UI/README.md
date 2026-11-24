@@ -15,6 +15,16 @@ R1 audit HEAD 04bc40052cf2026239c717425d59f7bd25bb8329, CI 45323497131 FAILURE. 
 - UI-2 priority: shell/corners/board/navigation/nation detail/exchange/military, Korean cost/effect, eliminate duplicate controls. UI-3: setup, technology/politics/industry dedicated decisions, settlement/normal/military outcomes, participant choices/timing/errors, normal/military/aborted JSON, log access control, S20-A observation forms. UI-4: full legal normal 6R and military browser routes with CLI/engine parity, operating PC usability, no-scroll/corner/navigation tests, privacy/log controls, human readiness. G9 NOT RUN.
 - R2 does not implement layout; UI-2 cannot start before actual core representative browser verification and director/user approval. No S17/S19/DEC/profiles/history/main/PR17 change; E25A/E26I trial, P10I provisional, E43C deferred. No time limit/AFK/reconnect/process recovery/network/Steam.
 
+## R3 — residual rejection feedback
+R2 final audit HEAD b08eb0c81b7ac63ca0eb21c48fc9c258795ded4a, run 45327033598: six jobs SUCCESS, basic browser FAILURE at #notice empty after real ECON-GROWTH rejection. ECON-F 13-input prefix snap 08a175c113cfa7b12e91a78ee017289ffa87ec6ec92a1ac19308729bd6ecd4d3 events a4a706ff9615d0a03840e3848fc27d00a330107fa3e3e936326bf6445b8d0fbf, delayed old GET delivered, duplicate DOM click, HTTP isolation/fault tests passed. Historical R2 viewport body 1920x1588 at 1920x1080; layout debt remains UI-2.
+Static diagnosis: legacy Game.approve returns a truthy rejection event dict (legality=False); original Terminal.submit tests literal False and may return True. BrowserTerminal now normalizes only direct matching approval rejection records, checks entire snap unchanged, preserves ledger and safe reason mapping. Operator-only last_rejection trace verifies actual original return and direct rejection in browser test. HTTP receipt and engine notice separate; engine notice derived from accepted revision, also restored on equal revision and navigation. No source engine/CLI change. Adversarial real delayed receipt/GET, equal polls, menu, reload and follow-up tests required. Actual diagnosis and closure require final HEAD execution logs.
+R2 representative parity historical evidence (seed / inputs / events / snap SHA / events SHA):
+- TECH_CHILD 19351 / 19 / 7 / 49a96f212d99b82c3ddee6d8217a173054bf61515d29fa62f33b33a204c2b292 / fafc14cb1b725cb7f77b171affe782d121316f89ce65908ea073f6cbd45fc5cb
+- AG04 19341 / 112 / 94 / 7707a8dc0cfc73ba67e9c9a1a6e74ce98b11ec5374b1ce8ec35820441711544c / 8e6ff399ac4b8adfb17e1da605f786443a40cbef26ec965912b08f4de485a5df
+- OIL 19331 / 20 / 9 / 6e73fe55cc23fd3ff9e8e311cd8eb65edb554478c97e922ea1fa2237ccb5da49 / 7a544ca1a029f7b792d3c3643d6039d3fc93cb4601b9e39b65c5c09012d82f36
+- APPROVE 19332 / 193 / 162 / 7b4dfb0c8d46bd6f1e4457a7f50bd6edda7ec5fabc8df8582ce9e2027c8432e4 / 42755a026b8fdd68d389bf6296deeea1b5c6842826c0e365b05dd635b96119be
+R3 current status: check exact HEAD CI, no assumed success. UI-2 contract above unchanged; G9 NOT RUN; no merge or UI-2 start until independent director audit and explicit user approval.
+
 ---
 
 ## R1 — browser and transport remediation (unverified until exact HEAD CI)

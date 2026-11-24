@@ -13,6 +13,7 @@ class S19HumanGame(S17Game):
         self._human_decision_provider = decision_provider
         self._s19_ag04 = None
         self._s19_place = None
+        self._s19_unfinished = None
         self._s19_pause_stage = None
         super().__init__(*args, **kwargs)
 

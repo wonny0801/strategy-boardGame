@@ -179,16 +179,76 @@ def main():
         assert "ACTION_AFTER" in q["choice"]["caption"]
         i=q["choice"]["options"].index("approve ECON-GROWTH")
         snap=digest(reject.game.snap()); count=len(reject.game.events)
-        q=choose_q(q,i)
+        # Force the real POST acknowledgement to arrive after the newer
+        # engine result has already been rendered, plus hold a real old GET.
+        held_get=[]; held_post=[]
+        def hold_old(route):
+            if not held_get:
+                held_get.append((route,route.fetch()))
+            else:route.continue_()
+        def hold_receipt(route):
+            held_post.append((route,route.fetch()))
+        page.route("**/api/state",hold_old)
+        page.route("**/api/choice",hold_receipt)
+        for _ in range(30):
+            page.wait_for_timeout(100)
+            if held_get:break
+        assert held_get and held_get[0][1].json()["revision"]==q["revision"]
+        old_choice=q["choice"]["id"]
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",old_choice)
+        page.locator("#choices button").nth(i).click()
+        for _ in range(30):
+            page.wait_for_timeout(100)
+            if held_post:break
+        assert held_post and held_post[0][1].status==200
+        q=rw(old_choice)
         assert digest(reject.game.snap())==snap
         assert len(reject.game.events)==count+1 and not reject.game.events[-1]["legality"]
         assert reject.game.events[-1]["action"]=="APPROVE_ECON-GROWTH"
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
-        expect(page.locator("#notice")).to_contain_text("Engine rejected: approve")
+        trace=reject.terminal.last_rejection
+        print("REJECTION_TRACE",json.dumps(dict(trace=trace,server_feedback=q["feedback"],revision=q["revision"],event_reason=reject.game.events[-1]["skip_reason"],before_sha=snap,after_sha=digest(reject.game.snap()))),flush=True)
+        assert trace["terminal_result"] is True and trace["direct_rejection"] is True,trace
         assert "threshold or cost unmet" in q["feedback"],q["feedback"]
+        expect(page.locator("#notice")).to_have_text(q["feedback"])
+        expect(page.locator("#notice")).to_have_attribute("data-revision",str(q["revision"]))
+        # Deliver actual older GET, then the HTTP acknowledgement.
+        with page.expect_response(lambda response: response.request == held_get[0][0].request) as delivered_old:
+            held_get[0][0].fulfill(response=held_get[0][1])
+        assert delivered_old.value.finished() is None
+        assert delivered_old.value.json()["revision"]<q["revision"]
+        with page.expect_response(lambda response: response.request == held_post[0][0].request) as delivered_post:
+            held_post[0][0].fulfill(response=held_post[0][1])
+        assert delivered_post.value.finished() is None
+        page.unroute("**/api/state",hold_old);page.unroute("**/api/choice",hold_receipt)
+        expect(page.locator("#choices button").first).to_be_enabled()
+        # Observe actual equal-revision polling, not just a timeout.
+        for _ in range(2):
+            with page.expect_response(lambda response:response.url.endswith("/api/state")) as polled:
+                pass
+            assert polled.value.finished() is None
+            assert polled.value.json()["revision"]==q["revision"]
+            expect(page.locator("#notice")).to_have_text(q["feedback"])
+        assert rs()==q and digest(reject.game.snap())==snap and len(reject.game.events)==count+1
+        page.get_by_role("button",name="거래소",exact=True).click()
+        expect(page.locator("#notice")).to_have_text(q["feedback"])
+        assert rs()==q
+        page.get_by_role("button",name="게임판",exact=True).click()
+        page.reload()
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
+        expect(page.locator("#notice")).to_have_text(q["feedback"])
+        assert rs()==q
+        print("PASS rejection feedback delayed receipt, stale GET, equal revision polls, menu and reload",flush=True)
         privacy(q)
         page.screenshot(path="s20-evidence/rejection.png")
         print("PASS actual engine rejection feedback and unchanged snap",snap,digest(reject.game.events),flush=True)
+        # Follow-up legal finish advances the same match and clears old rejection.
+        q=choose_q(q,q["choice"]["options"].index("finish action"))
+        assert q["feedback"]==""
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
+        expect(page.locator("#notice")).to_have_text("")
+        assert reject.game.events[-1]["action"]=="ADVANCE"
+        print("PASS legal follow-up clears rejection",flush=True)
         srv.shutdown();srv.server_close()
         browser.close()
     server.shutdown()

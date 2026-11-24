@@ -67,7 +67,10 @@ def run_case(browser,kind,seed):
         raise AssertionError("no prompt")
     def rendered(c):
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
-        expect(page.locator("#choices button").first).to_be_enabled()
+        if page.locator('#choices button[data-option-index]').count():
+            expect(page.locator('#choices button[data-option-index]').first).to_be_enabled()
+        else:
+            expect(page.locator('#board button[data-option-index]').first).to_be_enabled()
     def submit_option(c,i):
         option=c["options"][i]
         if isinstance(option,str) and option.startswith("place "):

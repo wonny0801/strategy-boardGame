@@ -66,16 +66,31 @@ def main():
                 expect(page.locator(sel)).to_be_visible()
             return boxes
         boxes=geometry();print("TABLE_GEOMETRY",json.dumps(boxes),flush=True)
+        place_indices=[i for i,o in enumerate(v["choice"]["options"]) if isinstance(o,str) and o.startswith("place ")]
+        visible_indices=[int(x.get_attribute("data-option-index")) for x in page.locator('#choices button[data-option-index]').all()]
+        assert all(i not in visible_indices for i in place_indices)
+        assert all(page.locator('[data-action-id="%s"]' % v["choice"]["options"][i].split()[1]).count()==1
+                   for i in place_indices if v["choice"]["options"][i].split()[1].startswith("ECON-"))
         page.screenshot(path=str(out/"table-board.png"))
         before=oracle()
         for i,menu in enumerate(MENUS):
             page.get_by_role("button",name=menu,exact=True).click()
+            if menu=="거래소":
+                expect(page.locator("#board")).to_contain_text("거래소 인수 조건")
+                expect(page.locator("#board")).to_contain_text("누적 수수료 U")
+            if menu=="군사":
+                expect(page.locator("#board")).to_contain_text("유효 군사력")
+                expect(page.locator("#board")).to_contain_text("원유 유지비")
+            if menu=="기술":
+                expect(page.locator("#board")).to_contain_text("기술 단계")
             assert oracle()==before
             assert geometry()==boxes
             page.screenshot(path=str(out/("table-menu-%02d.png"%i)))
         for n in boxes:
             page.locator('[data-nation="'+n+'"] button').click()
             expect(page.locator("#detail")).to_be_visible()
+            for heading in ("국가 특성 및 공개 목표","궁극기 (국가당 2종)","보유 기술","자원·생산력·정치","군사·원유 유지비","점수 원천"):
+                expect(page.locator("#detail")).to_contain_text(heading)
             page.screenshot(path=str(out/("table-detail-"+n+".png")))
             page.get_by_role("button",name="닫기",exact=True).click()
             assert oracle()==before and geometry()==boxes

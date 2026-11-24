@@ -6,7 +6,7 @@ AG04 precommit lookup. All costs, atomic effects, public card ownership, TX
 ordering, event records and victory/settlement remain from the imported engine.
 """
 import copy
-from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, Illegal, Blocked
+from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, NAMES, Illegal, Blocked
 
 class S19HumanGame(S17Game):
     def __init__(self, *args, decision_provider=None, **kwargs):
@@ -100,10 +100,10 @@ class S19HumanGame(S17Game):
             stage = c["phase"]
             if stage == "grant":
                 before = self.snap()
-                for n in self.order:
+                for n in NAMES:
                     self.p(n).R += 2
                 self.record(None, "AG04_RESEARCH_SIMULTANEOUS", before,
-                            [[n, "R", 2] for n in self.order],
+                            [[n, "R", 2] for n in NAMES],
                             boundary="one atomic four-country grant")
                 c["phase"] = "tx_before_batch"
             elif stage == "tx_before_batch":

@@ -52,6 +52,11 @@ def main():
                 expect(loc).to_be_visible()
                 box=loc.bounding_box();assert box and box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=1920 and box["y"]+box["height"]<=1080,box
                 assert loc.locator(".stats span").count()==9
+                for stat in loc.locator(".stats span").all():
+                    rect=stat.bounding_box()
+                    assert rect and rect["x"]>=box["x"] and rect["y"]>=box["y"],(n,rect,box)
+                    assert rect["x"]+rect["width"]<=box["x"]+box["width"]+1,(n,rect,box)
+                    assert rect["y"]+rect["height"]<=box["y"]+box["height"]+1,(n,rect,box)
                 boxes[n]=box
             assert boxes["N01"]["x"]<300 and boxes["N02"]["x"]>1500
             assert boxes["N03"]["x"]<300 and boxes["N04"]["x"]>1500
@@ -87,7 +92,15 @@ def main():
         frozen=oracle()
         for title in ("경제","정치","군사","기술","증원","궁극기"):
             page.locator(".board-categories").get_by_role("button",name=title,exact=True).click()
-            assert page.locator("#board-groups button").count() >= (2 if title in ("증원","궁극기") else 4)
+            tiles=page.locator("#board-groups button")
+            assert tiles.count() >= (2 if title in ("증원","궁극기") else 4)
+            board_rect=page.locator("#board").bounding_box()
+            for tile in tiles.all():
+                rect=tile.bounding_box()
+                assert rect and board_rect
+                assert rect["x"]>=board_rect["x"] and rect["y"]>=board_rect["y"],(title,rect,board_rect)
+                assert rect["x"]+rect["width"]<=board_rect["x"]+board_rect["width"]+1,(title,rect,board_rect)
+                assert rect["y"]+rect["height"]<=board_rect["y"]+board_rect["height"]+1,(title,rect,board_rect)
             assert oracle()==frozen
         browser.close()
     server.shutdown();server.server_close()

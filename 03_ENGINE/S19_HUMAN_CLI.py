@@ -223,6 +223,8 @@ class Terminal:
         try:
             outcome = getattr(game, method)(*args, **kwargs)
         except (Illegal, Blocked) as exc:
+            if getattr(game, "_s19_unfinished", None):
+                raise Blocked("S19 transaction incomplete: continuation BLOCKED") from exc
             if game.snap() != before:
                 raise AssertionError("S19 invalid input mutated engine state") from exc
             self.errors += 1

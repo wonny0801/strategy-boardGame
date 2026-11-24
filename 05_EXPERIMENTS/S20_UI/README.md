@@ -1,3 +1,10 @@
+## R1 — browser and transport remediation (unverified until exact HEAD CI)
+Original audit e093e866252342e590696bfd6be789a7ca32cd73, failed run 45322557162: Playwright 1.51.0 unsupported Ubuntu 26.04, browser NOT RUN; existing regression PASS. R1 pins Ubuntu 24.04, prints Python/Playwright/Chromium versions, compiles new code and executes independent stdlib HTTP before installing browser. No failure suppression.
+Revisioned detached snapshots; button-bound prompt ID/index; stale GET rejection; busy lock; HTTP acceptance is receipt only; sanitized engine rejection feedback and fail-closed status. Transport rejections must preserve gameplay state and ledger; engine-level rejected calls may retain original rejection audit event per S19 contract. Local same OS user trusted; token is not participant authentication. BrowserTerminal now collects accepted input and time in memory (browser_unverified), not verified human time. Persistent normal/military/abort JSON, participant/error timing, observation linkage and access restrictions remain mandatory UI-3/4. Browser reload retains live stack; no process recovery.
+Tests: stdlib HTTP invalid/stale/token/origin/race, synthetic exception; browser seed19001 setup, ECON-F, prefix parity, rapid click, delayed GET, reload, viewport captures; scenario browser prefixes TECH_CHILD 19351, AG04 19341, OIL 19331, APPROVE 19332, original Terminal same-input snap/events equality, no state injection. Oil fixture omits historical intentional wrong-actor call (not exposed via UI). TX actual claim may not occur in legal AG04 prefix; synthetic TX original S19 regression is separate. Full normal/military browser matches, dedicated menus, persistent observations remain UI-2/3/4. G9 NOT RUN. Check exact final HEAD CI before declaring any R1 pass. No screenshot inspection claimed until actual artifacts reviewed.
+
+---
+
 # S20-UI-1 — local graphical playtest foundation (DRAFT)
 Base main: 5900f08290b729dd699478602355e20176259c5a. S20-A PR #17 remains untouched. S17/S19 source, official DEC, historical records and profiles unchanged.
 

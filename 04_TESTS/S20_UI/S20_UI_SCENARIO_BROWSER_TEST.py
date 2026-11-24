@@ -68,6 +68,26 @@ def run_case(browser,kind,seed):
     def rendered(c):
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
         expect(page.locator("#choices button").first).to_be_enabled()
+    def submit_option(c,i):
+        option=c["options"][i]
+        if isinstance(option,str) and option.startswith("place "):
+            aid=option.split()[1]
+            category={"ECON":"경제","POL":"정치","MIL":"군사","TECH":"기술","REINFORCE":"증원","NU":"궁극기"}[aid.split("-")[0]]
+            page.locator(".board-categories").get_by_role("button",name=category,exact=True).click()
+            tile=page.locator('[data-action-id="%s"]' % aid)
+            expect(tile).to_be_enabled()
+            tile.click()
+            return
+        target=page.locator('#choices button[data-option-index="%s"]' % i)
+        for _ in range(32):
+            if target.count():
+                expect(target).to_be_enabled()
+                target.click()
+                return
+            next_button=page.locator(".choice-page button").last
+            assert next_button.count() and next_button.is_enabled(),("option inaccessible",c["caption"],i)
+            next_button.click()
+        raise AssertionError("option not reached")
     def privacy(v):
         forbidden={"seed","rng","deck","discard_pile","pre_state","post_state","_s19_ag04","_s19_place","agenda_tech_choices"}
         def check(x):
@@ -91,7 +111,7 @@ def run_case(browser,kind,seed):
                 page.screenshot(path="s20-evidence/"+kind+"-technology-"+str(len(menus))+".png")
             if "BETWEEN_COMPLETED_ATOMS" in caption and options[i]!="continue action":
                 page.screenshot(path="s20-evidence/"+kind+"-atomic.png")
-            page.locator("#choices button").nth(i).click()
+            submit_option(c,i)
             v=wait(c["id"])
         assert v["choice"]["caption"]==expected["caption"]
         assert v["choice"]["options"]==expected["options"]

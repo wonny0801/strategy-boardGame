@@ -5,12 +5,60 @@ Only replaces the S13B implicit first-available technology choice and the S17
 AG04 precommit lookup. All costs, atomic effects, public card ownership, TX
 ordering, event records and victory/settlement remain from the imported engine.
 """
+import copy
 from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, Illegal, Blocked
 
 class S19HumanGame(S17Game):
     def __init__(self, *args, decision_provider=None, **kwargs):
         self._human_decision_provider = decision_provider
         super().__init__(*args, **kwargs)
+
+    def _checkpoint(self):
+        # Do not deep-copy a bound human input provider (which may reference
+        # this game). Preserve the precise original RNG and event sequence.
+        return copy.deepcopy({k: v for k, v in self.__dict__.items()
+                              if k != "_human_decision_provider"})
+
+    def _restore(self, checkpoint):
+        provider = self._human_decision_provider
+        self.__dict__.clear()
+        self.__dict__.update(checkpoint)
+        self._human_decision_provider = provider
+
+    def _reject_unfinished(self):
+        if getattr(self, "_s19_unfinished", None):
+            raise Blocked("S19 unfinished transaction; no unsafe replay: " +
+                          self._s19_unfinished)
+
+    def place(self, n, action, tech_choices=None, boundary_hook=None):
+        self._reject_unfinished()
+        checkpoint = self._checkpoint()
+        initial_events = len(self.events)
+        try:
+            return super().place(n, action, tech_choices=tech_choices,
+                                 boundary_hook=boundary_hook)
+        except (Illegal, Blocked, EOFError, KeyboardInterrupt, Exception) as exc:
+            if len(self.events) == initial_events:
+                # No independent completed event: an unfinished place() has
+                # not committed; undo worker/prepayment/research/claims/RNG.
+                self._restore(checkpoint)
+            else:
+                # A completed nested purchase/approval is irreversible here.
+                # Never silently retry the enclosing action or undo that atom.
+                self._s19_unfinished = "PLACE_WITH_COMMITTED_CHILD"
+            raise Blocked("S19 place interrupted; retry only if no child atom "
+                          "was committed") from exc
+
+    def vote(self, n, side, base=1, extra=0):
+        self._reject_unfinished()
+        try:
+            return super().vote(n, side, base, extra)
+        except (Illegal, Blocked, EOFError, KeyboardInterrupt, Exception) as exc:
+            # AG04 may have committed a last vote, four-country R grant, TX
+            # and previous nation's card. A second vote would duplicate them.
+            self._s19_unfinished = "AG04_RESOLUTION"
+            raise Blocked("S19 AG04 interrupted after committed atoms; "
+                          "no automatic vote replay") from exc
 
     def _choose_live_card(self, nation, tier, available, source):
         """Called only when the engine has a real eligible and unclaimed tier."""

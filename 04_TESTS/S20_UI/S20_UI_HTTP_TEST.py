@@ -54,7 +54,11 @@ def main():
         assert m["tx01_owned"] is False
         assert "pre_state" not in json.dumps(m) and "post_state" not in json.dumps(m)
     # Explicit synthetic projection oracle, not a claim of a legal TX claim route.
-    synthetic=copy.deepcopy(s.game)
+    # S19's live decision-provider closes over a threading RLock; do not clone
+    # the running session. Isolate just player records and event list for this oracle.
+    synthetic=copy.copy(s.game)
+    synthetic.players=copy.deepcopy(s.game.players)
+    synthetic.events=[]
     target="N04"
     start=synthetic.p(target).VP
     synthetic.tx_owner=target

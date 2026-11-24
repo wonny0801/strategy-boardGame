@@ -135,7 +135,7 @@ def ag04_committed_failure():
     g._human_decision_provider=provider
     try:ui.agenda(g)
     except Blocked as err:
-        assert "BLOCKED" in str(err)
+        assert "resume_agenda" in str(err) or "paused" in str(err)
     else:raise AssertionError("must fail closed")
     assert g.agenda_card=="AG-04" and len(calls)==2,calls
     grants=[e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"]

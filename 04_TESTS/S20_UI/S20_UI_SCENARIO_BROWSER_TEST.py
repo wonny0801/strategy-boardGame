@@ -106,6 +106,7 @@ def run_case(browser,kind,seed):
         baseline_seats=None
         baseline_vp=None
         baseline_order=None
+        observed_orders=set()
         def seat_boxes():
             return {n:page.locator('[data-nation="%s"]' % n).bounding_box()
                     for n in NAMES}
@@ -114,6 +115,8 @@ def run_case(browser,kind,seed):
             c=v["choice"];privacy(v)
             assert (c["caption"],c["options"])==(caption,options),(kind,caption,c)
             rendered(c)
+            if v["state"].get("phase")=="actions":
+                observed_orders.add(tuple(v["state"]["order"]))
             if baseline_seats is None and v["state"].get("phase")=="actions":
                 baseline_seats=seat_boxes()
                 assert all(baseline_seats.values())
@@ -145,7 +148,8 @@ def run_case(browser,kind,seed):
                     assert abs(bottom(final_seats[n])-bottom(baseline_seats[n]))<=2
                 assert (final_seats[n]["y"]<350 if n in ("N01","N02") else final_seats[n]["y"]>650)
             assert any(session.game.p(n).VP!=baseline_vp[n] for n in NAMES)
-            print("PASS fixed seats after legal VP changes",baseline_seats,flush=True)
+            assert len(observed_orders)>=2,("legal action order never changed",observed_orders)
+            print("PASS fixed seats after legal VP changes and order changes",baseline_seats,sorted(observed_orders),flush=True)
         if kind=="AG04":
             assert len(menus)==2,menus
             assert not any(x.startswith("T1-01 ") for x in menus[1])

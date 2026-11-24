@@ -138,7 +138,12 @@ def run_case(browser,kind,seed):
             final_seats=seat_boxes()
             for n in NAMES:
                 assert abs(final_seats[n]["x"]-baseline_seats[n]["x"])<=2
-                assert abs(final_seats[n]["y"]-baseline_seats[n]["y"])<=2
+                if n in ("N01","N02"):
+                    assert abs(final_seats[n]["y"]-baseline_seats[n]["y"])<=2
+                else:
+                    bottom=lambda b:b["y"]+b["height"]
+                    assert abs(bottom(final_seats[n])-bottom(baseline_seats[n]))<=2
+                assert (final_seats[n]["y"]<350 if n in ("N01","N02") else final_seats[n]["y"]>650)
             assert any(session.game.p(n).VP!=baseline_vp[n] for n in NAMES)
             print("PASS fixed seats after legal VP changes",baseline_seats,flush=True)
         if kind=="AG04":

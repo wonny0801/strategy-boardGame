@@ -125,8 +125,9 @@ function render(){
   const rank=catalog().military_rank||Object.keys(s.players||{}).sort((a,b)=>s.players[b].M-s.players[a].M);
   $("board").append(el("p",catalog().military_victory?.description||"군사 즉시 승리 판정은 엔진 권한입니다."));
   $("board").append(el("p","군사 특수칸 점유: "+fmt(s.occupied?.["MIL-VICTORY"])));
+  const cards=el("div",undefined,"military-cards");$("board").append(cards);
   rank.forEach((n,i)=>{const p=s.players[n],v=catalog().military_victory?.public_checkpoints?.[n];const flag=x=>x?"공개 기준 충족":"공개 기준 미충족";
-   section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"],["4R 이후",v?flag(v.round_open):"미확인"],["군사 특수칸 예약",v?flag(v.reserved):"미확인"],["M 125 이상",v?flag(v.effective_at_least_125):"미확인"],["다른 3국 군사력 합 초과",v?flag(v.exceeds_other_three_sum):"미확인"],["원유 유지비 충족",v?flag(v.oil_upkeep_covered):"미확인"],["실제 승리","자기 행동 완료 시 엔진 판정"]])
+   section(cards,(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"],["4R 이후",v?flag(v.round_open):"미확인"],["군사 특수칸 예약",v?flag(v.reserved):"미확인"],["M 125 이상",v?flag(v.effective_at_least_125):"미확인"],["다른 3국 군사력 합 초과",v?flag(v.exceeds_other_three_sum):"미확인"],["원유 유지비 충족",v?flag(v.oil_upkeep_covered):"미확인"],["실제 승리","자기 행동 완료 시 엔진 판정"]])
   });
  }
  else if(tab==="기술"){

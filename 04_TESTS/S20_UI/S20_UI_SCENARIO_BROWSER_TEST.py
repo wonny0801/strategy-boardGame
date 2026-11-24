@@ -1,7 +1,7 @@
 """Legal browser prefixes replayed against original Terminal; no state injection."""
 import copy,json,threading,time,urllib.request
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from S19_HUMAN_CLI import Terminal,NAMES,digest
 from S20_WEB_SERVER import Session,make_server
 from S19_R1_LIVE_CHOICE_BOUNDARIES import Scenario
@@ -32,7 +32,8 @@ def plan(kind,seed):
                 done=(kind=="AG04" and any(e["action"]=="AG04_TECH_CARD" for e in events)
                       and g.phase=="industry")
                 if child and "ACTION_AFTER" in caption:
-                    done=any(e["action"]==child and e["legality"] for e in events)
+                    actor,parent={"OIL":("N01","ECON-H-CASH"),"TECH_CHILD":("N04","TECH-H"),"APPROVE":("N02","ECON-H-CASH")}[kind]
+                    done=(caption.startswith(actor+" ") and len(events)>=2 and events[-1]["action"]==parent and events[-1]["player"]==actor and events[-2]["action"]==child and events[-2]["player"]==actor and events[-2]["legality"])
                     if kind=="TECH_CHILD":done=done and bool(g.p("N04").claimed)
                 if done:
                     result.update(snap=copy.deepcopy(g.snap()),events=copy.deepcopy(events),caption=caption,options=list(options))
@@ -65,7 +66,8 @@ def run_case(browser,kind,seed):
             time.sleep(.01)
         raise AssertionError("no prompt")
     def rendered(c):
-        page.wait_for_function("(id)=>document.querySelector('#choices').dataset.promptId===id && !document.querySelector('#choices button').disabled",arg=c["id"])
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+        expect(page.locator("#choices button").first).to_be_enabled()
     def privacy(v):
         forbidden={"seed","rng","deck","discard_pile","pre_state","post_state","_s19_ag04","_s19_place","agenda_tech_choices"}
         def check(x):
@@ -86,6 +88,8 @@ def run_case(browser,kind,seed):
                 menus.append(list(options))
                 page.reload();rendered(c);assert state()==v
                 page.screenshot(path="s20-evidence/"+kind+"-technology-"+str(len(menus))+".png")
+            if "BETWEEN_COMPLETED_ATOMS" in caption and options[i]!="continue action":
+                page.screenshot(path="s20-evidence/"+kind+"-atomic.png")
             page.locator("#choices button").nth(i).click()
             v=wait(c["id"])
         assert v["choice"]["caption"]==expected["caption"]
@@ -99,9 +103,21 @@ def run_case(browser,kind,seed):
             assert not any(x.startswith("T1-01 ") for x in menus[1])
             assert sum(e["action"]=="AG04_RESEARCH_SIMULTANEOUS" for e in events)==1
             assert sum(e["action"]=="AG04_TECH_CARD" for e in events)==2
+            grant=next(e for e in events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS")
+            tx=next(e for e in events if e["action"]=="AG04_TX_PRE_BATCH")
+            cards=[e for e in events if e["action"]=="AG04_TECH_CARD"]
+            assert grant["step"]<tx["step"]<cards[0]["step"]<cards[1]["step"]
+            assert len({e["player"] for e in cards})==2
+            assert all(grant["post_state"]["players"][n]["R"]-grant["pre_state"]["players"][n]["R"]==2 for n in NAMES)
+            print("AG04 grant/TX checkpoint/card steps",grant["step"],tx["step"],[e["step"] for e in cards],flush=True)
         else:
             atom="APPROVE_POL-SPECIAL" if kind=="APPROVE" else "PURCHASE_OIL"
             assert sum(e["action"]==atom and e["legality"] for e in events)==1
+            actor,parent={"OIL":("N01","ECON-H-CASH"),"TECH_CHILD":("N04","TECH-H"),"APPROVE":("N02","ECON-H-CASH")}[kind]
+            assert events[-2]["action"]==atom and events[-1]["action"]==parent
+            assert events[-2]["player"]==events[-1]["player"]==actor
+            assert any(cap.startswith(actor+" BETWEEN_COMPLETED_ATOMS") and opts[i] in ("purchase oil","approve POL-SPECIAL") for cap,opts,i in trace)
+            print("atomic child/parent",actor,events[-2]["step"],events[-1]["step"],flush=True)
         print(json.dumps(dict(case=kind,seed=seed,inputs=len(trace),events=len(events),snap_sha=digest(expected["snap"]),event_sha=digest(events),status="PASS")))
     finally:
         page.close();server.shutdown();server.server_close()

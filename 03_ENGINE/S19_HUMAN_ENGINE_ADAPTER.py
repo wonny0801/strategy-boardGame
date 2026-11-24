@@ -72,7 +72,10 @@ class S19HumanGame(S17Game):
                           if getattr(self, "_s19_unfinished", None)
                           else "S19 place interrupted; action rolled back") from exc
         except Exception:
-            self._s19_unfinished = "PROGRAM_ERROR_PLACE"
+            if len(self.events) == initial_events:
+                self._restore(checkpoint)
+            else:
+                self._s19_unfinished = "PROGRAM_ERROR_PLACE"
             raise
 
     def resume_place(self):

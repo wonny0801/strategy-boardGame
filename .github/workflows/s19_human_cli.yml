@@ -24,7 +24,7 @@ jobs:
       - name: S17 immutable engine SHA256
         run: echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum --check
       - name: Compile S19 and source engines
-        run: python -m py_compile 03_ENGINE/S19_HUMAN_CLI.py 03_ENGINE/S19_HUMAN_ENGINE_ADAPTER.py 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S19/S19_INPUT_PATH_TESTS.py 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py
+        run: python -m py_compile 03_ENGINE/S19_HUMAN_CLI.py 03_ENGINE/S19_HUMAN_ENGINE_ADAPTER.py 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S19/S19_INPUT_PATH_TESTS.py 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py
       - name: Actual S19 human input adapter integration
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S19/S19_INPUT_PATH_TESTS.py | tee /tmp/s19-input-path.txt
       - name: S19 agenda, industry, technology and ultimate scenario input tests
@@ -35,6 +35,8 @@ jobs:
         run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py | tee /tmp/s19-r1-boundaries.txt
       - name: S19 R2 transactional rollback and AG04 fail-closed
         run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py | tee /tmp/s19-r2-transaction.txt
+      - name: S19 R3 resumed AG04 and parent atom independent parity
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py | tee /tmp/s19-r3-parity.txt
       - name: S17 R1 independent test
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py | tee /tmp/s19-s17-r1.txt
       - name: S17 R2 atomic and mutation tests

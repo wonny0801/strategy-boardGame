@@ -6,7 +6,7 @@ import urllib.request
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from S20_WEB_SERVER import Session, make_server, public_state
 from S19_HUMAN_CLI import Terminal, digest
 
@@ -66,7 +66,8 @@ def main():
         picks=[]
         while not any(str(o).startswith("place ") for o in v["choice"]["options"]):
             c=v["choice"];privacy(v)
-            page.wait_for_function("(id)=>document.querySelector(\x27#choices\x27).dataset.promptId===id && !document.querySelector(\x27#choices button\x27).disabled",arg=c["id"])
+            expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+            expect(page.locator("#choices button").first).to_be_enabled()
             page.locator("#choices button").first.click()
             picks.append(0)
             v=wait(c["id"])
@@ -74,10 +75,11 @@ def main():
         c=v["choice"];privacy(v)
         before=v["state"]
         i=next(i for i,o in enumerate(c["options"]) if str(o).startswith("place ECON-F :"))
-        page.wait_for_function("(id)=>document.querySelector('#choices').dataset.promptId===id",arg=c["id"])
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+        expect(page.locator("#choices button").first).to_be_enabled()
         tile=page.locator("#board button").filter(has_text="ECON-F")
         tile.wait_for()
-        page.wait_for_function("()=>Array.from(document.querySelectorAll(\x27#board button\x27)).some(b=>b.textContent.startsWith(\x27ECON-F\x27)&&!b.disabled)")
+        expect(tile).to_be_enabled()
         page.screenshot(path="s20-evidence/board-before.png")
         # Hold one genuine old response, let newer polls complete first.
         held=[]
@@ -92,7 +94,7 @@ def main():
             page.wait_for_timeout(100)
             if held:break
         assert held and held[0][1].json()["choice"]["id"]==c["id"]
-        tile.evaluate("(b)=>{b.click();b.click()}")
+        tile.click()
         picks.append(i)
         after=wait(c["id"])
         assert send({"id":c["id"],"index":i})==409
@@ -123,9 +125,14 @@ def main():
         except StopReplay:pass
         assert replay.game.snap()==session.game.snap()
         assert replay.game.events==original
-        page.wait_for_function("(id)=>document.querySelector(\x27#choices\x27).dataset.promptId===id",arg=after["choice"]["id"])
-        held[0][0].fulfill(response=held[0][1])
-        page.wait_for_timeout(150)
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",after["choice"]["id"])
+        print("PASS ECON-F locator prefix",len(picks),digest(replay.game.snap()),digest(original),flush=True)
+        before_delayed=(digest(session.game.snap()),digest(session.game.events))
+        with page.expect_response(lambda response: response.url.endswith("/api/state") and response.json().get("revision")==v["revision"]) as delivered:
+            held[0][0].fulfill(response=held[0][1])
+        assert delivered.value.finished() is None
+        page.wait_for_timeout(200)
+        assert before_delayed==(digest(session.game.snap()),digest(session.game.events))
         assert page.locator("#choices").get_attribute("data-prompt-id")==after["choice"]["id"]
         page.unroute("**/api/state",delay_one)
         assert state()==after
@@ -133,6 +140,15 @@ def main():
         Path("s20-evidence").mkdir(exist_ok=True)
         page.screenshot(path="s20-evidence/board.png")
         print("prefix",len(picks),digest(replay.game.snap()),digest(original))
+        print("viewport",page.locator("body").evaluate("(b)=>({width:b.scrollWidth,height:b.scrollHeight,viewportWidth:innerWidth,viewportHeight:innerHeight})"),flush=True)
+        # Separate adversarial duplicate DOM click on the current finish choice.
+        expect(page.locator("#choices button").first).to_be_enabled()
+        old=after["choice"]["id"]
+        with page.expect_request(lambda req:req.url.endswith("/api/choice") and req.method=="POST"):
+            page.locator("#choices button").first.evaluate("(b)=>{b.click();b.click()}")
+        after=wait(old)
+        assert sum(e["action"]=="ECON-F" for e in session.game.events)==1
+        print("PASS duplicate DOM click; next prompt",after["choice"]["caption"],flush=True)
         # Race two valid submissions for same pending prompt.
         c=after["choice"]
         with ThreadPoolExecutor(2) as pool:

@@ -63,6 +63,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Actual HTTP and browser smoke
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-ui.txt
+      - name: Browser legal technology AG04 and atomic prefixes
+        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py | tee /tmp/s20-scenarios.txt
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,4 +74,5 @@ jobs:
             s20-evidence/
             /tmp/s20-ui.txt
             /tmp/s20-http.txt
+            /tmp/s20-scenarios.txt
           if-no-files-found: warn

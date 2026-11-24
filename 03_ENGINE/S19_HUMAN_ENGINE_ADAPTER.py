@@ -88,13 +88,16 @@ class S19HumanGame(S17Game):
             raise Blocked("resumption has wrong active actor/phase")
         try:
             if ctx["phase"] == "hook":
+                old_phase = self.turn_phase
                 self.atom_window = True
+                self.turn_phase = "BETWEEN_COMPLETED_ATOMS"
                 try:
                     if ctx["hook"] is None:
                         raise Blocked("missing original legal boundary hook")
                     ctx["hook"](self, n, "after_P_atom")
                 finally:
                     self.atom_window = False
+                    self.turn_phase = old_phase
                 ctx["phase"] = "tail"
                 ctx["tail_checkpoint"] = self._checkpoint()
             if ctx["phase"] != "tail":
@@ -139,6 +142,9 @@ class S19HumanGame(S17Game):
         if not self.ended:
             self.check_win(n)
         self.advance(n)
+        if not self.ended:
+            self._pending_action = True
+            self.turn_phase = "ACTION_AFTER"
         self._s19_place = None
         self._s19_unfinished = None
         return True

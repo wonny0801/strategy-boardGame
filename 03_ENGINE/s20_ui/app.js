@@ -22,7 +22,7 @@ function appendRows(node,entries){for(const [k,v] of entries){const p=el("p");p.
 function section(parent,title,entries){const area=el("section",undefined,"detail-section");area.append(el("h3",title));appendRows(area,entries);parent.append(area);return area}
 function detail(n){
  detailNation=n;const s=view.state,p=s.players[n],m=catalog().nations?.[n]||{};
- const d=$("detail-content");d.replaceChildren(el("h2",(s.nation_names?.[n]||n)+" · "+n+" 공개 정보"));
+ const d=$("detail-content");d.replaceChildren(el("h2",n+" 공개 정보"));
  section(d,"국가 특성 및 공개 목표",[
   ["고유 능력",m.ability||"현재 공개 자료에서 확인 불가"],
   ["고정 목표",m.fixed_goal?.description||"미확인"],
@@ -32,7 +32,11 @@ function detail(n){
   ["선택 목표 진행",m.optional_goal?fmt(m.optional_goal.current)+" / "+fmt(m.optional_goal.target):"미확인"],
   ["목표 확정 판정","6R 최종 정산 시 엔진에서 수행"]]);
  section(d,"궁극기 (국가당 2종)",(m.ultimates||[]).map(u=>[u.id+" · "+u.effect,(u.used?"사용 완료":"미사용")+" · "+u.condition]));
- section(d,"보유 기술",m.technology?.length?m.technology.map(t=>[t.id+" (단계 "+t.tier+")",t.effect.target+" +"+t.effect.amount]):[["보유 기술","없음"]]);
+ section(d,"보유 기술",[
+  ...(m.technology||[]).map(t=>[t.id+" (단계 "+t.tier+")",t.effect.target+" +"+t.effect.amount]),
+  ["TX-01 독점 기술",m.tx01_owned?"보유 · "+n:"미보유 · 소유국 "+(catalog().tx01?.owner||"없음")],
+  ["TX-01 최종 VP",catalog().tx01?.vp_effect||"6R 정상 종료 시 R × 20% 내림 정수 VP"]
+ ]);
  section(d,"자원·생산력·정치",[
   ["골드",p.G],["원유",p.O],["생산력 Q",p.Q],["골드 지급 효율",p.rate],["연구력",p.R],
   ["지지율",p.P],["정치 패널티",m.approval_status||"미확인"],["정치 영향력",s.influence?.[n]],
@@ -41,7 +45,14 @@ function detail(n){
   ["기본 군사력 B",p.B],["유효 군사력 M",p.M],
   ["군사 보정",m.military_modifiers?.map(t=>t.name+" "+t.value).join(" / ")||"미확인"],
   ["원유 유지비",s.upkeep?.[n]],["원유 구매 단가",s.oil_prices?.[n]]]);
- section(d,"점수 원천",[["현재 VP",p.VP],["최종 정산 세부 원장",Object.keys(m.vp_breakdown||{}).length?fmt(m.vp_breakdown):"최종 정산 전"],["공개 이벤트별 VP 변동",(m.public_vp_events||[]).length?m.public_vp_events.map(e=>"#"+e.step+" "+e.action+" "+(e.delta>0?"+":"")+e.delta).join(" / "):"현재 기록된 VP 변동 없음"]]);
+ section(d,"점수 원천",[
+   ["초기 VP",m.initial_vp??p.initial_vp??"미확인"],
+   ["공개 이후 VP 변동 합계",m.vp_event_sum??"미확인"],
+   ["현재 VP",p.VP],
+   ["원장 합산 일치",m.vp_reconciled===true?"일치":m.vp_reconciled===false?"불일치 — 감사 필요":"미확인"],
+   ["최종 정산 세부 원장",Object.keys(m.vp_breakdown||{}).length?fmt(m.vp_breakdown):"최종 정산 전"],
+   ["공개 이벤트별 VP 변동",(m.public_vp_events||[]).length?m.public_vp_events.map(e=>"#"+e.step+" "+e.action+" "+(e.delta>0?"+":"")+e.delta).join(" / "):"현재 기록된 VP 변동 없음"]
+ ]);
  if(!$("detail").open)$("detail").showModal();
 }
 $("close-detail").addEventListener("click",()=>{$("detail").close();detailNation=null});
@@ -105,8 +116,8 @@ function render(){
  $("tabs").replaceChildren(...tabs.map(t=>{const b=button(t,()=>{tab=t;choicePage=0;render()});if(t===tab)b.className="active";return b}));
  $("nations").replaceChildren();
  Object.entries(s.players||{}).sort(([a],[b])=>a.localeCompare(b)).forEach(([n,p],i)=>{
-  const a=el("article");a.dataset.nation=n;a.style.borderColor=colors[i];a.dataset.active=String(s.turn===n);a.dataset.decider=String(c?.actor===n);
-  const title=button(["◆","●","▲","■"][i]+" "+(s.nation_names?.[n]||n)+" "+n,()=>detail(n));title.className="nation-title";
+  const a=el("article");a.dataset.nation=n;a.style.borderColor=colors[i];a.dataset.active=String(s.turn===n);a.dataset.decider=String(c?.actor===n);a.classList.toggle("decider",c?.actor===n);
+  const title=button(["◆","●","▲","■"][i]+" "+n,()=>detail(n));title.className="nation-title";
   a.append(title,el("small",(s.turn===n?"현재 행동국 ":"")+(c?.actor===n?"실제 결정권자":"")));
   const stats=el("div",undefined,"stats");for(const k of ["VP","G","O","P","workers","temp","M","R"])stats.append(el("span",labels[k]+" "+fmt(p[k])));
   stats.append(el("span","산업 "+fmt(s.industry_levels?.[n])));a.append(stats);$("nations").append(a);
@@ -132,6 +143,14 @@ function render(){
  }
  else if(tab==="기술"){
   for(const t of catalog().technology_tiers||[])section($("board"),"기술 단계 "+t.tier+" · 연구력 "+t.threshold,t.cards.map(a=>[a.id,a.target+" +"+a.amount+" · "+(a.owner||"미선점")]));
+  const tx=catalog().tx01||{};
+  section($("board"),"TX-01 · 독점 최상위 기술 (일반 단계 카드와 별개)",[
+   ["소유국",tx.owner||"미소유"],
+   ["획득 연구력 기준",tx.research_threshold??"미확인"],
+   ["최종 연구력 비례 VP 효과",tx.vp_effect||"미확인"],
+   ["정산 단계",tx.scoring_phase||"6라운드 정상 종료"],
+   ["취득/보상 판정","기존 엔진의 독점 판정 및 최종 정산 적용"]
+  ]);
  }
  else if(tab==="정치")section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["영향력",s.influence||{}]]);
  else if(tab==="산업"){

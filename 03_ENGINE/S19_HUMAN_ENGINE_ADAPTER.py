@@ -11,6 +11,7 @@ from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, Illegal, Blocke
 class S19HumanGame(S17Game):
     def __init__(self, *args, decision_provider=None, **kwargs):
         self._human_decision_provider = decision_provider
+        self._s19_ag04 = None
         super().__init__(*args, **kwargs)
 
     def _checkpoint(self):
@@ -51,14 +52,135 @@ class S19HumanGame(S17Game):
 
     def vote(self, n, side, base=1, extra=0):
         self._reject_unfinished()
+        if self._s19_ag04 is not None:
+            raise Blocked("AG04 completion pending: use resume_agenda")
+        checkpoint = self._checkpoint()
         try:
             return super().vote(n, side, base, extra)
-        except (Illegal, Blocked, EOFError, KeyboardInterrupt, Exception) as exc:
-            # AG04 may have committed a last vote, four-country R grant, TX
-            # and previous nation's card. A second vote would duplicate them.
-            self._s19_unfinished = "AG04_RESOLUTION"
-            raise Blocked("S19 AG04 interrupted after committed atoms; "
-                          "no automatic vote replay") from exc
+        except (Illegal, Blocked, EOFError, KeyboardInterrupt) as exc:
+            if self._s19_ag04 is not None:
+                raise Blocked("AG04 selection paused; use resume_agenda") from exc
+            if len(self.events) == len(checkpoint["events"]):
+                self._restore(checkpoint)
+            else:
+                self._s19_unfinished = "UNCLASSIFIED_VOTE_ATOM"
+            raise Blocked("S19 vote failed at an atomic boundary") from exc
+        except Exception:
+            self._s19_unfinished = "PROGRAM_ERROR_VOTE"
+            raise
+
+    def resolve_agenda(self):
+        # Delegation for other cards and both no-effect votes is exact S17.
+        forvotes = sum(v["count"] for v in self.agenda_votes.values()
+                       if v["side"] == "FOR")
+        against = sum(v["count"] for v in self.agenda_votes.values()
+                      if v["side"] == "AGAINST")
+        if (self.agenda_card != "AG-04" or forvotes <= against):
+            return super().resolve_agenda()
+        if self._s19_ag04 is not None or self.agenda_result is not None:
+            raise Blocked("duplicate AG04 resolution")
+        self._s19_ag04 = {"phase": "grant", "nation_index": 0,
+                          "cards": 0, "tier": None,
+                          "forvotes": forvotes, "against": against,
+                          "last_vote_committed": len(self.agenda_votes) == 4}
+        self._step_ag04()
+
+    def resume_agenda(self):
+        if self._s19_ag04 is None:
+            raise Blocked("no interrupted AG04 continuation")
+        self._reject_unfinished()
+        return self._step_ag04()
+
+    def _step_ag04(self):
+        # Only a genuine input interruption at the card menu is resumable.
+        c = self._s19_ag04
+        if c is None:
+            raise Blocked("AG04 continuation not active")
+        while True:
+            stage = c["phase"]
+            if stage == "grant":
+                before = self.snap()
+                for n in self.order:
+                    self.p(n).R += 2
+                self.record(None, "AG04_RESEARCH_SIMULTANEOUS", before,
+                            [[n, "R", 2] for n in self.order],
+                            boundary="one atomic four-country grant")
+                c["phase"] = "tx_before_batch"
+            elif stage == "tx_before_batch":
+                before = self.snap()
+                atoms = []
+                self._claim_tx(atoms)
+                self.record(None, "AG04_TX_PRE_BATCH", before, atoms,
+                            boundary="single TX decision after common grant")
+                c["phase"] = "card"
+            elif stage == "card":
+                if c["nation_index"] == len(self.order):
+                    c["phase"] = "finalize"
+                    continue
+                nation = self.order[c["nation_index"]]
+                p = self.p(nation)
+                tier = next((t for t, threshold in enumerate(THRESHOLDS, 1)
+                             if p.R >= threshold and not any(
+                                 x.startswith("T" + str(t) + "-")
+                                 for x in p.claimed)), None)
+                c["tier"] = tier
+                if tier is None:
+                    c["phase"] = "batch_end"
+                    continue
+                available = [v for v in TECH[tier] if v[0] not in self.tech_owners]
+                # Failed choice leaves all completed cards untouched and
+                # resumes at this exact nation and the refreshed tier.
+                try:
+                    cid, target, amount = self._choose_live_card(
+                        nation, tier, available, "AG04")
+                except (EOFError, KeyboardInterrupt, Illegal, Blocked) as exc:
+                    raise Blocked("AG04 human choice paused at " +
+                                  nation + " tier " + str(tier)) from exc
+                before = self.snap()
+                self.tech_owners[cid] = nation
+                p.claimed.append(cid)
+                self.apply_target(p, target, amount, tech=True)
+                self.record(nation, "AG04_TECH_CARD", before,
+                            [["CLAIM", cid], ["TECH_TIER", tier], [target, amount]],
+                            boundary="exclusive claim and full immediate effect; then eligibility recheck")
+                c["cards"] += 1
+                c["phase"] = "tx_after_card"
+            elif stage == "tx_after_card":
+                nation = self.order[c["nation_index"]]
+                before = self.snap()
+                atoms = []
+                self._claim_tx(atoms)
+                if atoms:
+                    self.record(nation, "AG04_TX_AFTER_CARD", before, atoms,
+                                boundary="first TX eligibility after full card effect")
+                c["phase"] = "card"
+            elif stage == "batch_end":
+                nation = self.order[c["nation_index"]]
+                before = self.snap()
+                self.record(nation, "AG04_TECH_BATCH", before,
+                            [["BATCH_DONE", nation, c["cards"]]],
+                            boundary="zero resource delta: country batch completed")
+                c["nation_index"] += 1
+                c["tier"] = None
+                c["cards"] = 0
+                c["phase"] = "card"
+            elif stage == "finalize":
+                before = self.snap()
+                atoms = [["TALLY", c["forvotes"], c["against"], "FOR"],
+                         ["AG04_CHILD_EVENTS_LEDGER_ONLY"]]
+                self.agenda_result = "FOR"
+                self.discard_pile.append(self.agenda_card)
+                atoms.append(["I_REMAIN_FOR_INDUSTRY", dict(self.influence)])
+                self.phase = "industry"
+                self.turn_phase = "INDUSTRY_OPEN"
+                self.industry_index = 0
+                self.refresh()
+                self.record(None, "AGENDA_RESOLVE", before, atoms,
+                            boundary="summary only for AG04; no duplicated child payments")
+                self._s19_ag04 = None
+                return True
+            else:
+                raise Blocked("unknown AG04 continuation stage: " + str(stage))
 
     def _choose_live_card(self, nation, tier, available, source):
         """Called only when the engine has a real eligible and unclaimed tier."""

@@ -61,7 +61,15 @@ def public_catalog(game, snap):
     for n, p in snap["players"].items():
         fixed_text, fixed_metric, fixed_target = FIXED_GOALS[n]
         optional = OPTIONAL_GOALS.get(p["objective"])
+        public_vp_events = []
+        for event in game.events:
+            before_vp = event.get("pre_state", {}).get("players", {}).get(n, {}).get("VP")
+            after_vp = event.get("post_state", {}).get("players", {}).get(n, {}).get("VP")
+            if isinstance(before_vp, int) and isinstance(after_vp, int) and after_vp != before_vp:
+                public_vp_events.append({"step": event["step"], "action": event["action"],
+                                         "delta": after_vp - before_vp})
         nations[n] = {
+            "public_vp_events": public_vp_events,
             "ability": NATION_ABILITIES[n],
             "fixed_goal": {"description": fixed_text, "current": p[fixed_metric],
                            "target": fixed_target, "achieved_now": p[fixed_metric] >= fixed_target},

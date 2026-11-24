@@ -30,7 +30,15 @@ def main():
         def click(v,i):
             c=v["choice"]
             expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
-            page.locator("#choices button").nth(i).click()
+            option=c["options"][i]
+            if isinstance(option,str) and option.startswith("place "):
+                aid=option.split()[1]
+                prefix=aid.split("-")[0]
+                category={"ECON":"경제","POL":"정치","MIL":"군사","TECH":"기술","REINFORCE":"증원","NU":"궁극기"}[prefix]
+                page.locator(".board-categories").get_by_role("button",name=category,exact=True).click()
+                page.locator('[data-action-id="%s"]' % aid).click()
+            else:
+                page.locator('#choices button[data-option-index="%s"]' % i).click()
             return wait(c["id"])
         while not any(str(o).startswith("place ") for o in v["choice"]["options"]):
             v=click(v,0)
@@ -67,7 +75,7 @@ def main():
             page.get_by_role("button",name="닫기",exact=True).click()
             assert oracle()==before and geometry()==boxes
         page.get_by_role("button",name="게임판",exact=True).click()
-        tile=page.locator("#board button").filter(has_text="ECON-GROWTH")
+        tile=page.locator('[data-action-id="ECON-GROWTH"]')
         expect(tile).to_be_enabled()
         tile.click();v=wait(v["choice"]["id"])
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",v["choice"]["id"])
@@ -76,6 +84,11 @@ def main():
         page.screenshot(path=str(out/"table-occupied.png"))
         print("TABLE_ACTION",json.dumps({"actor":session.game.current(),"snap":digest(session.game.snap()),"events":digest(session.game.events)}),flush=True)
         assert geometry()==boxes
+        frozen=oracle()
+        for title in ("경제","정치","군사","기술","증원","궁극기"):
+            page.locator(".board-categories").get_by_role("button",name=title,exact=True).click()
+            assert page.locator("#board-groups button").count() >= (2 if title in ("증원","궁극기") else 4)
+            assert oracle()==frozen
         browser.close()
     server.shutdown();server.server_close()
 if __name__=="__main__":main()

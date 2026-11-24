@@ -225,6 +225,8 @@ class Terminal:
         except (Illegal, Blocked) as exc:
             if getattr(game, "_s19_unfinished", None):
                 raise Blocked("S19 transaction incomplete: continuation BLOCKED") from exc
+            if getattr(game, "_s19_ag04", None) is not None:
+                raise Blocked("AG04 input paused; resume existing agenda, do not re-vote") from exc
             if game.snap() != before:
                 raise AssertionError("S19 invalid input mutated engine state") from exc
             self.errors += 1
@@ -275,6 +277,13 @@ class Terminal:
         # Reveal by original random engine draw. Actual AG04 FOR resolution
         # invokes live choices only for nations/tier that are now eligible.
         self.public(game)
+        if getattr(game, "_s19_ag04", None) is not None:
+            choice = self.choose("AG04 continuation pending", ["resume interrupted AG04"])
+            if choice != "resume interrupted AG04":
+                raise Blocked("AG04 resume not approved")
+            game.resume_agenda()
+            self.say(f"AGENDA result={game.agenda_result} (resumed)")
+            return
         card = game.begin_agenda()
         self.say(f"AGENDA revealed={card}, chair={game.agenda_chair}, vote order={game.vote_order()}")
         self.say("AG-01 industry G discount; AG-02 O+1 each; AG-03 P+10 each;"

@@ -9,7 +9,7 @@ from pathlib import Path
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
-PLAYER_FIELDS = ("G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
+PLAYER_FIELDS = ("initial_vp","G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
 ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) | {"MIL-VICTORY","REINFORCE-A","REINFORCE-B"})
 
 def public_state(game):
@@ -61,15 +61,28 @@ def public_catalog(game, snap):
     for n, p in snap["players"].items():
         fixed_text, fixed_metric, fixed_target = FIXED_GOALS[n]
         optional = OPTIONAL_GOALS.get(p["objective"])
+        # The event array contains nested child actions and summary/parent events.
+        # Compare each chronological POST balance to the last booked POST balance,
+        # not to its potentially stale PRE state, or child VP is counted twice.
         public_vp_events = []
+        last_vp = p["initial_vp"]
         for event in game.events:
-            before_vp = event.get("pre_state", {}).get("players", {}).get(n, {}).get("VP")
-            after_vp = event.get("post_state", {}).get("players", {}).get(n, {}).get("VP")
-            if isinstance(before_vp, int) and isinstance(after_vp, int) and after_vp != before_vp:
+            if event.get("legality") is False:
+                continue
+            post_vp = event.get("post_state", {}).get("players", {}).get(n, {}).get("VP")
+            if isinstance(post_vp, int) and post_vp != last_vp:
                 public_vp_events.append({"step": event["step"], "action": event["action"],
-                                         "delta": after_vp - before_vp})
+                                         "delta": post_vp - last_vp})
+                last_vp = post_vp
+        # No silent balancing entry. Expose reconciliation explicitly.
+        vp_reconciled = last_vp == p["VP"]
+        tx_owned = snap["tx_owner"] == n
         nations[n] = {
             "public_vp_events": public_vp_events,
+            "initial_vp": p["initial_vp"],
+            "vp_event_sum": sum(e["delta"] for e in public_vp_events),
+            "vp_reconciled": vp_reconciled,
+            "tx01_owned": tx_owned,
             "ability": NATION_ABILITIES[n],
             "fixed_goal": {"description": fixed_text, "current": p[fixed_metric],
                            "target": fixed_target, "achieved_now": p[fixed_metric] >= fixed_target},
@@ -93,6 +106,11 @@ def public_catalog(game, snap):
     military_rank = sorted(snap["players"], key=lambda n: (
         -snap["players"][n]["M"], -snap["players"][n]["B"], snap["players"][n]["VP"], n))
     return dict(nations=nations, military_rank=military_rank,
+                tx01={"id":"TX-01", "owner":snap["tx_owner"],
+                      "research_threshold":320,
+                      "vp_effect":"6라운드 정상 종료 최종 정산 시 연구력 R × 20%의 내림 정수 VP (floor(0.20 × R))",
+                      "scoring_phase":"6R NORMAL finalization only",
+                      "separate_from_regular_technology_tiers":True},
                 technology_tiers=[{"tier": tier, "threshold": THRESHOLDS[tier-1],
                                    "cards": [{"id": cid, "target": target, "amount": value,
                                               "owner": snap["tech_owners"].get(cid)}

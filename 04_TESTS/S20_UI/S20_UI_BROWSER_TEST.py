@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from S20_WEB_SERVER import Session, make_server, public_state
-from S19_HUMAN_CLI import Terminal
+from S19_HUMAN_CLI import Terminal, digest
 
 def main():
     session=Session(19001)
@@ -45,9 +45,15 @@ def main():
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
         page=browser.new_page(viewport={"width":1920,"height":1080})
+        Path("s20-evidence").mkdir(exist_ok=True)
+        print("Chromium",browser.version)
         page.goto(url)
+        page.get_by_role("button",name="새 게임 시작").wait_for()
+        page.screenshot(path="s20-evidence/menu.png")
         page.get_by_role("button",name="새 게임 시작").click()
         v=wait()
+        page.locator("#choices button").first.wait_for()
+        page.screenshot(path="s20-evidence/setup.png")
         old=v["choice"]["id"]
         assert send({"id":old,"index":-1})==400
         assert send({"id":old,"index":True})==400
@@ -60,6 +66,7 @@ def main():
         picks=[]
         while not any(str(o).startswith("place ") for o in v["choice"]["options"]):
             c=v["choice"];privacy(v)
+            page.wait_for_function("(v)=>document.querySelectorAll(\x27#choices button\x27).length===v.options.length && document.querySelector(\x27#prompt\x27).textContent===v.caption && !document.querySelector(\x27#choices button\x27).disabled",arg=c)
             page.locator("#choices button").first.click()
             picks.append(0)
             v=wait(c["id"])
@@ -67,7 +74,11 @@ def main():
         c=v["choice"];privacy(v)
         before=v["state"]
         i=next(i for i,o in enumerate(c["options"]) if str(o).startswith("place ECON-F :"))
-        page.locator("#board button").filter(has_text="ECON-F").click()
+        tile=page.locator("#board button").filter(has_text="ECON-F")
+        tile.wait_for()
+        page.wait_for_function("()=>Array.from(document.querySelectorAll(\x27#board button\x27)).some(b=>b.textContent.startsWith(\x27ECON-F\x27)&&!b.disabled)")
+        page.screenshot(path="s20-evidence/board-before.png")
+        tile.evaluate("(b)=>{b.click();b.click()}")
         picks.append(i)
         after=wait(c["id"])
         assert send({"id":c["id"],"index":i})==409
@@ -100,7 +111,8 @@ def main():
         assert replay.game.events==original
         page.get_by_text(after["choice"]["caption"],exact=True).wait_for()
         Path("s20-evidence").mkdir(exist_ok=True)
-        page.screenshot(path="s20-evidence/board.png",full_page=True)
+        page.screenshot(path="s20-evidence/board.png")
+        print("prefix",len(picks),digest(replay.game.snap()),digest(original))
         # Race two valid submissions for same pending prompt.
         c=after["choice"]
         with ThreadPoolExecutor(2) as pool:

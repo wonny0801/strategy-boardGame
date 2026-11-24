@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 jobs:
   s20-ui:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -50,9 +50,16 @@ jobs:
           path: /tmp/s19-*.txt
           if-no-files-found: warn
 
+      - name: Compile new server and tests
+        run: python -m py_compile 03_ENGINE/S20_WEB_SERVER.py 04_TESTS/S20_UI/*.py
+      - name: Stdlib HTTP transport
+        run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_HTTP_TEST.py | tee /tmp/s20-http.txt
       - name: Install browser test dependency
         run: |
+          cat /etc/os-release
+          python --version
           python -m pip install playwright==1.51.0
+          python -m playwright --version
           python -m playwright install --with-deps chromium
       - name: Actual HTTP and browser smoke
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-ui.txt
@@ -64,4 +71,5 @@ jobs:
           path: |
             s20-evidence/
             /tmp/s20-ui.txt
+            /tmp/s20-http.txt
           if-no-files-found: warn

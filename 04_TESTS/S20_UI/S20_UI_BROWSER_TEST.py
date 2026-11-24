@@ -293,7 +293,14 @@ def main():
             held_post[0][0].fulfill(response=held_post[0][1])
         assert delivered_post.value.status==200
         mark("held POST response event received; application consumption wait start")
-        page.wait_for_function("() => busy === false",timeout=15000)
+        # wait_for_function uses string evaluation blocked by the real CSP.
+        # Poll the same read-only page.evaluate already proven above, bounded
+        # by monotonic time and the process watchdog; retain the DOM oracle.
+        deadline=time.monotonic()+15
+        while page.evaluate("busy") is not False:
+            assert time.monotonic()<deadline,"POST receipt not consumed"
+            page.wait_for_timeout(50)
+        expect(page.locator("#choices button").first).to_be_enabled(timeout=15000)
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
         expect(page.locator("#notice")).to_have_text(q["feedback"])
         expect(page.locator("#notice")).to_have_attribute("data-revision",str(q["revision"]))

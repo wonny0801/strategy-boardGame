@@ -1,5 +1,10 @@
 # S19 — audited implementation and playtest evidence register
 
+## 현행 병합 상태 — 2026-11-24 (S20-A)
+
+PR #16 **MERGED**; main `5900f08290b729dd699478602355e20176259c5a`, final PR HEAD `d8d0ed639ec289aa85a43c02d9d88b9bd28c3a4d`, matching final CI [45315652267](https://github.com/wonny0801/strategy-boardGame/actions/runs/45315652267) SUCCESS (job 138181745654). 아래 병합 전 상태 및 승인 문구는 당시 기록이며 현행 상태가 아니다. G9 NOT RUN; S20-A 준비 및 리허설은 별도 기록. E25A/E26I 시험 한정, P10I 잠정, E43C 보류 유지.
+
+
 ## CURRENT — S19-R3-DOC / Director 4 pre-merge documentation review (2026-11-24)
 
 **Latest independently audited implementation:** S19-R3 code HEAD `aae8608fbc35c3bbe631b42ecbd19d790d391d98`. GitHub Actions **SUCCESS**: [#45314672322](https://github.com/wonny0801/strategy-boardGame/actions/runs/45314672322). Director 4 decision: **SCOPED IMPLEMENTATION APPROVED / P0 CLOSED IN TESTED PATHS / P1 DOCUMENTATION CHANGES REQUIRED**. Existing [Draft PR #16](https://github.com/wonny0801/strategy-boardGame/pull/16) remains **OPEN / UNMERGED**. Base `main=b402bc028aef6fec6c8d9c61cb877b69f8f98646` is unchanged.

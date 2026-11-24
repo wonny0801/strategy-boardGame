@@ -1,56 +1,152 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-const names={ECON:"경제",POL:"정치",MIL:"군사",TECH:"기술",REINFORCE:"증원",NU:"궁극기"};
-let view=null,busy=false,tab="게임판",last="";
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
+const button=(text,fn,disabled=false)=>{const b=el("button",text);b.disabled=disabled;b.addEventListener("click",fn);return b};
 const tabs=["게임판","거래소","군사","기술","정치","산업","국가 정보","행동 기록","규칙 도움말","설정"];
-let detailNation=null;
+const names={ECON:"경제",POL:"정치",MIL:"군사",TECH:"기술",REINFORCE:"증원",NU:"궁극기"};
 const colors=["#e5b258","#7bc89a","#e37c7c","#79a8e5"];
-const actionNames={"ECON-H-CASH":"긴급 재정","ECON-H-PROD":"대규모 생산","ECON-U-CASH":"재정 확보","ECON-U-DISC":"무역 할인","ECON-M-PROD":"생산 투자","ECON-M-DISC":"소규모 무역","ECON-F":"기본 재정","ECON-GROWTH":"경제 성장","ECON-MARKET-TAKEOVER":"거래소 인수","POL-H":"대규모 민생 지원","POL-U":"민생 지원","POL-M-FIX":"정치 영향력 I","POL-M-SCALE":"정치 영향력 II","POL-F":"기본 지지율","POL-SPECIAL":"정치 업적","MIL-H-S":"군사 보정 강화","MIL-U-O":"원유 확보","MIL-M-B1":"군비 증강 I","MIL-M-B2":"군비 증강 II","MIL-F":"기본 군비","MIL-VICTORY":"군사 즉시 승리","TECH-H":"집중 연구","TECH-U":"연구 지원","TECH-M1":"연구 I","TECH-M2":"연구 II","TECH-F":"기본 연구","TECH-INNOV":"기술 혁신","REINFORCE-A":"증원 A","REINFORCE-B":"증원 B"};
-const specialIds=["ECON-GROWTH","ECON-MARKET-TAKEOVER","POL-SPECIAL","TECH-INNOV","MIL-VICTORY"];
-function actionName(a){return actionNames[a]||"국가 궁극기"}
-function choiceLabel(o){if(typeof o!=="string")return String(o);if(o.startsWith("place "))return actionName(o.split(" ")[1])+" · "+o.split(" ")[1];if(o.startsWith("purchase oil"))return "원유 구매 · "+o;if(o.startsWith("approve "))return "업적 승인 · "+o;if(o==="finish action")return "행동 종료 · "+o;if(o==="continue action")return "계속 · "+o;return o}
-
-const labels={VP:"★ VP",G:"● 골드",O:"◆ 원유",P:"♥ 지지율",B:"기본 군사",M:"⚔ 군사",R:"연구",Q:"생산 Q",workers:"일꾼",temp:"임시",objective:"선택 목표",used:"궁극기 사용",claimed:"보유 기술",rate:"생산력",I:"영향력",final_breakdown:"최종 점수"};
-function fmt(v){return v==null?"—":typeof v==="object"?JSON.stringify(v):String(v)}
-function detail(n){detailNation=n;const d=$("detail-content"),s=view.state,p=s.players[n];d.replaceChildren(el("h2",(s.nation_names?.[n]||n)+" · "+n+" 공개 정보"));const grid=el("div",undefined,"detail-grid");for(const [k,v] of Object.entries(p))grid.append(el("p",(labels[k]||k)+" : "+fmt(v)));grid.append(el("p","산업 단계 "+fmt(s.industry_levels[n])),el("p","원유 가격 "+fmt(s.oil_prices?.[n])),el("p","원유 유지비 "+fmt(s.upkeep?.[n])));d.append(grid);if(!$("detail").open)$("detail").showModal()}
+const actionNames={"ECON-H-CASH":"긴급 재정","ECON-H-PROD":"대규모 생산","ECON-U-CASH":"재정 확보","ECON-U-DISC":"무역 할인","ECON-M-PROD":"생산 투자","ECON-M-DISC":"소규모 무역","ECON-F":"기본 재정","ECON-GROWTH":"경제 성장","ECON-MARKET-TAKEOVER":"거래소 인수","POL-H":"대규모 민생 지원","POL-U":"민생 지원","POL-M-FIX":"정치 영향력 I","POL-M-SCALE":"정치 영향력 II","POL-F":"기본 지지율","POL-SPECIAL":"정치 업적","MIL-H-S":"군사 보정 강화","MIL-U-O":"원유 확보","MIL-M-B1":"군비 증강 I","MIL-M-B2":"군비 증강 II","MIL-F":"기본 군비","MIL-VICTORY":"군사 즉시 승리","TECH-H":"집중 연구","TECH-U":"연구 지원","TECH-M1":"연구 I","TECH-M2":"연구 II","TECH-F":"기본 연구","TECH-INNOV":"기술 혁신","REINFORCE-A":"증원 A","REINFORCE-B":"증원 B","NU-01":"국가 궁극기 I","NU-02":"국가 궁극기 II","NU-03":"국가 궁극기 I","NU-04":"국가 궁극기 II","NU-05":"국가 궁극기 I","NU-06":"국가 궁극기 II","NU-07":"국가 궁극기 I","NU-08":"국가 궁극기 II"};
+const specialIds=new Set(["ECON-GROWTH","ECON-MARKET-TAKEOVER","POL-SPECIAL","TECH-INNOV","MIL-VICTORY"]);
+const labels={VP:"★ VP",G:"● 골드",O:"◆ 원유",P:"♥ 지지율",B:"기본 군사",M:"⚔ 군사",R:"연구",Q:"생산 Q",workers:"일꾼",temp:"임시",objective:"선택 목표",used:"궁극기 사용",claimed:"보유 기술",rate:"생산 효율",I:"영향력",final_breakdown:"최종 점수"};
+const fmt=x=>x==null?"미확인":typeof x==="object"?JSON.stringify(x):String(x);
+const actionName=id=>actionNames[id]||id;
+const isPlace=o=>typeof o==="string"&&o.startsWith("place ");
+const placeId=o=>isPlace(o)?o.split(" ")[1]:null;
+const choiceLabel=o=>{if(typeof o!=="string")return String(o);if(isPlace(o))return actionName(placeId(o))+" · "+placeId(o);if(o.startsWith("purchase oil"))return "원유 구매 · "+o;if(o.startsWith("approve "))return "업적 승인 · "+o;if(o==="finish action")return "행동 종료";if(o==="continue action")return "계속 진행";return o};
+let view=null,busy=false,tab="게임판",last="",detailNation=null,boardGroup="경제",choicePage=0;
+const PAGE_SIZE=8;
+const catalog=()=>view?.state?.public_catalog||{};
+const choice=()=>view?.choice;
+const livePlacementIndexes=()=>new Map((choice()?.options||[]).map((o,i)=>[placeId(o),i]).filter(([a])=>a));
+function appendRows(node,entries){for(const [k,v] of entries){const p=el("p");p.append(el("strong",k+" : "),el("span",fmt(v)));node.append(p)}return node}
+function section(parent,title,entries){const area=el("section",undefined,"detail-section");area.append(el("h3",title));appendRows(area,entries);parent.append(area);return area}
+function detail(n){
+ detailNation=n;const s=view.state,p=s.players[n],m=catalog().nations?.[n]||{};
+ const d=$("detail-content");d.replaceChildren(el("h2",(s.nation_names?.[n]||n)+" · "+n+" 공개 정보"));
+ section(d,"국가 특성 및 공개 목표",[
+  ["고유 능력",m.ability||"현재 공개 자료에서 확인 불가"],
+  ["고정 목표",m.fixed_goal?.description||"미확인"],
+  ["고정 목표 현재 수치",m.fixed_goal?fmt(m.fixed_goal.current)+" / "+fmt(m.fixed_goal.target):"미확인"],
+  ["선택 목표",m.optional_goal?.id||p.objective||"미확인"],
+  ["선택 목표 조건",m.optional_goal?.description||"미확인"],
+  ["선택 목표 진행",m.optional_goal?fmt(m.optional_goal.current)+" / "+fmt(m.optional_goal.target):"미확인"],
+  ["목표 확정 판정","6R 최종 정산 시 엔진에서 수행"]]);
+ section(d,"궁극기 (국가당 2종)",(m.ultimates||[]).map(u=>[u.id+" · "+u.effect,(u.used?"사용 완료":"미사용")+" · "+u.condition]));
+ section(d,"보유 기술",m.technology?.length?m.technology.map(t=>[t.id+" (단계 "+t.tier+")",t.effect.target+" +"+t.effect.amount]):[["보유 기술","없음"]]);
+ section(d,"자원·생산력·정치",[
+  ["골드",p.G],["원유",p.O],["생산력 Q",p.Q],["골드 지급 효율",p.rate],["연구력",p.R],
+  ["지지율",p.P],["정치 패널티",m.approval_status||"미확인"],["정치 영향력",s.influence?.[n]],
+  ["기본 일꾼",p.workers],["임시 일꾼",p.temp],["산업 단계",s.industry_levels?.[n]]]);
+ section(d,"군사·원유 유지비",[
+  ["기본 군사력 B",p.B],["유효 군사력 M",p.M],
+  ["군사 보정",m.military_modifiers?.map(t=>t.name+" "+t.value).join(" / ")||"미확인"],
+  ["원유 유지비",s.upkeep?.[n]],["원유 구매 단가",s.oil_prices?.[n]]]);
+ section(d,"점수 원천",[["현재 VP",p.VP],["최종 정산 세부 원장",Object.keys(m.vp_breakdown||{}).length?fmt(m.vp_breakdown):"최종 정산 전"],["라운드별 VP 원천","현재 공개 데이터에서 항목별 집계 미제공"]]);
+ if(!$("detail").open)$("detail").showModal();
+}
 $("close-detail").addEventListener("click",()=>{$("detail").close();detailNation=null});
 $("detail").addEventListener("close",()=>{detailNation=null});
-
 async function post(path,data){
- if(busy)return;busy=true;render();
- try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":view.token},body:JSON.stringify(data)});if(!r.ok)$("transport-notice").textContent="요청 거절: "+r.status;else $("transport-notice").textContent="입력 접수 — 엔진 처리 결과 확인 중";}
- catch(e){$("transport-notice").textContent="서버 연결 오류";}finally{await refresh();busy=false;render();if(view.choice?.id!==data.id||view.status!=="running")$("transport-notice").textContent="";}
+ if(busy||!view)return;busy=true;render();
+ try{
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":view.token},body:JSON.stringify(data)});
+  $("transport-notice").textContent=r.ok?"입력 접수 — 엔진 결과 확인 중":"요청 거절: "+r.status;
+ }catch(e){$("transport-notice").textContent="서버 연결 오류";}
+ finally{await refresh();busy=false;render();if(view.choice?.id!==data.id||view.status!=="running")$("transport-notice").textContent="";}
 }
 function choose(id,index){if(!busy&&view.choice?.id===id)post("/api/choice",{id,index});}
-function button(label,fn,disabled=false){const b=el("button",label);b.disabled=disabled;b.addEventListener("click",fn);return b}
+function choiceButton(o,i,c){const b=button(choiceLabel(o),()=>choose(c.id,i),busy);b.dataset.optionIndex=String(i);b.dataset.promptId=c.id;return b}
+function renderChoices(){
+ const c=view.choice,choices=$("choices");choices.dataset.promptId=c?.id||"";
+ $("prompt").textContent=c?.caption||(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기");
+ const list=(c?.options||[]).map((o,i)=>({o,i})).filter(({o})=>tab!=="게임판"||!isPlace(o)||!view.state.board?.some(a=>a.id===placeId(o)));
+ const pageCount=Math.max(1,Math.ceil(list.length/PAGE_SIZE));choicePage=Math.min(choicePage,pageCount-1);
+ const visible=list.slice(choicePage*PAGE_SIZE,(choicePage+1)*PAGE_SIZE);
+ choices.replaceChildren(...visible.map(({o,i})=>choiceButton(o,i,c)));
+ if(pageCount>1){const pager=el("div",undefined,"choice-page");
+  pager.append(button("이전",()=>{choicePage--;renderChoices()},choicePage===0),el("span",(choicePage+1)+" / "+pageCount),button("다음",()=>{choicePage++;renderChoices()},choicePage===pageCount-1));
+  choices.append(pager);
+ }
+ if(tab==="게임판"&&list.length===0&&(c?.options||[]).some(isPlace)){
+  choices.append(el("p","게임판의 활성 행동칸에서 선택하세요. 다른 메뉴에서는 공통 선택을 사용할 수 있습니다."));
+ }
+}
+function board(){
+ const s=view.state,c=view.choice,available=livePlacementIndexes();
+ const switcher=el("div",undefined,"board-categories");
+ Object.values(names).forEach(title=>{const b=button(title,()=>{boardGroup=title;renderBoard()});b.className=boardGroup===title?"active":"";switcher.append(b)});
+ $("board").append(switcher);
+ const holder=el("div");holder.id="board-groups";$("board").append(holder);renderBoard();
+}
+function renderBoard(){
+ const s=view.state,c=view.choice,available=livePlacementIndexes(),holder=$("board-groups");
+ if(!holder)return;holder.replaceChildren();
+ const groupKey=Object.keys(names).find(k=>names[k]===boardGroup)||"ECON";
+ const all=(s.board||[]).filter(a=>a.id.startsWith(groupKey+"-"));
+ const tiles=el("div",undefined,"tiles board-tiles");
+ for(const a of all){
+  const idx=available.get(a.id),owner=s.occupied?.[a.id],closed=s.closed?.includes(a.id);
+  const availableNow=idx!==undefined&&!busy,locked=a.round_locked,ult=a.id.startsWith("NU-");
+  const b=button(actionName(a.id)+" · "+a.id,()=>choose(c.id,idx),!availableNow);
+  b.dataset.actionId=a.id;if(idx!==undefined)b.dataset.optionIndex=String(idx);if(c)b.dataset.promptId=c.id;
+  b.className=closed?"closed":owner?"occupied":availableNow?"active":"unavailable";
+  let state=closed?"영구 폐쇄":owner?"● "+owner+" 일꾼 점유":locked?"라운드 미개방":availableNow?"선택 가능":ult?"소유 국가·조건 또는 사용 상태 확인 필요":"현재 선택 불가";
+  b.append(el("small",state),el("small",(a.unlimited?"무제한 · ":"")+(specialIds.has(a.id)?"특수 행동 · ":"")+(a.description||"상세 조건 미확인")));
+  b.title=a.description||state;tiles.append(b);
+ }
+ holder.append(tiles);
+ if(!all.length)holder.append(el("p","현재 표시 가능한 행동칸이 없습니다."));
+}
 function render(){
+ if(!view)return;
  const s=view.state,c=view.choice;
- $("notice").textContent=view.feedback||"";
- $("notice").dataset.revision=String(view.revision);
+ $("notice").textContent=view.feedback||"";$("notice").dataset.revision=String(view.revision);
  $("phase").textContent=(s.round===undefined?"게임 준비":s.round+" / 6 라운드 · "+s.phase+" · "+(s.turn||""))+" · "+view.status+" · 결정권자 "+(c?.actor||"—");
- $("tabs").replaceChildren(...tabs.map(t=>{const b=button(t,()=>{tab=t;render()});if(t===tab)b.className="active";return b}));
+ $("tabs").replaceChildren(...tabs.map(t=>{const b=button(t,()=>{tab=t;choicePage=0;render()});if(t===tab)b.className="active";return b}));
  $("nations").replaceChildren();
- Object.entries(s.players||{}).sort(([a],[b])=>a.localeCompare(b)).forEach(([n,p],i)=>{const a=el("article");a.dataset.nation=n;a.style.borderColor=colors[i];a.dataset.active=String(s.turn===n);a.dataset.decider=String(c?.actor===n);const title=button(["◆","●","▲","■"][i]+" "+(s.nation_names?.[n]||n)+" "+n,()=>detail(n));title.className="nation-title";a.append(title,el("small",(s.turn===n?"현재 행동국 ":"")+(c?.actor===n?"실제 결정권자":"")));const stats=el("div",undefined,"stats");for(const k of ["VP","G","O","P","workers","temp","M","R"])stats.append(el("span",labels[k]+" "+fmt(p[k])));stats.append(el("span","산업 "+fmt(s.industry_levels[n])));a.append(stats);$("nations").append(a)});
+ Object.entries(s.players||{}).sort(([a],[b])=>a.localeCompare(b)).forEach(([n,p],i)=>{
+  const a=el("article");a.dataset.nation=n;a.style.borderColor=colors[i];a.dataset.active=String(s.turn===n);a.dataset.decider=String(c?.actor===n);
+  const title=button(["◆","●","▲","■"][i]+" "+(s.nation_names?.[n]||n)+" "+n,()=>detail(n));title.className="nation-title";
+  a.append(title,el("small",(s.turn===n?"현재 행동국 ":"")+(c?.actor===n?"실제 결정권자":"")));
+  const stats=el("div",undefined,"stats");for(const k of ["VP","G","O","P","workers","temp","M","R"])stats.append(el("span",labels[k]+" "+fmt(p[k])));
+  stats.append(el("span","산업 "+fmt(s.industry_levels?.[n])));a.append(stats);$("nations").append(a);
+ });
  $("board").replaceChildren(el("h2",tab));
- if(view.status==="menu"){$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy)); }
- else if(tab==="게임판"){
- const groups=el("div",undefined,"groups");
- for(const [prefix,title] of Object.entries(names)){const g=el("div",undefined,"group"),tiles=el("div",undefined,"tiles");g.append(el("h2",title),tiles);
- for(const a of (s.board||[]).filter(a=>a.id.startsWith(prefix+"-"))){const index=(c?.options||[]).findIndex(o=>typeof o==="string"&&o.startsWith("place "+a.id+" :"));const owner=s.occupied?.[a.id],closed=s.closed?.includes(a.id);const b=button((actionName(a.id))+" · "+a.id,()=>choose(c.id,index),index<0||busy);b.className=closed?"closed":owner?"occupied":index>=0?"active":"";b.append(el("small",closed?"영구 폐쇄":owner?"● 일꾼 · 점유 "+owner:a.round_locked?"라운드 미개방":index>=0?"선택 가능":"현재 선택 불가"),el("small",(a.unlimited?"무제한 · ":"")+a.description));tiles.append(b)}groups.append(g)}$("board").append(groups);
- }else if(tab==="거래소"){$("board").append(el("p","소유국 "+(s.market_owner||"없음")+" · 수수료 U "+(s.U??"—")),el("p","구매 및 인수 승인은 현재 엔진 선택을 이용합니다."));for(const [n,p] of Object.entries(s.players||{}))$("board").append(el("article",n+" · 골드 "+p.G+" · 원유 "+p.O+" · 구매 단가 "+fmt(s.oil_prices?.[n])));}
- else if(tab==="군사"){ $("board").append(el("p","군사 특수칸: "+fmt(s.occupied?.["MIL-VICTORY"])+" · 즉시 승리 조건과 판정은 엔진 기준")); Object.entries(s.players||{}).sort((a,b)=>b[1].M-a[1].M).forEach(([n,p])=>$("board").append(el("article",n+" · 기본 B "+p.B+" · 유효 M "+p.M+" · 유지비 "+fmt(s.upkeep?.[n])+" · 보정 S "+fmt(p.S)+" / C "+fmt(p.C)))); }
- else if(tab==="기술")Object.entries(s.tech_owners||{}).forEach(([k,v])=>$("board").append(el("article",k+" · "+v)));
- else if(tab==="정치")$("board").append(el("article","공개 안건 "+(s.agenda_card||"없음")+" · 의장 "+fmt(s.agenda_chair)));
- else if(tab==="산업")Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 단계 "+v)));
- else if(tab==="국가 정보"){for(const n of Object.keys(s.players||{}))$("board").append(button(n+" 공개 상세",()=>detail(n)))}
+ if(view.status==="menu")$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));
+ else if(tab==="게임판")board();
+ else if(tab==="거래소"){
+  const m=catalog().market_acquisition||{};
+  section($("board"),"거래소 현황",[["소유국",s.market_owner||"없음"],["누적 수수료 U",s.U],["거래소 인수 조건",m.description||"정보 미제공"],["수수료 정산",m.fee_rule||"정보 미제공"]]);
+  for(const [n,p] of Object.entries(s.players||{}))section($("board"),n+" 구매 정보",[["골드",p.G],["원유",p.O],["현재 구매 단가",s.oil_prices?.[n]]]);
+  const available=(c?.options||[]).filter(o=>typeof o==="string"&&(o.startsWith("purchase oil")||o.startsWith("approve ECON-MARKET-TAKEOVER")));
+  $("board").append(el("p",available.length?"현재 선택 패널에서 구매·승인을 실행할 수 있습니다.":"현재 prompt에 구매·승인 선택이 없습니다. 해당 행동 경계에서 엔진 선택으로 제공됩니다."));
+ }
+ else if(tab==="군사"){
+  const rank=catalog().military_rank||Object.keys(s.players||{}).sort((a,b)=>s.players[b].M-s.players[a].M);
+  $("board").append(el("p",catalog().military_victory?.description||"군사 즉시 승리 판정은 엔진 권한입니다."));
+  $("board").append(el("p","군사 특수칸 점유: "+fmt(s.occupied?.["MIL-VICTORY"])));
+  rank.forEach((n,i)=>{const p=s.players[n];section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"]])});
+ }
+ else if(tab==="기술"){
+  for(const t of catalog().technology_tiers||[])section($("board"),"기술 단계 "+t.tier+" · 연구력 "+t.threshold,t.cards.map(a=>[a.id,a.target+" +"+a.amount+" · "+(a.owner||"미선점")]));
+ }
+ else if(tab==="정치")section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["영향력",s.influence||{}]]);
+ else if(tab==="산업"){
+  for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
+  Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 현재 단계 "+v)));
+ }
+ else if(tab==="국가 정보")Object.keys(s.players||{}).forEach(n=>$("board").append(button(n+" 공개 상세",()=>detail(n))));
  else if(tab==="행동 기록"){const events=el("div");events.id="events";$("board").append(events)}
  else if(tab==="설정")$("board").append(el("p","로컬 공유 화면 · 1920×1080 기준 · 서버 재시작 복구 미지원"));
- else $("board").append(el("p","시험 프로필: E25A/E26I trial, P10I provisional. 행동 판정은 엔진이 수행합니다. 새로고침은 현재 선택을 유지하지만 서버 종료는 복구되지 않습니다."));
- $("choices").dataset.promptId=c?.id||"";
- $("prompt").textContent=c?.caption||(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+s.ended:"선택 대기");
- $("choices").replaceChildren(...(c?.options||[]).map((o,i)=>{const b=button(choiceLabel(o),()=>choose(c.id,i),busy);b.dataset.index=i;return b}));
+ else $("board").append(el("p","E25A/E26I 시험 승인, P10I 임시. 모든 행동은 엔진이 판정하며 메뉴 열람은 게임 상태를 변경하지 않습니다."));
+ renderChoices();
  $("events")?.replaceChildren(...(s.events||[]).map(e=>el("div",e.step+" · "+(e.player||"공통")+" · "+e.action)));
 }
-async function refresh(){try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw Error();const next=await r.json();if(view&&next.revision<view.revision)return;const key=JSON.stringify(next);view=next;if(key!==last){last=key;render()}else{$("notice").textContent=view.feedback||"";}}catch(e){$("transport-notice").textContent="서버에 연결할 수 없습니다."}}
+async function refresh(){
+ try{
+  const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw Error();
+  const next=await r.json();if(view&&next.revision<view.revision)return;
+  const key=JSON.stringify(next);view=next;if(key!==last){last=key;choicePage=0;render()}else{$("notice").textContent=view.feedback||"";}
+ }catch(e){$("transport-notice").textContent="서버에 연결할 수 없습니다.";}
+}
 refresh();setInterval(refresh,500);

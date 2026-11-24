@@ -1,7 +1,7 @@
 """Stdlib-only transport checks, no browser dependency."""
-import json, threading, time, urllib.request, urllib.error
+import copy, json, math, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
-from S20_WEB_SERVER import Session,make_server
+from S20_WEB_SERVER import Session,make_server,public_state,public_catalog
 from S19_HUMAN_CLI import digest
 
 def main():
@@ -40,6 +40,45 @@ def main():
         assert m["military_modifiers"][1]["value"]==v["state"]["players"][n]["C"]
         assert isinstance(m["technology"],list)
     assert public["market_acquisition"]["owner"]==v["state"]["market_owner"]
+    # Real HTTP state from a legal started game: initial VP is not an event.
+    assert public["tx01"]["id"]=="TX-01"
+    assert public["tx01"]["owner"]==s.game.tx_owner is None
+    assert public["tx01"]["separate_from_regular_technology_tiers"] is True
+    assert all("TX-01" not in {card["id"] for tier in public["technology_tiers"] for card in tier["cards"]}
+               for _ in [0])
+    for n in public["nations"]:
+        m=public["nations"][n]
+        assert m["initial_vp"]==s.game.p(n).initial_vp==v["state"]["players"][n]["initial_vp"]
+        assert m["vp_reconciled"] is True
+        assert m["initial_vp"]+m["vp_event_sum"]==v["state"]["players"][n]["VP"]
+        assert m["tx01_owned"] is False
+        assert "pre_state" not in json.dumps(m) and "post_state" not in json.dumps(m)
+    # Explicit synthetic projection oracle, not a claim of a legal TX claim route.
+    synthetic=copy.deepcopy(s.game)
+    target="N04"
+    start=synthetic.p(target).VP
+    synthetic.tx_owner=target
+    synthetic.p(target).R=330
+    synthetic.p(target).VP=start+6
+    synthetic.events=[
+        {"step":1,"action":"SYNTHETIC_CHILD","legality":True,
+         "post_state":{"players":{target:{"VP":start+4}}}},
+        {"step":2,"action":"SYNTHETIC_PARENT_SUMMARY","legality":True,
+         "pre_state":{"players":{target:{"VP":start}}},
+         "post_state":{"players":{target:{"VP":start+4}}}},
+        {"step":3,"action":"SYNTHETIC_NEXT","legality":True,
+         "post_state":{"players":{target:{"VP":start+6}}}},
+    ]
+    projection=public_catalog(synthetic,synthetic.snap())
+    ledger=projection["nations"][target]
+    assert projection["tx01"]["owner"]==target and ledger["tx01_owned"] is True
+    assert [e["delta"] for e in ledger["public_vp_events"]]==[4,2]
+    assert [e["step"] for e in ledger["public_vp_events"]]==[1,3]
+    assert ledger["vp_reconciled"] and ledger["initial_vp"]+ledger["vp_event_sum"]==start+6
+    assert math.floor(.20*synthetic.p(target).R)==66
+    assert s.game.tx_owner is None and before==(digest(s.game.snap()),digest(s.game.events))
+    print("PASS R3 real initial-VP HTTP reconciliation; synthetic TX owner/VP dedup PROJECTION ONLY",flush=True)
+
     assert before==(digest(s.game.snap()),digest(s.game.events))
     print("PASS read-only structured public details and no engine mutations",flush=True)
     detached=s.snapshot(); actor=v["state"]["turn"]

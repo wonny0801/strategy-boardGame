@@ -66,6 +66,9 @@ def main():
                 expect(page.locator(sel)).to_be_visible()
             return boxes
         boxes=geometry();print("TABLE_GEOMETRY",json.dumps(boxes),flush=True)
+        for n in boxes:
+            expect(page.locator('[data-nation="%s"] .nation-title'%n)).to_contain_text(n)
+            assert page.locator('[data-nation="%s"] .nation-title'%n).inner_text().count(n)==1
         place_indices=[i for i,o in enumerate(v["choice"]["options"]) if isinstance(o,str) and o.startswith("place ")]
         visible_indices=[int(x.get_attribute("data-option-index")) for x in page.locator('#choices button[data-option-index]').all()]
         assert all(i not in visible_indices for i in place_indices)
@@ -83,6 +86,10 @@ def main():
                 expect(page.locator("#board")).to_contain_text("원유 유지비")
             if menu=="기술":
                 expect(page.locator("#board")).to_contain_text("기술 단계")
+                expect(page.locator("#board")).to_contain_text("TX-01 · 독점 최상위 기술")
+                expect(page.locator("#board")).to_contain_text("연구력 R × 20%")
+                expect(page.locator("#board")).to_contain_text("미소유")
+                assert not any(a["id"]=="TX-01" for tier in v["state"]["public_catalog"]["technology_tiers"] for a in tier["cards"])
             assert oracle()==before
             assert geometry()==boxes
             page.screenshot(path=str(out/("table-menu-%02d.png"%i)))
@@ -91,6 +98,12 @@ def main():
             expect(page.locator("#detail")).to_be_visible()
             for heading in ("국가 특성 및 공개 목표","궁극기 (국가당 2종)","보유 기술","자원·생산력·정치","군사·원유 유지비","점수 원천"):
                 expect(page.locator("#detail")).to_contain_text(heading)
+            expect(page.locator("#detail h2")).to_have_text(n+" 공개 정보")
+            expect(page.locator("#detail")).to_contain_text("TX-01 독점 기술")
+            expect(page.locator("#detail")).to_contain_text("초기 VP")
+            expect(page.locator("#detail")).to_contain_text("원장 합산 일치")
+            assert page.locator("#detail").inner_text().count(n+" "+n)==0
+            assert v["state"]["public_catalog"]["nations"][n]["vp_reconciled"] is True
             page.screenshot(path=str(out/("table-detail-"+n+".png")))
             page.get_by_role("button",name="닫기",exact=True).click()
             assert oracle()==before and geometry()==boxes

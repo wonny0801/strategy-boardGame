@@ -125,7 +125,7 @@ function render(){
   const rank=catalog().military_rank||Object.keys(s.players||{}).sort((a,b)=>s.players[b].M-s.players[a].M);
   $("board").append(el("p",catalog().military_victory?.description||"군사 즉시 승리 판정은 엔진 권한입니다."));
   $("board").append(el("p","군사 특수칸 점유: "+fmt(s.occupied?.["MIL-VICTORY"])));
-  rank.forEach((n,i)=>{const p=s.players[n];section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"]])});
+  rank.forEach((n,i)=>{const p=s.players[n];section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"],["공개 승리 조건 (엔진 판정 아님)",catalog().military_victory?.public_checkpoints?.[n]||"미확인"]])});
  }
  else if(tab==="기술"){
   for(const t of catalog().technology_tiers||[])section($("board"),"기술 단계 "+t.tier+" · 연구력 "+t.threshold,t.cards.map(a=>[a.id,a.target+" +"+a.amount+" · "+(a.owner||"미선점")]));

@@ -30,16 +30,32 @@ class BrowserTerminal(Terminal):
         self.session = session
         self.game = None
         self.feedback = ""
+        self.last_rejection = None  # operator/test only; never serialized
 
     def submit(self, game, method, *args, **kwargs):
         self.feedback = ""
         event_count = len(game.events)
+        before = game.snap() if method == "approve" else None
         result = super().submit(game, method, *args, **kwargs)
-        if not result:
+        # Legacy Game.approve can return a truthy record with legality=False.
+        # Terminal.submit only treats literal False as rejection. Normalize
+        # the direct approval record here, not nested child events of place.
+        direct_rejection = method == "approve" and any(
+            e.get("legality") is False and e.get("player") == args[0]
+            and e.get("action") == "APPROVE_" + args[1]
+            for e in game.events[event_count:])
+        if direct_rejection:
+            if game.snap() != before:
+                raise AssertionError("Rejected approval changed gameplay state")
+            if result:
+                self.errors += 1
+        if not result or direct_rejection:
             # Map only known public rejection classes, never arbitrary exception text.
             reasons = {"threshold/cost unmet": "threshold or cost unmet", "not reserved or already closed": "reservation unavailable", "historical mode / reservation / B60 / G120 / prior owner": "market acquisition conditions unmet", "illegal boundary / foreign player / ended": "action not permitted at this boundary"}
             reason = next((reasons[e.get("skip_reason")] for e in reversed(game.events[event_count:]) if not e.get("legality") and e.get("skip_reason") in reasons), "conditions not met or action not permitted")
             self.feedback = "Engine rejected: " + method + " — " + reason + "; choose again if available."
+            self.last_rejection = dict(method=method, terminal_result=result, direct_rejection=direct_rejection, reason=reason, feedback=self.feedback)
+            return False
         return result
 
     def public(self, game):

@@ -17,3 +17,7 @@
 .choice-page{display:flex;align-items:center;gap:8px;width:100%;justify-content:center}
 .choice-page button{min-width:75px;text-align:center}
 #nations article small{display:block;min-height:15px}
+
+.military-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.military-cards .detail-section{margin:0;padding:8px}
+.military-cards .detail-section p{font-size:13px;margin:2px 0;line-height:1.3}

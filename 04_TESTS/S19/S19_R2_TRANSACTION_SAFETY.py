@@ -33,8 +33,11 @@ def eligible_action(fault):
     steps=g.step
     try:
         g.place("N04","TECH-H")
-    except Blocked as err:
-        assert "interrupted" in str(err),str(err)
+    except (Blocked, RuntimeError) as err:
+        if fault=="exception":
+            assert isinstance(err,RuntimeError)
+        else:
+            assert isinstance(err,Blocked) and "interrupted" in str(err),str(err)
     else: raise AssertionError("expected callback failure")
     assert calls==[("N04",1,"ACTION")],calls
     assert g.snap()==before,(fault,"gameplay changed")

@@ -30,6 +30,9 @@ def ag04_game(interrupt=None,synthetic=False,tx_mode=None):
                     provider.did=True
                     raise EOFError("synthetic tier2 pause")
                 return "T2-02"
+        if interrupt=="invalid_card" and len(calls)==1 and not getattr(provider,"did",False):
+            provider.did=True
+            return "T1-99"
         if interrupt in ("before_first","after_first") and len(calls)==(1 if interrupt=="before_first" else 2):
             if not getattr(provider,"did",False):
                 provider.did=True
@@ -58,13 +61,18 @@ def ag04_game(interrupt=None,synthetic=False,tx_mode=None):
         ui.agenda(g)  # CLI explicit resume command, never second vote
     assert g.agenda_result=="FOR" and g.phase=="industry"
     assert g._s19_ag04 is None
+    state=g.snap();old_events=list(g.events)
+    try:g.resume_agenda()
+    except Blocked:pass
+    else:raise AssertionError("duplicate AG04 resume succeeded")
+    assert state==g.snap() and old_events==g.events
     assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
     assert len([e for e in g.events if e["action"]=="AGENDA_RESOLVE"])>=1
     return g,calls
 
 def check_ag04():
     base,_=ag04_game()
-    for name in ("before_first","after_first","last_card","tx_before","tx_pre_card","tx_after"):
+    for name in ("before_first","after_first","invalid_card","last_card","tx_before","tx_pre_card","tx_after"):
         resumed,calls=ag04_game(name)
         assert resumed.snap()==base.snap(),(name,"snapshot divergence")
         assert resumed.events==base.events,(name,"event divergence")
@@ -166,6 +174,11 @@ def tech_child_game(interrupt=False):
         ui.actions(g)
         assert len([e for e in g.events if e["action"]=="PURCHASE_OIL" and e["legality"]])==1
     assert sc.did_purchase
+    state=g.snap();old_events=list(g.events)
+    try:g.resume_place()
+    except Blocked:pass
+    else:raise AssertionError("duplicate parent resume succeeded")
+    assert state==g.snap() and old_events==g.events
     return g
 
 def check_parent_tech_tail():

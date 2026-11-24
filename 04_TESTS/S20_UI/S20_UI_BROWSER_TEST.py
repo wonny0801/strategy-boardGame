@@ -66,7 +66,7 @@ def main():
         picks=[]
         while not any(str(o).startswith("place ") for o in v["choice"]["options"]):
             c=v["choice"];privacy(v)
-            page.wait_for_function("(v)=>document.querySelectorAll(\x27#choices button\x27).length===v.options.length && document.querySelector(\x27#prompt\x27).textContent===v.caption && !document.querySelector(\x27#choices button\x27).disabled",arg=c)
+            page.wait_for_function("(id)=>document.querySelector(\x27#choices\x27).dataset.promptId===id && !document.querySelector(\x27#choices button\x27).disabled",arg=c["id"])
             page.locator("#choices button").first.click()
             picks.append(0)
             v=wait(c["id"])
@@ -79,6 +79,19 @@ def main():
         tile.wait_for()
         page.wait_for_function("()=>Array.from(document.querySelectorAll(\x27#board button\x27)).some(b=>b.textContent.startsWith(\x27ECON-F\x27)&&!b.disabled)")
         page.screenshot(path="s20-evidence/board-before.png")
+        # Hold one genuine old response, let newer polls complete first.
+        held=[]
+        def delay_one(route):
+            if not held:
+                response=route.fetch()
+                held.append((route,response))
+            else:
+                route.continue_()
+        page.route("**/api/state",delay_one)
+        for _ in range(30):
+            page.wait_for_timeout(100)
+            if held:break
+        assert held and held[0][1].json()["choice"]["id"]==c["id"]
         tile.evaluate("(b)=>{b.click();b.click()}")
         picks.append(i)
         after=wait(c["id"])
@@ -110,7 +123,13 @@ def main():
         except StopReplay:pass
         assert replay.game.snap()==session.game.snap()
         assert replay.game.events==original
-        page.get_by_text(after["choice"]["caption"],exact=True).wait_for()
+        page.wait_for_function("(id)=>document.querySelector(\x27#choices\x27).dataset.promptId===id",arg=after["choice"]["id"])
+        held[0][0].fulfill(response=held[0][1])
+        page.wait_for_timeout(150)
+        assert page.locator("#choices").get_attribute("data-prompt-id")==after["choice"]["id"]
+        page.unroute("**/api/state",delay_one)
+        assert state()==after
+        print("PASS delayed old GET delivered after newer revision")
         Path("s20-evidence").mkdir(exist_ok=True)
         page.screenshot(path="s20-evidence/board.png")
         print("prefix",len(picks),digest(replay.game.snap()),digest(original))

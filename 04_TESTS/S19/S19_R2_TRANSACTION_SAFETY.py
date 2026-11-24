@@ -139,17 +139,20 @@ def ag04_committed_failure():
     claims=[e for e in g.events if e["action"]=="AG04_TECH_CARD"]
     assert len(grants)==1 and len(claims)==1
     assert len(g.tech_owners)==1
-    assert g._s19_unfinished=="AG04_RESOLUTION"
+    assert g._s19_ag04 is not None and g._s19_ag04["phase"]=="card"
     before=g.snap();events=list(g.events);steps=g.step
     try:g.vote(g.vote_order()[-1],"FOR",0,0)
     except Blocked:pass
     else:raise AssertionError("duplicate final vote allowed")
     assert g.snap()==before and g.events==events and g.step==steps
-    print(json.dumps({"case":"LEGAL_AG04_committed_failure","status":"BLOCKED",
+    assert g.resume_agenda() is True
+    assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
+    assert len([e for e in g.events if e["action"]=="AG04_TECH_CARD"])==2
+    print(json.dumps({"case":"LEGAL_AG04_committed_failure","status":"PASS",
       "seed":19341,"grant_steps":[e["step"] for e in grants],
       "claim_steps":[e["step"] for e in claims],
       "snapshot_sha":digest(before),"event_count":len(events),
-      "reentry":"BLOCKED_NO_DUPLICATE"}))
+      "reentry":"BLOCKED_DUPLICATE_VOTE_THEN_RESUMED"}))
 
 if __name__=="__main__":
     for fault in ("invalid","none","interrupt","exception"):

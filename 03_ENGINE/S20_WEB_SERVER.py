@@ -6,7 +6,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, action_description
+from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
 PLAYER_FIELDS = ("G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
@@ -24,8 +24,81 @@ def public_state(game):
         industry_levels=s["industry_levels"], influence=s["influence"],
         agenda_card=game.agenda_card if game.phase in ("agenda","industry") else None,
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
+        public_catalog=public_catalog(game, s),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
                 for e in game.events[-40:]])
+
+
+# Public catalog: descriptive metadata only, never an additional legality engine.
+NATION_ABILITIES = {
+    "N01": "원유 구매 시 기본 단가에서 2G 할인",
+    "N02": "정치 행동의 지지율 획득에 +4 보정",
+    "N03": "원유 8 이상 보유 시 유효 군사력 +6",
+    "N04": "연구 행동의 연구력 획득에 +3 보정",
+}
+FIXED_GOALS = {
+    "N01": ("산업 생산력 Q 100 이상", "Q", 100),
+    "N02": ("지지율 P 70 이상", "P", 70),
+    "N03": ("유효 군사력 M 100 이상", "M", 100),
+    "N04": ("연구력 R 235 이상", "R", 235),
+}
+OPTIONAL_GOALS = {
+    "NO-01": ("생산력 Q 75 이상", "Q", 75),
+    "NO-02": ("지지율 P 45 이상", "P", 45),
+    "NO-03": ("유효 군사력 M 55 이상", "M", 55),
+    "NO-04": ("연구력 R 90 이상", "R", 90),
+    "NO-05": ("N01 생산력 Q 115 이상", "Q", 115),
+    "NO-06": ("N02 지지율 P 80 이상", "P", 80),
+    "NO-07": ("N03 유효 군사력 M 115 이상", "M", 115),
+    "NO-08": ("N04 연구력 R 320 이상", "R", 320),
+}
+ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
+             "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
+ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
+
+def public_catalog(game, snap):
+    nations = {}
+    for n, p in snap["players"].items():
+        fixed_text, fixed_metric, fixed_target = FIXED_GOALS[n]
+        optional = OPTIONAL_GOALS.get(p["objective"])
+        nations[n] = {
+            "ability": NATION_ABILITIES[n],
+            "fixed_goal": {"description": fixed_text, "current": p[fixed_metric],
+                           "target": fixed_target, "achieved_now": p[fixed_metric] >= fixed_target},
+            "optional_goal": None if optional is None else {
+                "id": p["objective"], "description": optional[0],
+                "current": p[optional[1]], "target": optional[2],
+                "achieved_now": p[optional[1]] >= optional[2]},
+            "ultimates": [{"id": a, "effect": NU_EFFECTS[a],
+                           "condition": ULTIMATE_CONDITIONS.get(a, "소유 국가의 사용하지 않은 궁극기"),
+                           "used": a in p["used"]} for a in ULTIMATES[n]],
+            "technology": [{"id": a, "effect": {"target": target, "amount": value},
+                            "tier": tier} for tier, cards in TECH.items()
+                           for a, target, value in cards if a in p["claimed"]],
+            "military_modifiers": [{"name": "S 군사 보정", "value": p["S"]},
+                                   {"name": "C 조건부 군사 보정", "value": p["C"]}],
+            "approval_status": ("폭동: 다음 생산 골드 100% 감소" if p["rate"] == 0 else
+                                "주의: 다음 생산 골드 50% 감소" if p["rate"] == 50 else
+                                "정상: 생산 골드 감액 없음"),
+            "vp_breakdown": p.get("final_breakdown") or {},
+        }
+    military_rank = sorted(snap["players"], key=lambda n: (
+        -snap["players"][n]["M"], -snap["players"][n]["B"], snap["players"][n]["VP"], n))
+    return dict(nations=nations, military_rank=military_rank,
+                technology_tiers=[{"tier": tier, "threshold": THRESHOLDS[tier-1],
+                                   "cards": [{"id": cid, "target": target, "amount": value,
+                                              "owner": snap["tech_owners"].get(cid)}
+                                             for cid,target,value in cards]}
+                                  for tier,cards in TECH.items()],
+                industry_costs=[{"level": i+1, "G": cost[0], "O": cost[1],
+                                 "I": cost[2], "VP": cost[3]}
+                                for i,cost in enumerate(INDUSTRY)],
+                market_acquisition={"description": "예약 후 기본 군사력 B 60 이상, 골드 G 120 이상에서 승인. 120G 지급, 20VP 획득",
+                                    "available": game.market_owner is None,
+                                    "owner": snap["market_owner"],
+                                    "fee_rule": "원유 구매 수수료 U는 라운드 정산에서 인수국이 있으면 그 국가에 지급; 미인수 시 유효 군사력 단독 1위에 지급. 공동 1위는 이월, 6R 잔여 U 소멸"},
+                military_victory={"description": "4R 이후 MIL-VICTORY를 점유한 국가의 자기 행동 원자 완료 시 검사. 유효 군사력 M 125 이상, 다른 세 국가의 M 합계 초과, 필요한 원유 보유",
+                                  "engine_authority": True})
 
 class BrowserTerminal(Terminal):
     def __init__(self, session):

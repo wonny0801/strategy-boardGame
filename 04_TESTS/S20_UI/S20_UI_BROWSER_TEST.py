@@ -128,9 +128,10 @@ def main():
         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",after["choice"]["id"])
         print("PASS ECON-F locator prefix",len(picks),digest(replay.game.snap()),digest(original),flush=True)
         before_delayed=(digest(session.game.snap()),digest(session.game.events))
-        with page.expect_response(lambda response: response.url.endswith("/api/state") and response.json().get("revision")==v["revision"]) as delivered:
+        with page.expect_response(lambda response: response.request == held[0][0].request) as delivered:
             held[0][0].fulfill(response=held[0][1])
         assert delivered.value.finished() is None
+        assert delivered.value.json()["revision"]==v["revision"]
         page.wait_for_timeout(200)
         assert before_delayed==(digest(session.game.snap()),digest(session.game.events))
         assert page.locator("#choices").get_attribute("data-prompt-id")==after["choice"]["id"]
@@ -154,7 +155,41 @@ def main():
         with ThreadPoolExecutor(2) as pool:
             results=list(pool.map(lambda _:send({"id":c["id"],"index":0}),range(2)))
         assert sorted(results)==[200,409],results
-        privacy(wait(c["id"]))
+        v=wait(c["id"]);privacy(v)
+        # New local session: legal reservation then deliberate premature approval.
+        reject=Session(19001);srv=make_server(reject,0)
+        threading.Thread(target=srv.serve_forever,daemon=True).start()
+        reject_url="http://127.0.0.1:"+str(srv.server_port)
+        def rs():return json.load(urllib.request.urlopen(reject_url+"/api/state",timeout=5))
+        def rw(old=None):
+            for _ in range(500):
+                q=rs();assert q["status"]!="blocked",q["feedback"]
+                if q["choice"] and q["choice"]["id"]!=old:return q
+                time.sleep(.02)
+            raise AssertionError("rejection prompt timeout")
+        page.goto(reject_url);page.get_by_role("button",name="새 게임 시작").click()
+        q=rw()
+        def choose_q(q,index):
+            c=q["choice"];expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+            page.locator("#choices button").nth(index).click()
+            return rw(c["id"])
+        while not any(str(o).startswith("place ") for o in q["choice"]["options"]):q=choose_q(q,0)
+        i=next(i for i,o in enumerate(q["choice"]["options"]) if o.startswith("place ECON-GROWTH :"))
+        q=choose_q(q,i)
+        assert "ACTION_AFTER" in q["choice"]["caption"]
+        i=q["choice"]["options"].index("approve ECON-GROWTH")
+        snap=digest(reject.game.snap()); count=len(reject.game.events)
+        q=choose_q(q,i)
+        assert digest(reject.game.snap())==snap
+        assert len(reject.game.events)==count+1 and not reject.game.events[-1]["legality"]
+        assert reject.game.events[-1]["action"]=="APPROVE_ECON-GROWTH"
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
+        expect(page.locator("#notice")).to_contain_text("Engine rejected: approve")
+        assert "threshold or cost unmet" in q["feedback"],q["feedback"]
+        privacy(q)
+        page.screenshot(path="s20-evidence/rejection.png")
+        print("PASS actual engine rejection feedback and unchanged snap",snap,digest(reject.game.events),flush=True)
+        srv.shutdown();srv.server_close()
         browser.close()
     server.shutdown()
     print("PASS actual Chromium, HTTP, reload, invalid/stale/duplicate input, original S19 snapshot and event equality, public field check")

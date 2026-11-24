@@ -1,4 +1,67 @@
-# S19 — human choice coverage / operator safety / verification status
+# S19 — audited implementation and playtest evidence register
+
+## CURRENT — S19-R3-DOC / Director 4 pre-merge documentation review (2026-11-24)
+
+**Latest independently audited implementation:** S19-R3 code HEAD `aae8608fbc35c3bbe631b42ecbd19d790d391d98`. GitHub Actions **SUCCESS**: [#45314672322](https://github.com/wonny0801/strategy-boardGame/actions/runs/45314672322). Director 4 decision: **SCOPED IMPLEMENTATION APPROVED / P0 CLOSED IN TESTED PATHS / P1 DOCUMENTATION CHANGES REQUIRED**. Existing [Draft PR #16](https://github.com/wonny0801/strategy-boardGame/pull/16) remains **OPEN / UNMERGED**. Base `main=b402bc028aef6fec6c8d9c61cb877b69f8f98646` is unchanged.
+
+**Provenance rule:** The R3 audit HEAD and Actions result above describe the **code checkpoint**, not the later documentation-only HEAD. Re-check the final documentation commit SHA and its own Actions status before claiming the document version is verified. No source engine, CLI, original DEC, historical tests, CI workflow or numeric rules are changed by S19-R3-DOC.
+
+### Current implementation status: P0 closed within tested scope
+
+The earlier R1/R2 **technology upfront-precommit, stale AG-04 choices, after-P-atom intervention and child-atom parent-replay gaps are NOT currently open P0s**. S19-R3 implements a live card callback, private **in-process AG-04 continuation** (last vote committed once; simultaneous four-country R+2 once; pre-batch TX; each nation's fresh eligible/unowned tier menu and claim/effect/TX check; batch-end; parent AG04 summary once), and a **completed-child parent-action continuation** that does not repeat worker expenditure, prepay, P-first, previous oil purchase or POL-SPECIAL approval. Both require explicit operator resume. Invalid/stale card and duplicate vote/resume attempts cannot silently claim/reissue rewards. An unexpected programming error is not treated as ordinary voluntary input interruption.
+
+**Independent exercised evidence and parity** from `04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py` and [R3 CI #45314672322](https://github.com/wonny0801/strategy-boardGame/actions/runs/45314672322):
+
+| Path and independent test category | Current result | Execution evidence |
+|---|---|---|
+| Real legal 4-country AG-04 random draw, seed19341 | **PASS** | Paused before first choice; after first claim; invalid card and renewed choice; after last card; at pre/post TX safe boundaries. All match **exact uninterrupted final `snap()` and full event list**. Original event ledger 94 events, two AG04 claims, one R+2 grant, one AG04 result; SHA `de0a36bc0fb3a5aa2974dd0a55aae43b9d2ff40ec0378a20c320fc4aafe940bd` |
+| R2 committed AG04 child, then second selection interrupted | **PASS (resumed)** | seed19341: original grant at step86, first card at step89, repeated last vote blocked, resumed via existing continuation without duplicate rewards |
+| Real legal completed oil child followed by parent interruption | **PASS** | Uninterrupted/resumed full event equality; ledger SHA `29328ffb86fa8cd8db26b59dfa614570a81dcbcf6541e1c49ade2c54ff2e21bf`; exactly one purchase |
+| Real legal completed POL-SPECIAL achievement followed by parent interruption | **PASS** | Uninterrupted/resumed full event equality; ledger SHA `8624c5be733e576ebf6dece914aa367dbd32dd1cc9fadfbe23ac54bfd11b0764`; exactly one approval |
+| Real legal completed oil child, then failed live technology menu | **PASS** | Parent tail resumed without re-running prior atoms; SHA `7a6da7c98c218700098e511d553ea35f415551cee6c2b1720a7c8504889d010b`; extra atom window absent |
+| Synthetic single-nation T1→T2 selection interruption | **PASS — SYNTHETIC ONLY** | Tier prompts [1,2,2]; fixture artificially starts R80 with T1 unclaimed; **NOT a legal-match claim** |
+| Synthetic TX first eligible before batch / after card | **PASS — SYNTHETIC ONLY** | TX owner/checkpoint event at `AG04_TX_PRE_BATCH` vs `AG04_TX_AFTER_CARD` preserved with original event parity; artificially seeded research/ownership state is **NOT legal match evidence** |
+
+S9 currently specifies T1 threshold 40, T2 threshold 90, and T1-04 +10 R. The observed first-crossing action cannot produce a legal single-action T1→T2 cascade. No card, threshold or unapproved game number was altered to force this outcome.
+
+### G1–G9 latest gate status (R3 code audit, not four-person acceptance)
+
+| Gate | Current status | Qualification |
+|---|---|---|
+| G1 source/DEC approval mapping | **PASS — scoped** | E25A/E26I S16-only trial, P10I provisional, original S17 SHA verified; older complete DEC provenance still limited |
+| G2 explicit human choice and atomic coverage | **PASS — tested paths** | Live tier re-choice, AG04 sequential claim, original between-completed-atoms oil/approval and parent continuation; broader actual-human UX not established |
+| G3 illegal input/reentry safety | **PASS — tested paths** | R2 rollback and R3 continuation; stale/invalid ID refusal and duplicate original vote/resume with no event duplication; unexpected programmer errors remain fail-closed |
+| G4 scripted 4-seat normal six-round path | **PASS — scripted** | seed19001, twice-identical 6R NORMAL, **272 engine events / 320 numbered inputs**, input SHA `8dfc125e64a105eaaefcb7d67c76339ea3aa4280eec6a7d22ff0b87e5361d231`, event SHA `494dad0a9bf35e81feb993c438ae64801670e38cd5ebac10c8b72cf580ac7778` |
+| G5 scripted military instant termination | **PASS — scripted** | seed18210 rotation0, N03 R5 MILITARY, no 6R final; U balance PASS, input SHA `388be8831c32bca90744ef44af43f90ddd1cb0fd31a06ec4743e8216960bb53d`, event SHA `edd4c02cbd7bc5d7907b3f7418bfce73954718ea280efef8f5920a60a27f1b2a` |
+| G6 independent engine and state ledger | **PASS — covered paths** | S17 R1/R2 oracle and new R3 entire `snap()` / event-list equality; no universal exception proof |
+| G7 observation and logging | **PARTIAL** | CLI JSON timing/input/error source, postgame 0600 mode; no actual human observation; shared OS-account confidentiality/retention unproven |
+| G8 regression and source preservation | **PASS — covered set** | S17 SHA-256 `56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1` PASS; S17 R1/R2 PASS; S13 95 PASS; S13-B 77 PASS / **historic SKIP2 / BLOCKED1** unchanged; no full S18 re-run |
+| G9 real four-human playtest | **NOT RUN** | No actual human participants or measured rule comprehension, strategy choice, usability, session length, enjoyment or replay interest |
+
+### Current open issues and explicit exclusions
+
+| Priority | Current status | Scope |
+|---|---|---|
+| P0 | **CLOSED IN TESTED PATHS** | R3 AG04 + committed-child action continuation and R1/R2 input atomicity as described above; no claim of exhaustive safety outside covered paths |
+| P1 | **OPEN** | Continuation only lives in the current Python process; **process exit/crash recovery NOT IMPLEMENTED**. Unexpected programming error after committed atoms is fail-closed and not generally resumable. Broader fault-injection matrix, same-account postgame log access/retention and human privacy, complete tie/VP audit presentation, real-user observation/logging remain under review |
+| P2 | **OPEN** | Local CLI long/English prompts, pass-and-play private handoff and display polish/localization, extended observer UX |
+| Human gameplay (G9) | **NOT RUN** | Automated four-seat scripts, even where a strategy policy supplies numeric choices, are NOT four genuine people |
+| E43C / E42T | **DEFERRED / NO IMPLEMENTATION** | S16 E43C C explicitly postpones timer length, scope, start/reset, reconnect/AFK and RNG design **until after real human playtest, as the final design phase**. E42T future game-wide timeout result policy is lawful auto-pass, otherwise lawful random candidate; it is not active and must not cause illegal moves or hidden new timing behavior |
+| Rule/numeric authorization | **UNCHANGED** | E25A AG-01–06 effects and E26I CAND-IND-02 G/O/I/VP are **S16-only trial approved**, not formal DEC; P10I middle-slot influence +1/+1 is **PROVISIONAL**, not trial numeric approval; six representative agenda cards are not a finalized 21+ card catalog |
+
+### Audit and deployment control
+
+R3 code parity tests reside in `04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py`, R2 rollback tests in `04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py`, boundary and public visibility tests in `04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py`. The S19 workflow enforces failure propagation through bash pipefail and runs the original S17/S13/S13-B regression commands. R3 verified the original S17 file digest without modifying it.
+
+**Director 4 follow-up:** review the documentation-only diff separately; distinguish historic R1/R2 test results below from this current R3-approved code scope, acknowledge P1 limitations, and keep Draft PR #16 **UNMERGED** until an independent director re-audit and **explicit user merge authorization**. Timer/AFK, networking, Steam, official DEC, engines, profiles and current CI code are out of scope.
+
+---
+
+## HISTORICAL RECORDS — retain original 2026-11-23 R1/R2-era text verbatim below
+
+The sections below are **time-stamped historical snapshots**, including their then-open P0 labels and older CI/input hashes. They were valid only within their respective earlier HEADs. **Do not interpret “current”, “known GAP”, or “next director audit” inside those historical sections as the current S19-R3 state.** They are preserved for provenance rather than overwritten, and some pre-R1 items were later resolved.
+
+# S19 — human choice coverage / operator safety / verification status (HISTORICAL, 2026-11-23)
 
 ## S19 executed verification addendum — 2026-11-23
 

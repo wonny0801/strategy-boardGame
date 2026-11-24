@@ -129,7 +129,9 @@ def test_atomic_approval():
     events=[e for e in g.events if e["action"]=="APPROVE_POL-SPECIAL" and e["legality"]]
     assert sc.did_approval and len(events)==1
     e=events[0]
-    assert "between_completed_atoms" in e["legal_boundaries"]
+    # Approval's original S13B event names the achievement atom, not the
+    # invocation window. Prove the hook from the actual CLI prompt and ordering.
+    assert any("N02 BETWEEN_COMPLETED_ATOMS" in p for p in sc.prompts)
     assert e["pre_state"]["players"]["N02"]["P"]>=80
     assert e["post_state"]["players"]["N02"]["VP"]-e["pre_state"]["players"]["N02"]["VP"]==24
     assert "POL-SPECIAL" in e["post_state"]["closed"]

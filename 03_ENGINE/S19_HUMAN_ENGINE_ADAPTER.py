@@ -19,13 +19,14 @@ class S19HumanGame(S17Game):
         # Do not deep-copy a bound human input provider (which may reference
         # this game). Preserve the precise original RNG and event sequence.
         return copy.deepcopy({k: v for k, v in self.__dict__.items()
-                              if k != "_human_decision_provider"})
+                              if k not in ("_human_decision_provider", "_s19_place")})
 
     def _restore(self, checkpoint):
         provider = self._human_decision_provider
         self.__dict__.clear()
         self.__dict__.update(checkpoint)
         self._human_decision_provider = provider
+        self._s19_place = None
 
     def _reject_unfinished(self):
         if getattr(self, "_s19_unfinished", None):
@@ -62,6 +63,7 @@ class S19HumanGame(S17Game):
                     # Any partial technology choices after the last committed
                     # child are still unrecorded. Rewind ONLY this tail.
                     self._restore(context["tail_checkpoint"])
+                    self._s19_place = context
                 self._s19_unfinished = "PLACE_WITH_COMMITTED_CHILD"
             else:
                 self._s19_unfinished = "PLACE_UNCLASSIFIED_COMMITTED_EVENT"
@@ -98,6 +100,7 @@ class S19HumanGame(S17Game):
             ctx = self._s19_place
             if ctx and ctx["phase"] == "tail":
                 self._restore(ctx["tail_checkpoint"])
+                self._s19_place = ctx
             self._s19_unfinished = "PLACE_WITH_COMMITTED_CHILD"
             raise Blocked("parent input paused; resume from pending original atom") from exc
         except Exception:

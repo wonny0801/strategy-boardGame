@@ -15,6 +15,7 @@ ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) |
 def public_state(game):
     s = game.snap()
     return dict(round=game.r, phase=game.phase, turn=game.current(),
+        oil_prices={n:max(8,20-game.p(n).D-(2 if n=="N01" else 0)) for n in s["players"]},
         turn_phase=game.turn_phase, order=list(game.order), ended=game.ended,
         occupied=s["occupied"], closed=s["closed"], tech_owners=s["tech_owners"],
         tx_owner=s["tx_owner"], market_owner=s["market_owner"], U=s["U"],
@@ -138,7 +139,7 @@ class Session:
             self.revision += 1
             self.answer = None
             self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
-                                options=options)
+                                options=options, actor=(caption.split()[0].rstrip(":") if caption.split()[0].rstrip(":") in NAMES else (game.current() if game and game.phase=="actions" else None)))
             self.cv.notify_all()
             while self.answer is None:
                 self.cv.wait()

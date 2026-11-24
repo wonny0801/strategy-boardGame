@@ -33,9 +33,13 @@ class BrowserTerminal(Terminal):
 
     def submit(self, game, method, *args, **kwargs):
         self.feedback = ""
+        event_count = len(game.events)
         result = super().submit(game, method, *args, **kwargs)
         if not result:
-            self.feedback = "Engine rejected: " + method + "; choose again if available."
+            # Map only known public rejection classes, never arbitrary exception text.
+            reasons = {"threshold/cost unmet": "threshold or cost unmet", "not reserved or already closed": "reservation unavailable", "historical mode / reservation / B60 / G120 / prior owner": "market acquisition conditions unmet", "illegal boundary / foreign player / ended": "action not permitted at this boundary"}
+            reason = next((reasons[e.get("skip_reason")] for e in reversed(game.events[event_count:]) if not e.get("legality") and e.get("skip_reason") in reasons), "conditions not met or action not permitted")
+            self.feedback = "Engine rejected: " + method + " — " + reason + "; choose again if available."
         return result
 
     def public(self, game):

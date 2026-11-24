@@ -80,6 +80,7 @@ def run_case(browser,kind,seed):
     try:
         page.goto(url);page.get_by_role("button",name="새 게임 시작").click()
         v=wait(); menus=[]
+        print("Chromium",browser.version,"case",kind,flush=True)
         for caption,options,i in trace:
             c=v["choice"];privacy(v)
             assert (c["caption"],c["options"])==(caption,options),(kind,caption,c)
@@ -126,6 +127,11 @@ if __name__=="__main__":
     Path("s20-evidence").mkdir(exist_ok=True)
     with sync_playwright() as p:
         browser=p.chromium.launch()
-        for kind,seed in [("TECH_CHILD",19351),("AG04",19341),("OIL",19331),("APPROVE",19332)]:
+        import sys
+        cases=[("TECH_CHILD",19351),("AG04",19341),("OIL",19331),("APPROVE",19332)]
+        if len(sys.argv)>1:
+            cases=[(kind,seed) for kind,seed in cases if kind==sys.argv[1]]
+            assert len(cases)==1
+        for kind,seed in cases:
             run_case(browser,kind,seed)
         browser.close()

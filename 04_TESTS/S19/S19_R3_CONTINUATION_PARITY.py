@@ -50,6 +50,7 @@ def ag04_game(interrupt=None,synthetic=False,tx_mode=None):
         ui.agenda(g)
     except Blocked:
         assert g._s19_ag04 is not None
+        assert g._s19_ag04["last_vote_committed"] is True
         assert g.agenda_result is None
         assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
         before_events=list(g.events)
@@ -67,7 +68,7 @@ def ag04_game(interrupt=None,synthetic=False,tx_mode=None):
     else:raise AssertionError("duplicate AG04 resume succeeded")
     assert state==g.snap() and old_events==g.events
     assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
-    assert len([e for e in g.events if e["action"]=="AGENDA_RESOLVE"])>=1
+    assert len([e for e in g.events if e["action"]=="AGENDA_RESOLVE" and e["round"]==2 and any(a[0]=="AG04_CHILD_EVENTS_LEDGER_ONLY" for a in e["atoms"])])==1
     return g,calls
 
 def check_ag04():

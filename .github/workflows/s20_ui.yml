@@ -50,10 +50,41 @@ jobs:
           path: /tmp/s19-*.txt
           if-no-files-found: warn
 
+  http:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Compile new server and tests
         run: python -m py_compile 03_ENGINE/S20_WEB_SERVER.py 04_TESTS/S20_UI/*.py
       - name: Stdlib HTTP transport
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_HTTP_TEST.py | tee /tmp/s20-http.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s20-http
+          path: /tmp/s20-http.txt
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [basic, TECH_CHILD, AG04, OIL, APPROVE]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install browser test dependency
         run: |
           cat /etc/os-release
@@ -61,18 +92,18 @@ jobs:
           python -m pip install playwright==1.51.0
           python -m playwright --version
           python -m playwright install --with-deps chromium
-      - name: Actual HTTP and browser smoke
-        run: PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-ui.txt
-      - name: Browser legal technology AG04 and atomic prefixes
-        run: PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py | tee /tmp/s20-scenarios.txt
-      - name: Upload browser evidence
+      - name: Actual browser case
+        run: |
+          if [ "${{ matrix.case }}" = basic ]; then
+            PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+          else
+            PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "${{ matrix.case }}" | tee /tmp/s20-browser.txt
+          fi
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: s20-ui-browser-evidence
+          name: s20-browser-${{ matrix.case }}
           path: |
             s20-evidence/
-            /tmp/s20-ui.txt
-            /tmp/s20-http.txt
-            /tmp/s20-scenarios.txt
+            /tmp/s20-browser.txt
           if-no-files-found: warn

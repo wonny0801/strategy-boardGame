@@ -41,7 +41,7 @@ function detail(n){
   ["기본 군사력 B",p.B],["유효 군사력 M",p.M],
   ["군사 보정",m.military_modifiers?.map(t=>t.name+" "+t.value).join(" / ")||"미확인"],
   ["원유 유지비",s.upkeep?.[n]],["원유 구매 단가",s.oil_prices?.[n]]]);
- section(d,"점수 원천",[["현재 VP",p.VP],["최종 정산 세부 원장",Object.keys(m.vp_breakdown||{}).length?fmt(m.vp_breakdown):"최종 정산 전"],["라운드별 VP 원천","현재 공개 데이터에서 항목별 집계 미제공"]]);
+ section(d,"점수 원천",[["현재 VP",p.VP],["최종 정산 세부 원장",Object.keys(m.vp_breakdown||{}).length?fmt(m.vp_breakdown):"최종 정산 전"],["공개 이벤트별 VP 변동",(m.public_vp_events||[]).length?m.public_vp_events.map(e=>"#"+e.step+" "+e.action+" "+(e.delta>0?"+":"")+e.delta).join(" / "):"현재 기록된 VP 변동 없음"]]);
  if(!$("detail").open)$("detail").showModal();
 }
 $("close-detail").addEventListener("click",()=>{$("detail").close();detailNation=null});

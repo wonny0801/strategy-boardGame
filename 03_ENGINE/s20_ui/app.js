@@ -29,6 +29,7 @@ function render(){
  else if(tab==="정치")$("board").append(el("article","공개 안건 "+(s.agenda_card||"없음")));
  else if(tab==="산업")Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 단계 "+v)));
  else $("board").append(el("p","시험 프로필: E25A/E26I trial, P10I provisional. 행동 판정은 엔진이 수행합니다. 새로고침은 현재 선택을 유지하지만 서버 종료는 복구되지 않습니다."));
+ $("choices").dataset.promptId=c?.id||"";
  $("prompt").textContent=c?.caption||(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+s.ended:"선택 대기");
  $("choices").replaceChildren(...(c?.options||[]).map((o,i)=>button(String(o),()=>choose(c.id,i),busy)));
  $("events").replaceChildren(...(s.events||[]).map(e=>el("div",e.step+" · "+(e.player||"공통")+" · "+e.action)));

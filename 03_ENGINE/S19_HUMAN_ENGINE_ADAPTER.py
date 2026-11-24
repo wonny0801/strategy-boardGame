@@ -70,7 +70,7 @@ class S19HumanGame(S17Game):
                 self._s19_unfinished = "PLACE_UNCLASSIFIED_COMMITTED_EVENT"
             raise Blocked("S19 place input paused; committed children preserved"
                           if getattr(self, "_s19_unfinished", None)
-                          else "S19 place input refused; action rolled back") from exc
+                          else "S19 place interrupted; action rolled back") from exc
         except Exception:
             self._s19_unfinished = "PROGRAM_ERROR_PLACE"
             raise

@@ -42,6 +42,25 @@ def main():
     assert sum(e["action"]=="ECON-F" for e in s.game.events)==1
     assert post("/api/choice",{"id":c["id"],"index":i})==409
     assert state()==after
-    server.shutdown()
+    server.shutdown();server.server_close()
+    # Synthetic programming failure only, not a legal match fixture.
+    class FaultSession(Session):
+        def wait_choice(self,*args,**kwargs):
+            raise RuntimeError("PRIVATE_TEST_MARKER")
+    bad=FaultSession();srv=make_server(bad,0)
+    threading.Thread(target=srv.serve_forever,daemon=True).start()
+    base="http://127.0.0.1:"+str(srv.server_port)
+    req=urllib.request.Request(base+"/api/start",b"{}",{"X-Session-Token":bad.token})
+    assert urllib.request.urlopen(req,timeout=5).status==200
+    for _ in range(100):
+        raw=urllib.request.urlopen(base+"/api/state",timeout=5).read()
+        blocked=json.loads(raw)
+        if blocked["status"]=="blocked":break
+        time.sleep(.02)
+    assert blocked["status"]=="blocked" and blocked["choice"] is None
+    assert b"PRIVATE_TEST_MARKER" not in raw and b"Traceback" not in raw
+    assert not bad.start()
+    srv.shutdown();srv.server_close()
+    print("PASS synthetic fail-closed and no raw exception exposure")
     print("PASS stdlib HTTP invalid/stale/token/origin/race and legal ECON-F")
 if __name__=="__main__":main()

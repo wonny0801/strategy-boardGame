@@ -228,7 +228,7 @@ class Terminal:
             self.errors += 1
             self.say(f"REJECTED: {exc}")
             return False
-        rejected = outcome is False or any(not ev["legality"] for ev in game.events[event_count:])
+        rejected = outcome is False
         if rejected:
             # Legacy engine sometimes appends a rejection event; gameplay state must hold.
             if game.snap() != before:

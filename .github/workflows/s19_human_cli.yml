@@ -12,6 +12,9 @@ on:
 jobs:
   s19-cli:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

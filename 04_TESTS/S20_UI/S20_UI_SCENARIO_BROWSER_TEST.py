@@ -168,6 +168,22 @@ def run_case(browser,kind,seed):
         assert session.game.snap()==expected["snap"],kind
         assert session.game.events==expected["events"],kind
         events=session.game.events
+        # Original legal prefix: chronological public VP changes must reconcile
+        # exactly to the engine current VP (including initial draft VP).
+        public_state=v["state"]
+        for n in NAMES:
+            ledger=public_state["public_catalog"]["nations"][n]
+            assert ledger["initial_vp"]==session.game.p(n).initial_vp
+            assert ledger["vp_reconciled"] is True,(kind,n,ledger)
+            assert ledger["initial_vp"]+ledger["vp_event_sum"]==session.game.p(n).VP
+            assert ledger["vp_event_sum"]==sum(x["delta"] for x in ledger["public_vp_events"])
+            assert len({x["step"] for x in ledger["public_vp_events"]})==len(ledger["public_vp_events"])
+            assert ledger["tx01_owned"]==(session.game.tx_owner==n)
+        assert public_state["public_catalog"]["tx01"]["owner"]==session.game.tx_owner
+        print("PASS R3 actual legal VP source reconciliation",kind,
+              {n:(public_state["public_catalog"]["nations"][n]["initial_vp"],
+                  public_state["public_catalog"]["nations"][n]["vp_event_sum"],
+                  session.game.p(n).VP) for n in NAMES},flush=True)
         if kind in ("AG04","TECH_CHILD"):
             assert actor_ui_probes>=1,("no genuine actor UI inspected",kind)
             if kind=="AG04":

@@ -48,6 +48,48 @@ def eligible_action(fault):
       "pre_sha":digest(before),"post_reject_sha":digest(before),
       "event_count":len(events),"action_retry":"PASS"}))
 
+def legitimate_stale_card():
+    # Two-round legal four-country action sequence; no resources injected.
+    calls=[]
+    def provider(game,n,tier,available,source):
+        calls.append((n,tier,[card[0] for card in available]))
+        return "T1-01"
+    g=S19HumanGame(seed=19203,decision_provider=provider)
+    g.start_round(order_choices={"N01":1,"N02":2,"N03":3,"N04":4})
+    choices=("TECH-U","TECH-M1","TECH-F","TECH-F")
+    while any(g.avail(n)>0 for n in ("N01","N02","N03","N04")):
+        n=g.current()
+        a=choices[g.p(n).placements] if n=="N01" else "ECON-F"
+        assert a in g.legal_actions(n),(n,a)
+        assert g.place(n,a) is True
+        g.finish_action(n)
+    assert g.p("N01").R==40 and g.tech_owners["T1-01"]=="N01"
+    g.begin_agenda()
+    for n in g.vote_order():
+        assert g.vote(n,"AGAINST",0,0)
+    for n in list(g.order):
+        assert g.industry_pass(n)
+    g.settle_round()
+    g.start_round(order_choices={"N01":1,"N02":2,"N03":3,"N04":4})
+    while g.current()!="N04":
+        n=g.current();assert g.place(n,"ECON-F");g.finish_action(n)
+    before=g.snap();events=list(g.events);steps=g.step
+    assert "TECH-H" in g.legal_actions("N04")
+    try:g.place("N04","TECH-H")
+    except Blocked:pass
+    else:raise AssertionError("stale owner card accepted")
+    assert calls[-1][0:2]==("N04",1)
+    assert "T1-01" not in calls[-1][2]
+    assert g.snap()==before and g.events==events and g.step==steps
+    assert g.tech_owners["T1-01"]=="N01"
+    g._human_decision_provider=lambda game,n,tier,available,source:"T1-02"
+    assert g.place("N04","TECH-H") is True
+    assert g.tech_owners["T1-02"]=="N04" and g.tech_owners["T1-01"]=="N01"
+    print(json.dumps({"case":"LEGAL_stale_claim_rejection","status":"PASS",
+      "round":2,"prior_owner":"N01","retry_owner":"N04",
+      "rejected_snapshot_sha":digest(before),
+      "event_count":len(events),"unowned_menu":calls[-1][2]}))
+
 def synthetic_two_tier_failure():
     # SYNTHETIC: R80 without tier-1 ownership cannot arise by approved
     # automatic unlock. This tests callback stepper mechanics, NOT a legal match.
@@ -112,6 +154,7 @@ def ag04_committed_failure():
 if __name__=="__main__":
     for fault in ("invalid","none","interrupt","exception"):
         eligible_action(fault)
+    legitimate_stale_card()
     synthetic_two_tier_failure()
     ag04_committed_failure()
     print("S19-R2 checkpoint and fail-closed assertions PASS; real human playtest NOT RUN")

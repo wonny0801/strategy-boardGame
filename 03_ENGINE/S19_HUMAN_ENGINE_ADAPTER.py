@@ -6,12 +6,13 @@ AG04 precommit lookup. All costs, atomic effects, public card ownership, TX
 ordering, event records and victory/settlement remain from the imported engine.
 """
 import copy
-from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, NAMES, Illegal, Blocked
+from S17_S16_INTEGRATED_ENGINE import S17Game, TECH, THRESHOLDS, NAMES, GENERAL, Illegal, Blocked
 
 class S19HumanGame(S17Game):
     def __init__(self, *args, decision_provider=None, **kwargs):
         self._human_decision_provider = decision_provider
         self._s19_ag04 = None
+        self._s19_place = None
         super().__init__(*args, **kwargs)
 
     def _checkpoint(self):
@@ -33,22 +34,107 @@ class S19HumanGame(S17Game):
 
     def place(self, n, action, tech_choices=None, boundary_hook=None):
         self._reject_unfinished()
+        if self._s19_place is not None:
+            raise Blocked("existing pending parent action must resume first")
         checkpoint = self._checkpoint()
         initial_events = len(self.events)
+        before = self.snap()
+        def wrapped_hook(game, actor, position):
+            # This hook runs only at the original S13B after-P-atom boundary.
+            self._s19_place = {"actor": n, "action": action,
+                               "before": before, "phase": "hook",
+                               "hook": boundary_hook, "tech_choices": tech_choices}
+            boundary_hook(game, actor, position)
+            self._s19_place["phase"] = "tail"
+            self._s19_place["tail_checkpoint"] = self._checkpoint()
+
         try:
-            return super().place(n, action, tech_choices=tech_choices,
-                                 boundary_hook=boundary_hook)
-        except (Illegal, Blocked, EOFError, KeyboardInterrupt, Exception) as exc:
+            result = super().place(n, action, tech_choices=tech_choices,
+                                   boundary_hook=wrapped_hook if boundary_hook else None)
+            self._s19_place = None
+            return result
+        except (Illegal, Blocked, EOFError, KeyboardInterrupt) as exc:
             if len(self.events) == initial_events:
-                # No independent completed event: an unfinished place() has
-                # not committed; undo worker/prepayment/research/claims/RNG.
                 self._restore(checkpoint)
-            else:
-                # A completed nested purchase/approval is irreversible here.
-                # Never silently retry the enclosing action or undo that atom.
+            elif self._s19_place is not None:
+                context = self._s19_place
+                if context["phase"] == "tail":
+                    # Any partial technology choices after the last committed
+                    # child are still unrecorded. Rewind ONLY this tail.
+                    self._restore(context["tail_checkpoint"])
                 self._s19_unfinished = "PLACE_WITH_COMMITTED_CHILD"
-            raise Blocked("S19 place interrupted; retry only if no child atom "
-                          "was committed") from exc
+            else:
+                self._s19_unfinished = "PLACE_UNCLASSIFIED_COMMITTED_EVENT"
+            raise Blocked("S19 place input paused; committed children preserved"
+                          if getattr(self, "_s19_unfinished", None)
+                          else "S19 place input refused; action rolled back") from exc
+        except Exception:
+            self._s19_unfinished = "PROGRAM_ERROR_PLACE"
+            raise
+
+    def resume_place(self):
+        if self._s19_unfinished != "PLACE_WITH_COMMITTED_CHILD" or self._s19_place is None:
+            raise Blocked("no resumable parent placement")
+        ctx = self._s19_place
+        n = ctx["actor"]
+        action = ctx["action"]
+        if self.current() != n or self.phase != "actions":
+            raise Blocked("resumption has wrong active actor/phase")
+        try:
+            if ctx["phase"] == "hook":
+                self.atom_window = True
+                try:
+                    if ctx["hook"] is None:
+                        raise Blocked("missing original legal boundary hook")
+                    ctx["hook"](self, n, "after_P_atom")
+                finally:
+                    self.atom_window = False
+                ctx["phase"] = "tail"
+                ctx["tail_checkpoint"] = self._checkpoint()
+            if ctx["phase"] != "tail":
+                raise Blocked("unknown pending parent stage")
+            return self._finish_parent_tail(ctx)
+        except (Illegal, Blocked, EOFError, KeyboardInterrupt) as exc:
+            ctx = self._s19_place
+            if ctx and ctx["phase"] == "tail":
+                self._restore(ctx["tail_checkpoint"])
+            self._s19_unfinished = "PLACE_WITH_COMMITTED_CHILD"
+            raise Blocked("parent input paused; resume from pending original atom") from exc
+        except Exception:
+            self._s19_unfinished = "PROGRAM_ERROR_PLACE"
+            raise
+
+    def _finish_parent_tail(self, ctx):
+        # Exact remaining GENERAL-action branch from S13B.place(), called
+        # only after its original P-first hook; no second worker or prepay.
+        n, action = ctx["actor"], ctx["action"]
+        cost, target, amount, pdelta = GENERAL[action]
+        if not pdelta:
+            raise Blocked("parent continuation only allowed after P atom")
+        p = self.p(n)
+        atoms = []
+        if cost:
+            atoms.append(["G_PREPAY", -cost])
+        atoms.append(["P_FIRST", pdelta])
+        if not self.ended:
+            if target == "R" and n == "N04":
+                amount += 3
+            self.apply_target(p, target, amount,
+                              political=(target == "P" or
+                                         target == "G" and action.startswith("ECON")))
+            atoms.append([target, amount if target != "G" or
+                          not action.startswith("ECON") else self.pay(amount, p.rate)])
+            if target == "R":
+                atoms.extend(self.tech_unlock(n, ctx["tech_choices"]))
+        self.refresh()
+        self.record(n, action, ctx["before"], atoms,
+                    boundary="complete legal atoms; next player turn")
+        if not self.ended:
+            self.check_win(n)
+        self.advance(n)
+        self._s19_place = None
+        self._s19_unfinished = None
+        return True
 
     def vote(self, n, side, base=1, extra=0):
         self._reject_unfinished()

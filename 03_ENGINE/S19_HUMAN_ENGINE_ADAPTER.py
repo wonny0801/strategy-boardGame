@@ -48,7 +48,10 @@ class S19HumanGame(S17Game):
                                "hook": boundary_hook, "tech_choices": tech_choices}
             boundary_hook(game, actor, position)
             self._s19_place["phase"] = "tail"
-            self._s19_place["tail_checkpoint"] = self._checkpoint()
+            checkpoint_after_hook = self._checkpoint()
+            checkpoint_after_hook["atom_window"] = False
+            checkpoint_after_hook["turn_phase"] = "ACTION_BEFORE"
+            self._s19_place["tail_checkpoint"] = checkpoint_after_hook
 
         try:
             result = super().place(n, action, tech_choices=tech_choices,

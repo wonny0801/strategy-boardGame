@@ -116,7 +116,7 @@ function render(){
  else if(tab==="게임판")board();
  else if(tab==="거래소"){
   const m=catalog().market_acquisition||{};
-  section($("board"),"거래소 현황",[["소유국",s.market_owner||"없음"],["누적 수수료 U",s.U],["거래소 인수 조건",m.description||"정보 미제공"],["수수료 정산",m.fee_rule||"정보 미제공"]]);
+  section($("board"),"거래소 현황",[["소유국",s.market_owner||"없음"],["누적 수수료 U",s.U],["거래소 인수 조건",m.description||"정보 미제공"],["수수료 정산",m.fee_rule||"정보 미제공"],["인수 가능 상태",m.available?"현재 미인수 (예약·승인 조건은 엔진 확인)":"이미 인수됨"]]);
   for(const [n,p] of Object.entries(s.players||{}))section($("board"),n+" 구매 정보",[["골드",p.G],["원유",p.O],["현재 구매 단가",s.oil_prices?.[n]]]);
   const available=(c?.options||[]).filter(o=>typeof o==="string"&&(o.startsWith("purchase oil")||o.startsWith("approve ECON-MARKET-TAKEOVER")));
   $("board").append(el("p",available.length?"현재 선택 패널에서 구매·승인을 실행할 수 있습니다.":"현재 prompt에 구매·승인 선택이 없습니다. 해당 행동 경계에서 엔진 선택으로 제공됩니다."));
@@ -125,7 +125,9 @@ function render(){
   const rank=catalog().military_rank||Object.keys(s.players||{}).sort((a,b)=>s.players[b].M-s.players[a].M);
   $("board").append(el("p",catalog().military_victory?.description||"군사 즉시 승리 판정은 엔진 권한입니다."));
   $("board").append(el("p","군사 특수칸 점유: "+fmt(s.occupied?.["MIL-VICTORY"])));
-  rank.forEach((n,i)=>{const p=s.players[n];section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"],["공개 승리 조건 (엔진 판정 아님)",catalog().military_victory?.public_checkpoints?.[n]||"미확인"]])});
+  rank.forEach((n,i)=>{const p=s.players[n],v=catalog().military_victory?.public_checkpoints?.[n];const flag=x=>x?"공개 기준 충족":"공개 기준 미충족";
+   section($("board"),(i+1)+"위 · "+n,[["기본 군사력 B",p.B],["유효 군사력 M",p.M],["보정 S / C",fmt(p.S)+" / "+fmt(p.C)],["원유 유지비",s.upkeep?.[n]],["점유 여부",s.occupied?.["MIL-VICTORY"]===n?"점유":"미점유"],["4R 이후",v?flag(v.round_open):"미확인"],["군사 특수칸 예약",v?flag(v.reserved):"미확인"],["M 125 이상",v?flag(v.effective_at_least_125):"미확인"],["다른 3국 군사력 합 초과",v?flag(v.exceeds_other_three_sum):"미확인"],["원유 유지비 충족",v?flag(v.oil_upkeep_covered):"미확인"],["실제 승리","자기 행동 완료 시 엔진 판정"]])
+  });
  }
  else if(tab==="기술"){
   for(const t of catalog().technology_tiers||[])section($("board"),"기술 단계 "+t.tier+" · 연구력 "+t.threshold,t.cards.map(a=>[a.id,a.target+" +"+a.amount+" · "+(a.owner||"미선점")]));

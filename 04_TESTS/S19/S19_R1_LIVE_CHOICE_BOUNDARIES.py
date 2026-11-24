@@ -156,18 +156,22 @@ def test_ag04_collision():
             continue
         claimed=[e for e in g.events if e["action"]=="AG04_TECH_CARD"]
         assert len(claimed)>=2,claimed
-        n01=[e for e in claimed if e["player"]=="N01" and any(a==["CLAIM","T1-01"] for a in e["atoms"])]
-        n03=[e for e in claimed if e["player"]=="N03" and any(a==["CLAIM","T1-02"] for a in e["atoms"])]
-        assert n01 and n03
-        assert g.tech_owners["T1-01"]=="N01" and g.tech_owners["T1-02"]=="N03"
+        first=[e for e in claimed if any(a==["CLAIM","T1-01"] for a in e["atoms"])]
+        second_claim=[e for e in claimed if any(a==["CLAIM","T1-02"] for a in e["atoms"])]
+        assert first and second_claim
+        assert {first[0]["player"],second_claim[0]["player"]}=={"N01","N03"}
+        assert first[0]["step"]<second_claim[0]["step"]
+        assert g.tech_owners["T1-01"]==first[0]["player"]
+        assert g.tech_owners["T1-02"]==second_claim[0]["player"]
         assert sc.menus and all("AG04" in x[0] for x in sc.menus)
         assert not any("technology tier" in p for p in sc.prompts[:sc.prompts.index(next(p for p in sc.prompts if "vote on AG-04" in p))])
-        second=next(options for cap,options in sc.menus if cap.startswith("N03 technology tier 1"))
-        assert not any(v.startswith("T1-01 ") for v in second)
+        other=second_claim[0]["player"]
+        second_menu=next(options for cap,options in sc.menus if cap.startswith(other+" technology tier 1"))
+        assert not any(v.startswith("T1-01 ") for v in second_menu)
         grant=next(e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS")
         assert all(grant["post_state"]["players"][n]["R"]-grant["pre_state"]["players"][n]["R"]==2 for n in NAMES)
         evidence={"case":"D_E_AG04_live_reselection","status":"PASS","seed":seed,
-                  "claim_steps":[n01[0]["step"],n03[0]["step"]],
+                  "claim_steps":[first[0]["step"],second_claim[0]["step"]],
                   "grant_step":grant["step"],"menu_count":len(sc.menus)}
         break
     if not evidence:

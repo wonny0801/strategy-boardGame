@@ -27,6 +27,11 @@ def main():
         c=v["choice"];assert post("/api/choice",{"id":c["id"],"index":0})==200
         v=wait(c["id"])
     c=v["choice"];before=(digest(s.game.snap()),digest(s.game.events))
+    detached=s.snapshot(); actor=v["state"]["turn"]
+    detached["state"]["players"][actor]["G"]=-999
+    detached["choice"]["options"].clear()
+    assert s.snapshot()==v and before==(digest(s.game.snap()),digest(s.game.events))
+    print("PASS detached public snapshot cannot mutate engine or pending menu",flush=True)
     for index in (-1,True,len(c["options"]),1.5,"0",None):
         assert post("/api/choice",{"id":c["id"],"index":index})==400
     assert post("/api/choice",{"id":"stale","index":0})==409

@@ -132,12 +132,12 @@ def run_case(browser,kind,seed):
                 if actor_ui_probes<2 and (kind=="AG04" and "vote" in caption or
                                            kind=="TECH_CHILD" and "BETWEEN_COMPLETED_ATOMS" in caption):
                     before_menu=state()
-                    page.get_by_role("button",name="기술",exact=True).click()
+                    page.locator("#tabs").get_by_role("button",name="기술",exact=True).click()
                     expect(page.locator("#phase")).to_contain_text("결정권자 "+claimed_actor)
                     expect(panel).to_have_attribute("data-decider","true")
                     assert state()==before_menu
                     page.screenshot(path="s20-evidence/"+kind+"-actor.png")
-                    page.get_by_role("button",name="게임판",exact=True).click()
+                    page.locator("#tabs").get_by_role("button",name="게임판",exact=True).click()
                     expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
                     assert state()==before_menu
                     actor_ui_probes+=1

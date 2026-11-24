@@ -6,13 +6,15 @@ let view=null,busy=false,tab="게임판",last="";
 const tabs=["게임판","거래소","군사","기술","정치","산업","도움말"];
 async function post(path,data){
  if(busy)return;busy=true;render();
- try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":view.token},body:JSON.stringify(data)});if(!r.ok)$("notice").textContent="요청 거절: "+r.status;else $("notice").textContent="입력 접수 — 엔진 처리 결과 확인 중";}
- catch(e){$("notice").textContent="서버 연결 오류";}finally{await refresh();busy=false;render();}
+ try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":view.token},body:JSON.stringify(data)});if(!r.ok)$("transport-notice").textContent="요청 거절: "+r.status;else $("transport-notice").textContent="입력 접수 — 엔진 처리 결과 확인 중";}
+ catch(e){$("transport-notice").textContent="서버 연결 오류";}finally{await refresh();busy=false;render();if(view.choice?.id!==data.id||view.status!=="running")$("transport-notice").textContent="";}
 }
 function choose(id,index){if(!busy&&view.choice?.id===id)post("/api/choice",{id,index});}
 function button(label,fn,disabled=false){const b=el("button",label);b.disabled=disabled;b.addEventListener("click",fn);return b}
 function render(){
  const s=view.state,c=view.choice;
+ $("notice").textContent=view.feedback||"";
+ $("notice").dataset.revision=String(view.revision);
  $("phase").textContent=(s.round===undefined?"게임 준비":s.round+" / 6 라운드 · "+s.phase+" · "+(s.turn||""))+" · "+view.status;
  $("tabs").replaceChildren(...tabs.map(t=>{const b=button(t,()=>{tab=t;render()});if(t===tab)b.className="active";return b}));
  $("nations").replaceChildren(el("h2","국가 현황"));
@@ -34,5 +36,5 @@ function render(){
  $("choices").replaceChildren(...(c?.options||[]).map((o,i)=>button(String(o),()=>choose(c.id,i),busy)));
  $("events").replaceChildren(...(s.events||[]).map(e=>el("div",e.step+" · "+(e.player||"공통")+" · "+e.action)));
 }
-async function refresh(){try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw Error();const next=await r.json();if(view&&next.revision<view.revision)return;const key=JSON.stringify(next);view=next;if(key!==last){last=key;render();$("notice").textContent=next.feedback||""}}catch(e){$("notice").textContent="서버에 연결할 수 없습니다."}}
+async function refresh(){try{const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)throw Error();const next=await r.json();if(view&&next.revision<view.revision)return;const key=JSON.stringify(next);view=next;if(key!==last){last=key;render()}else{$("notice").textContent=view.feedback||"";}}catch(e){$("transport-notice").textContent="서버에 연결할 수 없습니다."}}
 refresh();setInterval(refresh,500);

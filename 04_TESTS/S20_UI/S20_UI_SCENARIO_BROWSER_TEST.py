@@ -108,6 +108,8 @@ def run_case(browser,kind,seed):
         baseline_order=None
         observed_orders=set()
         before_first_round=None
+        actor_ui_probes=0
+        cross_turn_actor_probes=0
         def seat_boxes():
             return {n:page.locator('[data-nation="%s"]' % n).bounding_box()
                     for n in NAMES}
@@ -116,6 +118,31 @@ def run_case(browser,kind,seed):
             c=v["choice"];privacy(v)
             assert (c["caption"],c["options"])==(caption,options),(kind,caption,c)
             rendered(c)
+            # R3 real prompt ownership: HTTP actor, header, nation focus, menu invariance.
+            claimed_actor=caption.split()[0].rstrip(":") if caption.split() else None
+            if claimed_actor in NAMES and v["state"].get("players"):
+                assert c["actor"]==claimed_actor,(kind,caption,c["actor"])
+                expect(page.locator("#phase")).to_contain_text("결정권자 "+claimed_actor)
+                panel=page.locator('[data-nation="%s"]' % claimed_actor)
+                expect(panel).to_have_attribute("data-decider","true")
+                expect(panel).to_contain_text("실제 결정권자")
+                assert panel.evaluate("(e)=>getComputedStyle(e).outlineStyle")=="dashed"
+                assert all(page.locator('[data-nation="%s"]'%other).get_attribute("data-decider")=="false"
+                           for other in NAMES if other!=claimed_actor)
+                if actor_ui_probes<2 and (kind=="AG04" and "vote" in caption or
+                                           kind=="TECH_CHILD" and "BETWEEN_COMPLETED_ATOMS" in caption):
+                    before_menu=state()
+                    page.get_by_role("button",name="기술",exact=True).click()
+                    expect(page.locator("#phase")).to_contain_text("결정권자 "+claimed_actor)
+                    expect(panel).to_have_attribute("data-decider","true")
+                    assert state()==before_menu
+                    page.screenshot(path="s20-evidence/"+kind+"-actor.png")
+                    page.get_by_role("button",name="게임판",exact=True).click()
+                    expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+                    assert state()==before_menu
+                    actor_ui_probes+=1
+                if v["state"]["turn"]!=claimed_actor:
+                    cross_turn_actor_probes+=1
             current_order=tuple(v["state"].get("order") or ())
             if len(current_order)==4:
                 observed_orders.add(current_order)
@@ -141,6 +168,12 @@ def run_case(browser,kind,seed):
         assert session.game.snap()==expected["snap"],kind
         assert session.game.events==expected["events"],kind
         events=session.game.events
+        if kind in ("AG04","TECH_CHILD"):
+            assert actor_ui_probes>=1,("no genuine actor UI inspected",kind)
+            if kind=="AG04":
+                assert cross_turn_actor_probes>=1,"no cross-turn decision actor checked"
+            print("PASS R3 actual decision actor header/panel/menu",kind,
+                  actor_ui_probes,cross_turn_actor_probes,flush=True)
         if kind=="APPROVE":
             assert baseline_seats is not None
             final_seats=seat_boxes()

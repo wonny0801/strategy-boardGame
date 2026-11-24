@@ -1,5 +1,10 @@
 # S19 CURRENT STATUS — project control index (2026-11-24; S19-R3-DOC)
 
+## 현행 병합 상태 — 2026-11-24 (S20-A)
+
+PR #16 **MERGED**; main `5900f08290b729dd699478602355e20176259c5a`, final PR HEAD `d8d0ed639ec289aa85a43c02d9d88b9bd28c3a4d`, matching final CI [45315652267](https://github.com/wonny0801/strategy-boardGame/actions/runs/45315652267) SUCCESS (job 138181745654). 아래 병합 전 상태 및 승인 문구는 당시 기록이며 현행 상태가 아니다. G9 NOT RUN; S20-A 준비 및 리허설은 별도 기록. E25A/E26I 시험 한정, P10I 잠정, E43C 보류 유지.
+
+
 **Current authority and merge gate:** merged `main=b402bc028aef6fec6c8d9c61cb877b69f8f98646`; S19 remains **Draft PR #16 / OPEN / UNMERGED**. Director 4 reviewed S19-R3 at HEAD `aae8608fbc35c3bbe631b42ecbd19d790d391d98` and ruled **SCOPED IMPLEMENTATION APPROVED / P0 CLOSED IN TESTED PATHS / P1 DOCUMENTATION CHANGES REQUIRED**. This documentation amendment is not a new engine audit or merge authorization. The matching R3 code CI [#45314672322](https://github.com/wonny0801/strategy-boardGame/actions/runs/45314672322) completed **SUCCESS**. Documentation-only commits have their own HEAD/CI and must be checked independently; do not associate an older CI with a later SHA.
 
 Existing `CURRENT.md`, `MASTER_HANDOFF_CURRENT.md`, and `MPR_GAP_AND_TEST_REGISTER_CURRENT.md` top S14 claims are **HISTORICAL**, not the current S19 authority. Preserve their original at-the-time text; do not promote historical successes to new approvals.

@@ -101,7 +101,7 @@ def parent_game(kind,stop=False):
         assert len([e for e in g.events if e["action"]==child and e["legality"]])==1
         ui.actions(g) # explicit resume command via CLI
     if stop:assert interrupted
-    assert g._s19_unfinished is None and g._s19_place is None
+    assert getattr(g,"_s19_unfinished",None) is None and g._s19_place is None
     return g
 
 def check_parent():

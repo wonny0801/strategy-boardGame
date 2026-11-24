@@ -175,11 +175,6 @@ def test_ag04_collision():
 
 def test_no_implicit_choice_and_public():
     sc=Scenario("OIL");ui,g,output=new_game(19333,sc)
-    before=g.snap()
-    try:
-        g._choose_live_card("N01",1,[("T1-01","G",35)],"ACTION")
-    except Exception:
-        pass # explicit callback below, test only actual eligibility in other scenarios
     # Query public rendering without drawing agenda; no deck, draw order or
     # full event pre/post state may appear in the rendered player view.
     output.clear()

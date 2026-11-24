@@ -282,12 +282,24 @@ def main():
         mark("rejection old GET deliver complete")
         assert delivered_old.value.json()["revision"]<q["revision"]
         mark("held POST deliver start")
+        # The DIAG run proved that Response.finished() on this fulfilled POST
+        # never resolved, despite its response event. Observe actual application
+        # consumption instead: its busy flag is cleared only after fetch settles
+        # and the subsequent refresh completes. No product hooks or DOM writes.
+        assert page.evaluate("busy") is True
+        assert held_post[0][1].json()["accepted"] is True
+        page.screenshot(path="s20-evidence/rejection-before-receipt.png",timeout=10000)
         with page.expect_response(lambda response: response.request == held_post[0][0].request, timeout=20000) as delivered_post:
             held_post[0][0].fulfill(response=held_post[0][1])
-        mark("held POST response event received; finished wait start")
-        assert delivered_post.value.finished() is None
+        assert delivered_post.value.status==200
+        mark("held POST response event received; application consumption wait start")
+        page.wait_for_function("() => busy === false",timeout=15000)
+        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",q["choice"]["id"])
+        expect(page.locator("#notice")).to_have_text(q["feedback"])
+        expect(page.locator("#notice")).to_have_attribute("data-revision",str(q["revision"]))
+        assert rs()==q and digest(reject.game.snap())==snap and len(reject.game.events)==count+1
         diag["held_post"]=0
-        mark("held POST deliver complete")
+        mark("held POST delivered and consumed by application")
         mark("route removal start")
         page.unroute("**/api/state",hold_old);page.unroute("**/api/choice",hold_receipt)
         mark("route removal complete")

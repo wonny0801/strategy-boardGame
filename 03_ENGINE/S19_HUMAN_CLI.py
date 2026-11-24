@@ -246,6 +246,13 @@ class Terminal:
 
     def actions(self, game):
         while game.phase == "actions" and not game.ended:
+            if getattr(game, "_s19_unfinished", None) == "PLACE_WITH_COMMITTED_CHILD":
+                self.choose("Action continuation pending", ["resume interrupted parent action"])
+                actor = game._s19_place["actor"]
+                game.resume_place()
+                if not game.ended:
+                    self.post_action(game, actor)
+                continue
             n = game.current()
             if n is None:
                 if any(game.avail(k) for k in NAMES):

@@ -7,12 +7,14 @@ from S19_R1_LIVE_CHOICE_BOUNDARIES import Scenario,new_game,one_round
 from S19_HUMAN_CLI import digest
 from S17_S16_INTEGRATED_ENGINE import Blocked
 
-def ag04_game(interrupt=None,synthetic=False):
+def ag04_game(interrupt=None,synthetic=False,tx_mode=None):
     sc=Scenario("AG04")
     ui,g,_=new_game(19341,sc)
     one_round(ui,g)
     g.start_round(order_choices=ui.order_choices(g))
     ui.actions(g)
+    if tx_mode:
+        g.p("N01").R=318 if tx_mode=="pre" else 310
     if synthetic:
         # SYNTHETIC fixture only: T1 unclaimed at R88 does not arise
         # naturally because prior crossings trigger automatic unlock.
@@ -21,7 +23,7 @@ def ag04_game(interrupt=None,synthetic=False):
     calls=[]
     def provider(game,n,tier,available,source):
         calls.append((n,tier,[v[0] for v in available]))
-        if synthetic and n=="N01":
+        if (synthetic or tx_mode) and n=="N01":
             if tier==1:return "T1-04"
             if tier==2:
                 if interrupt=="second_tier" and not getattr(provider,"did",False):
@@ -75,6 +77,20 @@ def check_ag04():
     assert resumed.snap()==base.snap() and resumed.events==base.events
     print(json.dumps({"case":"SYNTHETIC_AG04_same_nation_tier2","status":"PASS",
      "tier_calls":[1,2,2],"scope":"NOT_LEGAL_MATCH"}))
+
+def check_tx_claim_fixture():
+    for mode in ("pre","post"):
+        base,_=ag04_game(tx_mode=mode)
+        resumed,_=ag04_game("tx_before" if mode=="pre" else "tx_after",tx_mode=mode)
+        assert base.snap()==resumed.snap() and base.events==resumed.events
+        claims=[e for e in resumed.events if any(a[0]=="TX-01_CLAIM" for a in e["atoms"])]
+        assert len(claims)==1,claims
+        expected="AG04_TX_PRE_BATCH" if mode=="pre" else "AG04_TX_AFTER_CARD"
+        assert claims[0]["action"]==expected,claims
+        assert resumed.tx_owner=="N01"
+        print(json.dumps({"case":"SYNTHETIC_TX_"+mode,"status":"PASS",
+          "claim_action":expected,"ledger_sha":digest(resumed.events),
+          "scope":"NOT_LEGAL_MATCH"}))
 
 def parent_game(kind,stop=False):
     sc=Scenario(kind);ui,g,_=new_game(19331 if kind=="OIL" else 19332,sc)
@@ -165,4 +181,5 @@ if __name__=="__main__":
     check_ag04()
     check_parent()
     check_parent_tech_tail()
+    check_tx_claim_fixture()
     print("S19-R3 resume parity PASS; actual 4-person playtest NOT RUN")

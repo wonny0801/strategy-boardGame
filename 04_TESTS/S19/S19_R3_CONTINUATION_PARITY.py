@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""S19-R3 continuation parity tests: legal inputs vs explicitly synthetic tiers."""
+import json,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"03_ENGINE"))
+from S19_R1_LIVE_CHOICE_BOUNDARIES import Scenario,new_game,one_round
+from S19_HUMAN_CLI import digest
+from S17_S16_INTEGRATED_ENGINE import Blocked
+
+def ag04_game(interrupt=None,synthetic=False):
+    sc=Scenario("AG04")
+    ui,g,_=new_game(19341,sc)
+    one_round(ui,g)
+    g.start_round(order_choices=ui.order_choices(g))
+    ui.actions(g)
+    if synthetic:
+        # SYNTHETIC fixture only: T1 unclaimed at R88 does not arise
+        # naturally because prior crossings trigger automatic unlock.
+        g.p("N01").R=88
+    original=ui.live_tech_choice
+    calls=[]
+    def provider(game,n,tier,available,source):
+        calls.append((n,tier,[v[0] for v in available]))
+        if synthetic and n=="N01":
+            if tier==1:return "T1-04"
+            if tier==2:
+                if interrupt=="second_tier" and not getattr(provider,"did",False):
+                    provider.did=True
+                    raise EOFError("synthetic tier2 pause")
+                return "T2-02"
+        if interrupt in ("before_first","after_first") and len(calls)==(1 if interrupt=="before_first" else 2):
+            if not getattr(provider,"did",False):
+                provider.did=True
+                raise EOFError("human input stopped")
+        result=original(game,n,tier,available,source)
+        if interrupt=="last_card" and len(calls)==2:
+            g._s19_pause_stage="batch_end"
+        if interrupt=="tx_after" and len(calls)==1:
+            g._s19_pause_stage="card"
+        return result
+    g._human_decision_provider=provider
+    if interrupt=="tx_before":g._s19_pause_stage="tx_before_batch"
+    if interrupt=="tx_pre_card":g._s19_pause_stage="card"
+    try:
+        ui.agenda(g)
+    except Blocked:
+        assert g._s19_ag04 is not None
+        assert g.agenda_result is None
+        assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
+        before_events=list(g.events)
+        before=digest(g.snap())
+        try:g.vote(g.vote_order()[-1],"FOR",0,0)
+        except Blocked:pass
+        else:raise AssertionError("duplicate vote accepted")
+        assert before_events==g.events and before==digest(g.snap())
+        ui.agenda(g)  # CLI explicit resume command, never second vote
+    assert g.agenda_result=="FOR" and g.phase=="industry"
+    assert g._s19_ag04 is None
+    assert len([e for e in g.events if e["action"]=="AG04_RESEARCH_SIMULTANEOUS"])==1
+    assert len([e for e in g.events if e["action"]=="AGENDA_RESOLVE"])>=1
+    return g,calls
+
+def check_ag04():
+    base,_=ag04_game()
+    for name in ("before_first","after_first","last_card","tx_before","tx_pre_card","tx_after"):
+        resumed,calls=ag04_game(name)
+        assert resumed.snap()==base.snap(),(name,"snapshot divergence")
+        assert resumed.events==base.events,(name,"event divergence")
+        print(json.dumps({"case":"LEGAL_AG04_"+name,"status":"PASS",
+          "events":len(base.events),"ledger_sha":digest(base.events),
+          "claims":len([e for e in resumed.events if e["action"]=="AG04_TECH_CARD"])}))
+    base,_=ag04_game(synthetic=True)
+    resumed,calls=ag04_game("second_tier",synthetic=True)
+    assert [t for n,t,menu in calls if n=="N01"]==[1,2,2],calls
+    assert resumed.snap()==base.snap() and resumed.events==base.events
+    print(json.dumps({"case":"SYNTHETIC_AG04_same_nation_tier2","status":"PASS",
+     "tier_calls":[1,2,2],"scope":"NOT_LEGAL_MATCH"}))
+
+def parent_game(kind,stop=False):
+    sc=Scenario(kind);ui,g,_=new_game(19331 if kind=="OIL" else 19332,sc)
+    if kind=="APPROVE":
+        for _ in range(3):one_round(ui,g)
+    g.start_round(order_choices=ui.order_choices(g))
+    original=ui.atomic_boundary
+    interrupted=False
+    def hook(game,n,pos):
+        nonlocal interrupted
+        original(game,n,pos)
+        event_name="PURCHASE_OIL" if kind=="OIL" else "APPROVE_POL-SPECIAL"
+        if (stop and not interrupted and
+            any(e["action"]==event_name and e["legality"] for e in game.events)):
+            interrupted=True
+            raise EOFError("pause after committed child atom")
+    if stop:ui.atomic_boundary=hook
+    try:ui.actions(g)
+    except Blocked:
+        assert stop and interrupted
+        assert g._s19_unfinished=="PLACE_WITH_COMMITTED_CHILD"
+        assert g._s19_place["phase"]=="hook"
+        child="PURCHASE_OIL" if kind=="OIL" else "APPROVE_POL-SPECIAL"
+        assert len([e for e in g.events if e["action"]==child and e["legality"]])==1
+        ui.actions(g) # explicit resume command via CLI
+    if stop:assert interrupted
+    assert g._s19_unfinished is None and g._s19_place is None
+    return g
+
+def check_parent():
+    for kind in ("OIL","APPROVE"):
+        base=parent_game(kind)
+        resumed=parent_game(kind,True)
+        assert base.snap()==resumed.snap(),kind
+        assert base.events==resumed.events,(kind,"atom ledger divergence")
+        atom="PURCHASE_OIL" if kind=="OIL" else "APPROVE_POL-SPECIAL"
+        assert len([e for e in resumed.events if e["action"]==atom and e["legality"]])==1
+        print(json.dumps({"case":"LEGAL_PARENT_"+kind,"status":"PASS",
+            "ledger_sha":digest(resumed.events),
+            "committed_child_count":1}))
+
+if __name__=="__main__":
+    check_ag04()
+    check_parent()
+    print("S19-R3 resume parity PASS; actual 4-person playtest NOT RUN")

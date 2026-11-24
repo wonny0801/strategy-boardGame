@@ -103,11 +103,22 @@ def run_case(browser,kind,seed):
     try:
         page.goto(url);page.get_by_role("button",name="새 게임 시작").click()
         v=wait(); menus=[]
+        baseline_seats=None
+        baseline_vp=None
+        baseline_order=None
+        def seat_boxes():
+            return {n:page.locator('[data-nation="%s"]' % n).bounding_box()
+                    for n in NAMES}
         print("Chromium",browser.version,"case",kind,flush=True)
         for caption,options,i in trace:
             c=v["choice"];privacy(v)
             assert (c["caption"],c["options"])==(caption,options),(kind,caption,c)
             rendered(c)
+            if baseline_seats is None and v["state"].get("phase")=="actions":
+                baseline_seats=seat_boxes()
+                assert all(baseline_seats.values())
+                baseline_vp={n:v["state"]["players"][n]["VP"] for n in NAMES}
+                baseline_order=list(v["state"]["order"])
             if "technology tier" in caption:
                 menus.append(list(options))
                 page.reload();rendered(c);assert state()==v
@@ -122,6 +133,14 @@ def run_case(browser,kind,seed):
         assert session.game.snap()==expected["snap"],kind
         assert session.game.events==expected["events"],kind
         events=session.game.events
+        if kind=="APPROVE":
+            assert baseline_seats is not None
+            final_seats=seat_boxes()
+            for n in NAMES:
+                assert abs(final_seats[n]["x"]-baseline_seats[n]["x"])<=2
+                assert abs(final_seats[n]["y"]-baseline_seats[n]["y"])<=2
+            assert any(session.game.p(n).VP!=baseline_vp[n] for n in NAMES)
+            print("PASS fixed seats after legal VP changes",baseline_seats,flush=True)
         if kind=="AG04":
             assert len(menus)==2,menus
             assert not any(x.startswith("T1-01 ") for x in menus[1])

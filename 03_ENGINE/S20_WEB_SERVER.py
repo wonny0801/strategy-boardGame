@@ -9,13 +9,15 @@ from pathlib import Path
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
-PLAYER_FIELDS = ("G","O","VP","P","B","M","R","Q","I","workers","temp","objective","used","claimed","rate","final_breakdown")
+PLAYER_FIELDS = ("G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
 ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) | {"MIL-VICTORY","REINFORCE-A","REINFORCE-B"})
 
 def public_state(game):
     s = game.snap()
     return dict(round=game.r, phase=game.phase, turn=game.current(),
         oil_prices={n:max(8,20-game.p(n).D-(2 if n=="N01" else 0)) for n in s["players"]},
+        upkeep={n:max(0,game.oil_cost(game.p(n).B)-(1 if game.agenda_05 else 0)) for n in s["players"]},
+        agenda_chair=game.agenda_chair if game.phase in ("agenda","industry") else None,
         turn_phase=game.turn_phase, order=list(game.order), ended=game.ended,
         occupied=s["occupied"], closed=s["closed"], tech_owners=s["tech_owners"],
         tx_owner=s["tx_owner"], market_owner=s["market_owner"], U=s["U"],
@@ -132,7 +134,7 @@ class Session:
             self.view = public_state(game) if game else {}
             if game:
                 self.view["board"] = [
-                    dict(id=a, description=action_description(game,game.current(),a))
+                    dict(id=a, description=action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
                     for a in ACTIONS]
             self.view = json.loads(json.dumps(self.view))
             self.feedback = feedback

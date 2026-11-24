@@ -27,6 +27,21 @@ def main():
         c=v["choice"];assert post("/api/choice",{"id":c["id"],"index":0})==200
         v=wait(c["id"])
     c=v["choice"];before=(digest(s.game.snap()),digest(s.game.events))
+    public=v["state"]["public_catalog"]
+    assert set(public["nations"])=={"N01","N02","N03","N04"}
+    assert len(public["technology_tiers"])==4 and len(public["industry_costs"])==5
+    assert len(public["military_rank"])==4
+    for n in public["nations"]:
+        m=public["nations"][n]
+        assert m["ability"] and m["fixed_goal"]["description"]
+        assert m["optional_goal"]["id"]==v["state"]["players"][n]["objective"]
+        assert len(m["ultimates"])==2
+        assert m["military_modifiers"][0]["value"]==v["state"]["players"][n]["S"]
+        assert m["military_modifiers"][1]["value"]==v["state"]["players"][n]["C"]
+        assert isinstance(m["technology"],list)
+    assert public["market_acquisition"]["owner"]==v["state"]["market_owner"]
+    assert before==(digest(s.game.snap()),digest(s.game.events))
+    print("PASS read-only structured public details and no engine mutations",flush=True)
     detached=s.snapshot(); actor=v["state"]["turn"]
     detached["state"]["players"][actor]["G"]=-999
     detached["choice"]["options"].clear()

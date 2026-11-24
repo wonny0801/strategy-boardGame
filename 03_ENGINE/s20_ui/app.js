@@ -74,7 +74,7 @@ function renderChoices(){
 function board(){
  const s=view.state,c=view.choice,available=livePlacementIndexes();
  const switcher=el("div",undefined,"board-categories");
- Object.values(names).forEach(title=>{const b=button(title,()=>{boardGroup=title;renderBoard()});b.className=boardGroup===title?"active":"";switcher.append(b)});
+ Object.values(names).forEach(title=>{const b=button(title,()=>{boardGroup=title;render()});b.className=boardGroup===title?"active":"";switcher.append(b)});
  $("board").append(switcher);
  const holder=el("div");holder.id="board-groups";$("board").append(holder);renderBoard();
 }

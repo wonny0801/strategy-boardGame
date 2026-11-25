@@ -1,11 +1,13 @@
 """Local pass-and-play web bridge. No rules implemented in HTTP handlers."""
 import argparse
+import os
 import json
 import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from S20_PLAYTEST_RECORDS import Record
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
@@ -221,7 +223,7 @@ class BrowserTerminal(Terminal):
         return result
 
 class Session:
-    def __init__(self, seed=19001):
+    def __init__(self, seed=19001, record_dir=None):
         self.cv = threading.Condition()
         self.seed = seed
         self.pending = None
@@ -233,6 +235,8 @@ class Session:
         self.revision = 0
         self.feedback = ""
         self.terminal = None
+        self.record = Record(secrets.token_hex(18), record_dir or os.environ.get("S20_RECORD_DIR","s20-private-records"), seed)
+        self.prompt_since = None
 
     def start(self):
         with self.cv:
@@ -252,6 +256,8 @@ class Session:
                 self.game = game
                 self.view = public_state(game)
                 self.status = "ended"
+                self.record.resolve_pending("ENGINE_COMPLETED")
+                self._save_record(game.ended if game.ended in ("NORMAL","MILITARY") else "BLOCKED", game, terminal=terminal)
                 self.revision += 1
                 self.cv.notify_all()
         except Exception:
@@ -260,13 +266,38 @@ class Session:
                 self.pending = None
                 self.status = "blocked"
                 self.feedback = "Engine session stopped; consult local operator log."
+                self.record.resolve_pending("ENGINE_BLOCKED")
+                self.record.error("ENGINE_OR_SERVER_FAILURE","Internal engine session stopped")
+                self._save_record("BLOCKED", self.game, reason="engine or server error", terminal=self.terminal)
                 self.revision += 1
                 self.cv.notify_all()
             import traceback
             traceback.print_exc()
 
+    def _save_record(self, outcome, game=None, reason=None, terminal=None):
+        try:
+            self.record.finalize(outcome, game, reason=reason, terminal=terminal)
+        except Exception:
+            # Only generic persistence status is disclosed to participants.
+            import traceback
+            traceback.print_exc()
+
+    def abort(self, reason="operator stopped the local server"):
+        with self.cv:
+            if self.status in ("ended", "blocked", "aborted", "menu"):
+                return False
+            self.status = "aborted"
+            self.pending = None
+            self.record.resolve_pending("OPERATOR_ABORTED")
+            self.record.error("OPERATOR_ABORT", reason)
+            self._save_record("ABORTED", self.game, reason=reason, terminal=self.terminal)
+            self.revision += 1
+            self.cv.notify_all()
+            return True
+
     def wait_choice(self, game, caption, options, feedback=""):
         with self.cv:
+            self.record.resolve_pending("ENGINE_REJECTED" if feedback else "ENGINE_PROCESSED")
             self.game = game
             self.view = public_state(game) if game else {}
             if game:
@@ -279,6 +310,7 @@ class Session:
             self.answer = None
             self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
                                 options=options, actor=(caption.split()[0].rstrip(":") if caption.split()[0].rstrip(":") in NAMES else (game.current() if game and game.phase=="actions" else None)))
+            self.prompt_since = time.monotonic()
             self.cv.notify_all()
             while self.answer is None:
                 self.cv.wait()
@@ -290,16 +322,23 @@ class Session:
         with self.cv:
             # Immutable serialized copy; never inspect a running engine here.
             return json.loads(json.dumps(dict(status=self.status, state=self.view,
-                choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback)))
+                choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback,
+                record_status={"id":self.record.id,"saved":self.record.saved,
+                               "save_failed":self.record.save_error is not None})))
 
     def choose(self, request):
         with self.cv:
             p = self.pending
             if not p or request.get("id") != p["id"]:
+                self.record.error("STALE_OR_DUPLICATE_PROMPT","Prompt is not current",request.get("id"))
                 return 409
             i = request.get("index")
             if type(i) is not int or not 0 <= i < len(p["options"]):
+                self.record.error("INVALID_OPTION_INDEX","Option is not available",p["id"])
                 return 400
+            self.record.input(dict(p,round=self.view.get("round"),phase=self.view.get("phase")),
+                              i,time.monotonic()-(self.prompt_since or time.monotonic()),
+                              True,self.revision)
             self.pending = None
             self.revision += 1
             self.feedback = ""
@@ -365,6 +404,13 @@ if __name__ == "__main__":
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--seed",type=int,default=19001)
     args=parser.parse_args()
-    server=make_server(Session(args.seed),args.port)
+    session=Session(args.seed)
+    server=make_server(session,args.port)
     print("Open http://127.0.0.1:%d" % server.server_port,flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        session.abort("operator keyboard interrupt")
+    finally:
+        session.abort("local server shutdown")
+        server.server_close()

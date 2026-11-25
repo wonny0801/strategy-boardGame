@@ -29,3 +29,9 @@
 .specialized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
 .specialized-card{min-height:68px;border-color:#79c8ab;background:#20473f;overflow-wrap:anywhere}
 .specialized-card small{display:block;margin-top:5px;font-size:11px;color:#e0eaf0}
+
+.settlements{margin-top:10px}
+.settlement-entry{border:1px solid #607a95;border-radius:7px;padding:8px;margin:7px 0}
+.settlement-entry summary{cursor:pointer;font-weight:600}
+.settlement-entry .detail-section{margin:7px 0;padding:8px}
+.settlement-entry .detail-section p{font-size:12px}

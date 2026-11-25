@@ -21,3 +21,11 @@
 .military-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .military-cards .detail-section{margin:0;padding:8px}
 .military-cards .detail-section p{font-size:13px;margin:2px 0;line-height:1.3}
+
+/* UI-3 specialized prompt cards: original option indexes remain attached to each button. */
+.specialized-decisions{border:1px solid #79c8ab;border-radius:8px;background:#142a35;padding:10px;margin:8px 0 12px}
+.specialized-decisions h3{font-size:15px;margin:0 0 6px}
+.specialized-decisions p{font-size:12px;margin:4px 0 8px}
+.specialized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+.specialized-card{min-height:68px;border-color:#79c8ab;background:#20473f;overflow-wrap:anywhere}
+.specialized-card small{display:block;margin-top:5px;font-size:11px;color:#e0eaf0}

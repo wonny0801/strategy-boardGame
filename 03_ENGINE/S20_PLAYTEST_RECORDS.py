@@ -41,6 +41,19 @@ class Record:
         self.save_error = None
         self.path = None
 
+    def set_alias(self, nation, alias):
+        """Optional local-operator mapping; no real-identity assertion."""
+        import re
+        with self._lock:
+            if self.saved:
+                raise ValueError("cannot alter finalized record")
+            if nation not in self.participants or not isinstance(alias,str):
+                raise ValueError("unknown nation or invalid alias")
+            alias=alias.strip()
+            if not 1<=len(alias)<=40 or not re.fullmatch(r"[A-Za-z0-9_가-힣 .-]+",alias):
+                raise ValueError("use a short anonymous operator alias")
+            self.participants[nation]={"id":alias,"source":"operator_alias_unverified"}
+
     def input(self, prompt, index, elapsed_seconds, receipt, revision, mode="browser_unverified"):
         with self._lock:
             self._sequence += 1

@@ -64,17 +64,56 @@ def main():
                     assert digest(session.game.snap())==before_snap
                     assert digest(session.game.events)==before_events
                     page.screenshot(path=str(out/"ui3-industry-real-options.png"))
-                    # Explicit PASS, if available, to test original engine input mapping.
-                    index=opts.index("pass") if "pass" in opts else 0
-                    page.locator('#board .specialized-card[data-option-index="%s"]'%index).click()
-                    next_state=wait(c["id"])
-                    assert next_state["revision"]>v["revision"]
-                    assert session.record.inputs[-1]["option_index"]==index
-                    assert session.record.inputs[-1]["prompt_id"]==c["id"]
-                    assert session.record.inputs[-1]["option"]==opts[index]
-                    print("PASS actual engine industry specialist index",index,
-                          "options",opts,"step",step,"round",v["state"]["round"],flush=True)
-                    print("PASS industry card did not change ledger before click",
+                    actor=c["actor"]
+                    assert actor in session.game.industry_levels
+                    start_level=session.game.industry_levels[actor]
+                    start_o=session.game.p(actor).O
+                    start_g=session.game.p(actor).G
+                    # Execute actual engine-legal oil purchase first if exposed.
+                    if "purchase oil" in opts:
+                        buy_index=opts.index("purchase oil")
+                        page.locator('#board .specialized-card[data-option-index="%s"]'%buy_index).click()
+                        quantity=wait(c["id"])
+                        assert "industry oil buy" in quantity["choice"]["caption"],quantity["choice"]
+                        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",quantity["choice"]["id"])
+                        expect(page.locator("#board .specialized-card").first).to_be_visible()
+                        assert 1 in quantity["choice"]["options"]
+                        one_index=quantity["choice"]["options"].index(1)
+                        page.screenshot(path=str(out/"ui3-industry-quantity.png"))
+                        page.locator('#board .specialized-card[data-option-index="%s"]'%one_index).click()
+                        next_decision=wait(quantity["choice"]["id"])
+                        assert session.game.p(actor).O==start_o+1
+                        assert session.game.p(actor).G<start_g
+                        assert session.record.inputs[-1]["option_index"]==one_index
+                        assert session.record.inputs[-1]["prompt_id"]==quantity["choice"]["id"]
+                        assert any(e.get("action")=="INDUSTRY_PURCHASE" for e in session.game.events)
+                        print("PASS actual Chromium industry oil buy +1 with original quantity input",flush=True)
+                    else:
+                        next_decision=v
+                    c2=next_decision["choice"]
+                    assert "industry decision" in c2["caption"]
+                    if "develop" in c2["options"]:
+                        dev_index=c2["options"].index("develop")
+                        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c2["id"])
+                        expect(page.locator('#board .specialized-card[data-option-index="%s"]'%dev_index)).to_be_visible()
+                        page.screenshot(path=str(out/"ui3-industry-develop.png"))
+                        page.locator('#board .specialized-card[data-option-index="%s"]'%dev_index).click()
+                        after_develop=wait(c2["id"])
+                        assert session.game.industry_levels[actor]==start_level+1
+                        assert session.record.inputs[-1]["option_index"]==dev_index
+                        assert session.record.inputs[-1]["option"]=="develop"
+                        assert any(e.get("action")=="INDUSTRY_DEVELOP" and e.get("player")==actor
+                                   for e in session.game.events)
+                        print("PASS actual Chromium industry develop event and level transition",flush=True)
+                    else:
+                        assert "pass" in c2["options"],c2
+                        pass_index=c2["options"].index("pass")
+                        page.locator('#board .specialized-card[data-option-index="%s"]'%pass_index).click()
+                        after_develop=wait(c2["id"])
+                        print("PASS actual industry pass when develop not offered",flush=True)
+                    assert after_develop["revision"]>next_decision["revision"]
+                    assert digest(session.game.events)!=before_events
+                    print("PASS actual industry original option index, no pre-click engine mutation",
                           before_snap,before_events,flush=True)
                     return
                 # Deterministic legal first-choice policy for the first round.

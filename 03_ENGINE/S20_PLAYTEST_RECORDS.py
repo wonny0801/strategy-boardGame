@@ -112,7 +112,7 @@ class Record:
             if item is None or item["engine_outcome"] in ("ENGINE_REJECTED","OPERATOR_ABORTED"):
                 return None
             if item["engine_outcome"] not in ("RECEIVED_NOT_YET_RESOLVED",
-                                              "INTERMEDIATE_SELECTION","ENGINE_ACCEPTED"):
+                                              "INTERMEDIATE_SELECTION"):
                 return None
             item["engine_outcome"]=result
             if event is not None:

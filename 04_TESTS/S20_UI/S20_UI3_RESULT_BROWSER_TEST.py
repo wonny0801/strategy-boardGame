@@ -12,6 +12,8 @@ def fixture(outcome):
     s=dict(
         round=6,phase="between_rounds",turn=None,order=["N01","N02","N03","N04"],
         ended=outcome if outcome in ("NORMAL","MILITARY") else None,
+        terminal_outcome={"type":"MILITARY","winner":"N03","source_event_step":125,
+                          "round":4,"winner_authority":"engine MILITARY_AUTO_END event"} if outcome=="MILITARY" else None,
         players={n:player(n) for n in ("N01","N02","N03","N04")},
         industry_levels={n:1 for n in ("N01","N02","N03","N04")},
         round_settlements=[dict(round=1,step=40,nations={"N01":dict(gold_change=8,oil_change=-2,
@@ -51,6 +53,8 @@ def main():
                     expect(page.locator("#board")).to_contain_text("완료된 라운드 정산")
                 if outcome=="MILITARY":
                     expect(page.locator("#board")).to_contain_text("정상 6라운드 최종 정산을 추가하지 않습니다")
+                    expect(page.locator("#board")).to_contain_text("군사 즉시 승리 · N03")
+                    expect(page.locator("#board")).to_contain_text("MILITARY_AUTO_END · step 125")
                 filename=path/("ui3-fixture-"+outcome.lower()+".png")
                 page.screenshot(path=str(filename))
                 img=filename.read_bytes()

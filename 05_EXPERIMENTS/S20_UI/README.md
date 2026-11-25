@@ -184,3 +184,47 @@ UI-3 public projections display only the revealed agenda (E25A trial) and comple
 - **U3-G01, G02, G06, G07, G08 (loopback/POSIX only), G09, G11 and G12** are validated within explicit test-path scope. G9 **NOT RUN**, S20-B actual human 4-player testing **NOT RUN**, complete browser end-to-end reserved for UI-4. E25A/E26I TRIAL ONLY, P10I PROVISIONAL, E43C post-human-test limit design unchanged.
 - Current honest assessment: **IMPLEMENTED AND CI VERIFIED IN TESTED PATHS / SCOPED P1 COVERAGE GAPS / DIRECTOR AUDIT REQUESTED, NOT A FULL UNQUALIFIED UI-3 PASS**. No merging without new independent director approval and user's explicit merge decision.
 - This documentation commit must itself receive final-head CI SUCCESS; code-head evidence alone does not satisfy the full latest-HEAD condition.
+
+---
+
+## S20-UI-3-R1 — Director 5 six-item P1 remediation (2026-11-25)
+
+### Scope / immutable boundaries
+
+Reuses existing Draft PR #20 and `feature/S20-UI-3-specialized-interaction`, starting at director-audited `38691d6ff85837c5f6c859bc5e2b62ea368d682b`. Baseline main `5e90daa4b429bb23831c3c22f30a63409dacbdfd` remains unchanged. No original S17/S19 engine, official DEC, numeric trial profile, historical baseline SHA, PR #17, UI-4 or human game changes.
+
+### P1-01 / P1-03 authoritative actor and response ledger
+
+`prompt_actor(game,caption)` first uses an explicit N01–N04 caption prefix. If absent in industry it uses the **real `game.industry_current()`**, including `industry oil buy G{price} each` quantity prompts. On actions it uses `game.current()` for `oil count`, `resource to discard`, `discard G/O`, and action continuation. `Draft next nation` is `SETUP_COMMON`, actor/participant **null**. Unresolved agenda continuation is `COMMON_UNKNOWN` actor/participant **null**, never fabricated. Source and actor role are on HTTP choice and per-input JSON. The active decision actor is the same one highlighted in the fixed nation panel.
+
+Operator schema changed to **`s20-ui-3-record-v2`** (v1 prior file semantics retained historically, no rewriting old records). `input_receipt` is HTTP admission, not engine success. `engine_outcome` distinguishes RECEIVED_NOT_YET_RESOLVED, INTERMEDIATE_SELECTION, ENGINE_ACCEPTED, ENGINE_REJECTED, ENGINE_RETURNED_NO_EVENT, OPERATOR_ABORTED, ENGINE_BLOCKED and ENGINE_COMPLETED. Each input retains its original index, prompt ID, actor, participant, elapsed server-choice time and actual engine event step/action when resolved. Parent action `submitted_sequence` is captured before nested technology prompts; child inputs cannot steal its result. A completed input outcome cannot be overwritten by a duplicate callback. Direct engine actions without `submit` use event-step progression at the next safe prompt checkpoint; no next prompt alone is treated as successful engine action.
+
+Actual engine rejection from `BrowserTerminal.submit` creates a separate structured `ENGINE_REJECTED` error with exact source prompt, input sequence, actor, participant, mapped public reason, rejected event action/step and subsequent accepted legal input sequence (if any). HTTP 400/403/409 classes stay distinct. The preexisting actual ECON-GROWTH rejected-approval Chromium test has independent operator-only JSON assertions; raw JSON never uploaded to Actions artifacts.
+
+### P1-02 cooperative abort and immutable engine boundary
+
+`Session.abort()` only requests stop and invalidates input; it **never reads or serializes a mutating engine object**. The engine worker checks cancellation before publishing any new prompt and while waiting; it owns complete deep-copied `game.snap()/events` checkpoints after completed actions and prompt boundaries. An accepted input racing with stop may finish a legitimate already-running action, which is preserved in the last consistent checkpoint; the worker then closes as ABORTED rather than mislabeling this cooperative abort as ENGINE_BLOCKED. A legitimate already-finalized NORMAL or MILITARY engine result takes precedence over late stop. Terminal status, record file and error ownership are finalized exactly once on the engine thread. The HTTP status `stopping` means a stop was **requested**, not yet persisted. If a bounded wait cannot complete, the process cannot claim saved JSON; forced kill/power recovery stays out of scope.
+
+New tests: first prompt stop, post-legal-action stop, synchronized accepted-choice race (test-only gate), late natural-end arbitration (synthetic), local disk-save failure and actual POSIX SIGTERM process abort. Synthetic tests are not presented as real game-end completions. ABORTED/BLOCKED file `record_completeness=PARTIAL_TERMINATION` and `checkpoint_kind` identify the actual stable coverage.
+
+### P1-04 / P1-05 / P1-06 focused actual Chromium paths
+
+`S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py` plays three independent **real legal first-round** browser paths using original choices and votes: FOR (first voter 1 extra paid vote), AGAINST (first voter 1 extra paid vote), TIE_VOID (all 0). It compares actual AGENDA_RESOLVE, public agenda result, rendered political label, the genuine subsequent ROUND_END event, 4-country G/O/B/P/VP/rate/influence deltas, maintenance, U state, I expiration, industrial pass events, and ledger immutability while switching UI tabs. This is not a six-round full browser match. Raw vote/deck/RNG and original events are not projected to participants.
+
+`S20_UI3_INDUSTRY_BROWSER_TEST.py` uses a **legal ACTION_AFTER discard** to exhaust N02 oil in an actual first-round game (no engine injection), then confirms the authoritative missing `develop` option, visible oil shortage and lack of a clickable `develop` card. The same player performs genuine original oil purchase quantity 1, confirms actor/anonymous alias/timing and purchase event in saved private JSON, sees `develop` become legal, clicks it and reconciles G/O/I/VP/U and industry stage with engine events. Actual PNGs distinguish shortage, quantity, and development; no intentionally illegal UI button is created. All four nation setup cards, eight public goal cards, and four order cards are actually clickable using the original prompt/index; unavailable entries are disabled. Common choice fallback is kept for existing UI-2 browser input contracts. The Chromium test checks document overflow, card visibility, bounds, non-overlap, actor display and fixed nation positions at 1920×1080.
+
+Round projection additionally includes S17 temporary-worker expiry **events before** ROUND_END. UI does not execute rules or invent game outcomes.
+
+### Independent verification commands and status
+
+```bash
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py
+node --check 03_ENGINE/s20_ui/app.js
+```
+
+The CI matrix retains the preceding 11 Jobs and adds a 12th Chromium `ui3_politics` job. **Do not declare the R1 tests PASS until a same-HEAD GitHub-runner invocation completes and the actual final artifacts are inspected.** On 2026-11-25, the first R1 Actions runs returned `failure` on *all* jobs before checkout: `runner_id=0`, empty `steps`, no job logs. This is **CI runner allocation/Actions service or account blocker, not an executed code assertion failure**. Direct root cause remains unconfirmed and must not be guessed. The last completed successful run `45519070473` is for the pre-R1 audit HEAD only, **not** evidence for R1. Recheck runner provisioning/billing/service outside the code and rerun the complete 12-Job matrix without changing immutable SHA criteria. If the runner issue persists, report R1 as **IMPLEMENTATION PARTIAL / TEST EXECUTION BLOCKED**, not `S20-UI-3-R1 PASS`.
+
+G9 = **NOT RUN**. E25A/E26I **TRIAL ONLY**, P10I **PROVISIONAL**, E43C **DEFERRED**. UI-4 full normal/military browser games, Windows ACL, actual 4-person playtest, full-game scoring and TX legit-route validation remain explicitly out of scope.

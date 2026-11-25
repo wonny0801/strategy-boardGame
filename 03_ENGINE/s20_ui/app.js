@@ -155,6 +155,32 @@ function industryDecisions(parent){
 }
 
 
+
+function renderSettlements(parent){
+ const rounds=view.state?.round_settlements||[];
+ if(!rounds.length){parent.append(el("p","아직 엔진 ROUND_END 정산 기록이 없습니다."));return;}
+ const wrap=el("section",undefined,"settlements");
+ wrap.append(el("h3","완료된 라운드 정산 · 엔진 이벤트 기준"));
+ for(const [position,r] of rounds.entries()){
+  const details=el("details",undefined,"settlement-entry");
+  if(position===rounds.length-1)details.open=true;
+  details.append(el("summary",r.round+"라운드 · 정산 이벤트 #"+r.step+" · 안건 "+(r.agenda_result||"없음")));
+  section(details,"거래소 수수료",[["U 정산 직전",r.U_before],["U 정산 직후",r.U_after]]);
+  for(const [n,p] of Object.entries(r.nations||{})){
+   section(details,n+" · 정산 후 변화",[
+    ["골드 변화",p.gold_change],["원유 변화",p.oil_change],
+    ["기본 군사력 변화",p.base_military_change],
+    ["지지율 변화",p.approval_change],["VP 변화",p.vp_change],
+    ["다음 생산 골드 효율",p.next_gold_rate]
+   ]);
+  }
+  if(r.atoms?.length)section(details,"정산 원자 기록",r.atoms.map((a,i)=>["#"+(i+1),a.join(" · ")]));
+  if(r.industry?.length)section(details,"당 라운드 산업 결과",r.industry.map((e,i)=>[e.nation+" · "+e.action+" #"+(i+1),e.effects?.map(x=>x.join(":")).join(" / ")||"패스"]));
+  wrap.append(details);
+ }
+ parent.append(wrap);
+}
+
 function terminalResult(parent){
  const state=view.state||{}, record=view.record_status||{};
  const end=state.ended||null, heading=end==="NORMAL"?"정상 6라운드 경기 종료":end==="MILITARY"?"군사 즉시 종료":view.status==="aborted"?"운영자 중단":view.status==="blocked"?"운영 장애":"종료 상태 확인";
@@ -166,6 +192,7 @@ function terminalResult(parent){
   ["JSON 기록 저장",record.saved?"성공":record.save_failed?"실패 · 운영자 확인":"저장 미확인"],
   ["판정 권위","엔진이 제공한 결과만 표시하며 UI에서 승자를 계산하지 않음"]
  ]);
+ renderSettlements(parent);
  if(end==="NORMAL"){
   const nations=Object.entries(state.players||{}).sort((a,b)=>b[1].VP-a[1].VP);
   for(const [n,p] of nations){
@@ -259,14 +286,14 @@ function render(){
    ["취득/보상 판정","기존 엔진의 독점 판정 및 최종 정산 적용"]
   ]);
  }
- else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["영향력",s.influence||{}]]);}
+ else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["공개 안건 처리 결과",s.agenda_result||"미정 · 투표 중 또는 아직 시작 전"],["영향력",s.influence||{}]]);}
  else if(tab==="산업"){
   industryDecisions($("board"));
   for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
   Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 현재 단계 "+v)));
  }
  else if(tab==="국가 정보")Object.keys(s.players||{}).forEach(n=>$("board").append(button(n+" 공개 상세",()=>detail(n))));
- else if(tab==="행동 기록"){const events=el("div");events.id="events";$("board").append(events)}
+ else if(tab==="행동 기록"){renderSettlements($("board"));const events=el("div");events.id="events";$("board").append(events)}
  else if(tab==="설정")$("board").append(el("p","로컬 공유 화면 · 1920×1080 기준 · 서버 재시작 복구 미지원"));
  else $("board").append(el("p","E25A/E26I 시험 승인, P10I 임시. 모든 행동은 엔진이 판정하며 메뉴 열람은 게임 상태를 변경하지 않습니다."));
  renderChoices();

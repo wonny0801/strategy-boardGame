@@ -104,6 +104,12 @@ def scenario(browser,outcome,seed=19001):
             event=next(e for e in session.game.events if e["action"]=="ROUND_END")
             assert settlement["round"]==event["round"]==1
             assert settlement["agenda_result"]==outcome
+            assert settlement["U_before"]==event["pre_state"]["U"]
+            assert settlement["U_after"]==event["post_state"]["U"]
+            assert len([a for a in event["atoms"] if a[1:2]==["UPKEEP"]])==4
+            assert any(a[0]=="I_EXPIRE" for a in event["atoms"])
+            assert len(settlement["industry"])==4
+            assert all(entry["action"]=="INDUSTRY_PASS" for entry in settlement["industry"])
             for n in NAMES:
                 before=event["pre_state"]["players"][n]
                 after=event["post_state"]["players"][n]
@@ -112,10 +118,13 @@ def scenario(browser,outcome,seed=19001):
                                     ("approval_change","P"),("vp_change","VP")):
                     assert d[label]==after[field]-before[field],(outcome,n,label)
                 assert d["next_gold_rate"]==after["rate"]
+                assert d["influence_change"]==event["post_state"]["influence"][n]-event["pre_state"]["influence"][n]
+                assert d["temp_workers_expired"]==max(0,before["temp"]-after["temp"])
+            event_sha_before_ui=digest(session.game.events)
             page.locator("#tabs").get_by_role("button",name="행동 기록",exact=True).click()
             expect(page.locator("#board")).to_contain_text("완료된 라운드 정산")
             page.screenshot(path=str(out/f"ui3-real-round-end-{outcome}.png"))
-            assert digest(session.game.events)==digest(session.game.events)
+            assert digest(session.game.events)==event_sha_before_ui
             print("PASS real engine vote and ROUND_END",outcome,seen_votes,
                   "round",event["round"],"step",event["step"],flush=True)
         finally:

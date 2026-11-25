@@ -74,7 +74,7 @@ function renderChoices(){
  const specialized=(tab==="기술"&&cap.includes("technology tier"))||
   (tab==="정치"&&(cap.includes("vote on")||cap.includes("influence votes")||cap.includes("additional votes")))||
   (tab==="산업"&&(cap.includes("industry decision")||cap.includes("industry oil buy")))||
-  (tab==="게임판"&&(cap.includes("Draft next nation")||cap.includes("public objective")||cap.includes("choose unclaimed action number")));
+  false;
  const list=(c?.options||[]).map((o,i)=>({o,i})).filter(({o})=>!specialized&&(tab!=="게임판"||!isPlace(o)||!view.state.board?.some(a=>a.id===placeId(o))));
  const pageCount=Math.max(1,Math.ceil(list.length/PAGE_SIZE));choicePage=Math.min(choicePage,pageCount-1);
  const visible=list.slice(choicePage*PAGE_SIZE,(choicePage+1)*PAGE_SIZE);
@@ -121,7 +121,7 @@ function setupDecisions(parent){
  }
  if(!title)return;
  parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · E25A/E26I 시험용 / P10I 임시"));
- decisionCards(parent,title,()=>true,detail);
+ const summary=el("section",undefined,"specialized-decisions");summary.append(el("h3",title+" · "+(c.actor||"준비 단계")));summary.append(el("p","아래 공통 선택 패널의 엔진 원본 선택지를 사용합니다."));parent.append(summary);
 }
 function technologyDecisions(parent){
  const c=choice();if(!c?.caption?.includes("technology tier"))return;

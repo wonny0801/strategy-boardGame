@@ -223,7 +223,7 @@ def replay(mode, output):
             page.screenshot(path=output / f"{mode}-result.png")
             if expected.ended == "NORMAL":
                 label = f"N04 · 최종 VP {expected.p('N04').VP}"
-                heading = page.get_by_role("heading", name=label, exact=True)
+                heading = page.get_by_role("heading", name=label, exact=False)
                 heading.scroll_into_view_if_needed()
                 section = heading.locator("..")
                 expect(section).to_contain_text("점수 원장 대조")

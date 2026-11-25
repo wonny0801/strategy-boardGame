@@ -6,23 +6,163 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, action_description
+from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
-PLAYER_FIELDS = ("G","O","VP","P","B","M","R","Q","I","workers","temp","objective","used","claimed","rate","final_breakdown")
+PLAYER_FIELDS = ("initial_vp","G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
 ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) | {"MIL-VICTORY","REINFORCE-A","REINFORCE-B"})
 
 def public_state(game):
     s = game.snap()
     return dict(round=game.r, phase=game.phase, turn=game.current(),
+        oil_prices={n:max(8,20-game.p(n).D-(2 if n=="N01" else 0)) for n in s["players"]},
+        upkeep={n:max(0,game.oil_cost(game.p(n).B)-(1 if game.agenda_05 else 0)) for n in s["players"]},
+        agenda_chair=game.agenda_chair if game.phase in ("agenda","industry") else None,
         turn_phase=game.turn_phase, order=list(game.order), ended=game.ended,
         occupied=s["occupied"], closed=s["closed"], tech_owners=s["tech_owners"],
         tx_owner=s["tx_owner"], market_owner=s["market_owner"], U=s["U"],
         industry_levels=s["industry_levels"], influence=s["influence"],
         agenda_card=game.agenda_card if game.phase in ("agenda","industry") else None,
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
+        public_catalog=public_catalog(game, s),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
                 for e in game.events[-40:]])
+
+
+# Public catalog: descriptive metadata only, never an additional legality engine.
+NATION_ABILITIES = {
+    "N01": "원유 구매 시 기본 단가에서 2G 할인",
+    "N02": "정치 행동의 지지율 획득에 +4 보정",
+    "N03": "원유 8 이상 보유 시 유효 군사력 +6",
+    "N04": "연구 행동의 연구력 획득에 +3 보정",
+}
+FIXED_GOALS = {
+    "N01": ("산업 생산력 Q 100 이상", "Q", 100),
+    "N02": ("지지율 P 70 이상", "P", 70),
+    "N03": ("유효 군사력 M 100 이상", "M", 100),
+    "N04": ("연구력 R 235 이상", "R", 235),
+}
+OPTIONAL_GOALS = {
+    "NO-01": ("생산력 Q 75 이상", "Q", 75),
+    "NO-02": ("지지율 P 45 이상", "P", 45),
+    "NO-03": ("유효 군사력 M 55 이상", "M", 55),
+    "NO-04": ("연구력 R 90 이상", "R", 90),
+    "NO-05": ("N01 생산력 Q 115 이상", "Q", 115),
+    "NO-06": ("N02 지지율 P 80 이상", "P", 80),
+    "NO-07": ("N03 유효 군사력 M 115 이상", "M", 115),
+    "NO-08": ("N04 연구력 R 320 이상", "R", 320),
+}
+ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
+             "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
+ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
+
+def public_catalog(game, snap):
+    nations = {}
+    for n, p in snap["players"].items():
+        fixed_text, fixed_metric, fixed_target = FIXED_GOALS[n]
+        optional = OPTIONAL_GOALS.get(p["objective"])
+        # The event array contains nested child actions and summary/parent events.
+        # Compare each chronological POST balance to the last booked POST balance,
+        # not to its potentially stale PRE state, or child VP is counted twice.
+        public_vp_events = []
+        last_vp = p["initial_vp"]
+        for event in game.events:
+            if event.get("legality") is False:
+                continue
+            post_vp = event.get("post_state", {}).get("players", {}).get(n, {}).get("VP")
+            if isinstance(post_vp, int) and post_vp != last_vp:
+                public_vp_events.append({"step": event["step"], "action": event["action"],
+                                         "delta": post_vp - last_vp})
+                last_vp = post_vp
+        # No silent balancing entry. Expose reconciliation explicitly.
+        vp_reconciled = last_vp == p["VP"]
+        tx_owned = snap["tx_owner"] == n
+        nations[n] = {
+            "public_vp_events": public_vp_events,
+            "initial_vp": p["initial_vp"],
+            "vp_event_sum": sum(e["delta"] for e in public_vp_events),
+            "vp_reconciled": vp_reconciled,
+            "tx01_owned": tx_owned,
+            "ability": NATION_ABILITIES[n],
+            "fixed_goal": {"description": fixed_text, "current": p[fixed_metric],
+                           "target": fixed_target, "achieved_now": p[fixed_metric] >= fixed_target},
+            "optional_goal": None if optional is None else {
+                "id": p["objective"], "description": optional[0],
+                "current": p[optional[1]], "target": optional[2],
+                "achieved_now": p[optional[1]] >= optional[2]},
+            "ultimates": [{"id": a, "effect": NU_EFFECTS[a],
+                           "condition": ULTIMATE_CONDITIONS.get(a, "소유 국가의 사용하지 않은 궁극기"),
+                           "used": a in p["used"]} for a in ULTIMATES[n]],
+            "technology": [{"id": a, "effect": {"target": target, "amount": value},
+                            "tier": tier} for tier, cards in TECH.items()
+                           for a, target, value in cards if a in p["claimed"]],
+            "military_modifiers": [{"name": "S 군사 보정", "value": p["S"]},
+                                   {"name": "C 조건부 군사 보정", "value": p["C"]}],
+            "approval_status": ("폭동: 다음 생산 골드 100% 감소" if p["rate"] == 0 else
+                                "주의: 다음 생산 골드 50% 감소" if p["rate"] == 50 else
+                                "정상: 생산 골드 감액 없음"),
+            "vp_breakdown": p.get("final_breakdown") or {},
+        }
+    military_rank = sorted(snap["players"], key=lambda n: (
+        -snap["players"][n]["M"], -snap["players"][n]["B"], snap["players"][n]["VP"], n))
+    return dict(nations=nations, military_rank=military_rank,
+                tx01={"id":"TX-01", "owner":snap["tx_owner"],
+                      "research_threshold":320,
+                      "vp_effect":"6라운드 정상 종료 최종 정산 시 연구력 R × 20%의 내림 정수 VP (floor(0.20 × R))",
+                      "scoring_phase":"6R NORMAL finalization only",
+                      "separate_from_regular_technology_tiers":True},
+                technology_tiers=[{"tier": tier, "threshold": THRESHOLDS[tier-1],
+                                   "cards": [{"id": cid, "target": target, "amount": value,
+                                              "owner": snap["tech_owners"].get(cid)}
+                                             for cid,target,value in cards]}
+                                  for tier,cards in TECH.items()],
+                industry_costs=[{"level": i+1, "G": cost[0], "O": cost[1],
+                                 "I": cost[2], "VP": cost[3]}
+                                for i,cost in enumerate(INDUSTRY)],
+                market_acquisition={"description": "예약 후 기본 군사력 B 60 이상, 골드 G 120 이상에서 승인. 120G 지급, 20VP 획득",
+                                    "available": game.market_owner is None,
+                                    "owner": snap["market_owner"],
+                                    "fee_rule": "원유 구매 수수료 U는 라운드 정산에서 인수국이 있으면 그 국가에 지급; 미인수 시 유효 군사력 단독 1위에 지급. 공동 1위는 이월, 6R 잔여 U 소멸"},
+                military_victory={"description": "4R 이후 MIL-VICTORY를 점유한 국가의 자기 행동 원자 완료 시 검사. 유효 군사력 M 125 이상, 다른 세 국가의 M 합계 초과, 필요한 원유 보유",
+                                  "engine_authority": True,
+                                  "public_checkpoints": {
+                                      n: {"round_open": game.r >= 4,
+                                          "reserved": snap["occupied"].get("MIL-VICTORY") == n,
+                                          "effective_at_least_125": p["M"] >= 125,
+                                          "exceeds_other_three_sum": p["M"] > sum(
+                                              q["M"] for m,q in snap["players"].items() if m != n),
+                                          "oil_upkeep_covered": p["O"] >= game.oil_cost(p["B"]),
+                                          "self_action_timing": "자기 행동 완료 시 엔진이 검사"}
+                                      for n,p in snap["players"].items()}})
+
+
+TARGET_KO = {"G": "골드", "O": "원유", "VP": "승점", "P": "지지율",
+             "PVP": "지지율 비례 승점", "B": "기본 군사력", "S": "군사 보정",
+             "Q": "생산력", "D": "무역 할인", "R": "연구력"}
+def korean_action_description(game, actor, action):
+    """Display-only labels derived from the same source tables as the engine."""
+    if action in GENERAL:
+        cost, target, amount, pdelta = GENERAL[action]
+        if action in ("POL-M-FIX", "POL-M-SCALE"):
+            return "정치 P10I 임시 프로필: 영향력 +1, 기존 직접 승점 대신 적용"
+        return " / ".join((("골드 %s 소비" % cost) if cost else "골드 비용 없음",
+                           TARGET_KO.get(target,target) + (" +" + str(amount) if amount else " (현재 지지율 비례)"),
+                           ("지지율 %s" % pdelta) if pdelta else "지지율 추가 비용 없음"))
+    if action in BASICS:
+        target, value = BASICS[action]
+        return "무제한 기본칸 · %s +%s (국가 보정은 엔진 적용)" % (TARGET_KO.get(target,target),value)
+    if action in NU_EFFECTS:
+        return "국가 전용 · 게임당 1회 · " + NU_EFFECTS[action]
+    if action.startswith("REINFORCE-"):
+        return "일꾼 2기 추가(이번 라운드 한정)" + (" · 원유 +1" if action.endswith("A") else "")
+    special = {
+        "ECON-GROWTH":"예약 후 생산력 Q 100·골드 100·원유 3 조건으로 승인 시 24VP",
+        "ECON-MARKET-TAKEOVER":"예약 후 기본 군사력 B 60·골드 120 조건으로 승인 시 20VP 및 거래소 소유",
+        "POL-SPECIAL":"4라운드부터 예약 · 지지율 80·골드 90 조건으로 승인 시 24VP",
+        "TECH-INNOV":"4라운드부터 예약 · 연구력 155·골드 80 조건으로 승인 시 20VP",
+        "MIL-VICTORY":"4라운드부터 예약 · 자기 행동 완료 시 엔진이 군사 승리 조건 검사",
+    }
+    return special.get(action, action_description(game,actor,action))
 
 class BrowserTerminal(Terminal):
     def __init__(self, session):
@@ -131,14 +271,14 @@ class Session:
             self.view = public_state(game) if game else {}
             if game:
                 self.view["board"] = [
-                    dict(id=a, description=action_description(game,game.current(),a))
+                    dict(id=a, description=korean_action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
                     for a in ACTIONS]
             self.view = json.loads(json.dumps(self.view))
             self.feedback = feedback
             self.revision += 1
             self.answer = None
             self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
-                                options=options)
+                                options=options, actor=(caption.split()[0].rstrip(":") if caption.split()[0].rstrip(":") in NAMES else (game.current() if game and game.phase=="actions" else None)))
             self.cv.notify_all()
             while self.answer is None:
                 self.cv.wait()

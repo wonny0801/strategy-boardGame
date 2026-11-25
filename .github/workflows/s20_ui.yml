@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [basic, TECH_CHILD, AG04, OIL, APPROVE]
+        case: [basic, TECH_CHILD, AG04, OIL, APPROVE, table]
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -96,6 +96,8 @@ jobs:
         run: |
           if [ "${{ matrix.case }}" = basic ]; then
             PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+          elif [ "${{ matrix.case }}" = table ]; then
+            PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
           else
             PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "${{ matrix.case }}" | tee /tmp/s20-browser.txt
           fi

@@ -216,7 +216,21 @@ def main():
         q=rw()
         def choose_q(q,index):
             c=q["choice"];expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
-            page.locator("#choices button").nth(index).click()
+            option=c["options"][index]
+            if isinstance(option,str) and option.startswith("place "):
+                aid=option.split()[1]
+                category={"ECON":"경제","POL":"정치","MIL":"군사","TECH":"기술","REINFORCE":"증원","NU":"궁극기"}[aid.split("-")[0]]
+                page.locator(".board-categories").get_by_role("button",name=category,exact=True).click()
+                page.locator('[data-action-id="%s"]' % aid).click()
+            else:
+                target=page.locator('#choices button[data-option-index="%s"]' % index)
+                for _ in range(32):
+                    if target.count():break
+                    next_button=page.locator(".choice-page button").last
+                    assert next_button.count() and next_button.is_enabled()
+                    next_button.click()
+                expect(target).to_be_enabled()
+                target.click()
             return rw(c["id"])
         while not any(str(o).startswith("place ") for o in q["choice"]["options"]):q=choose_q(q,0)
         i=next(i for i,o in enumerate(q["choice"]["options"]) if o.startswith("place ECON-GROWTH :"))

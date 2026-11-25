@@ -201,7 +201,7 @@ function renderSettlements(parent){
     ["골드 변화",p.gold_change],["원유 변화",p.oil_change],
     ["기본 군사력 변화",p.base_military_change],
     ["지지율 변화",p.approval_change],["VP 변화",p.vp_change],
-    ["다음 생산 골드 효율",p.next_gold_rate]
+    ["다음 생산 골드 효율",p.next_gold_rate],["정산 시 임시 일꾼 소멸",p.temp_workers_expired],["영향력 변화",p.influence_change]
    ]);
   }
   if(r.atoms?.length)section(details,"정산 원자 기록",r.atoms.map((a,i)=>["#"+(i+1),a.join(" · ")]));
@@ -340,7 +340,7 @@ function render(){
      ["기본 골드",q.base_gold],["공개 안건 할인",q.agenda_discount],
      ["영향력 필요/보유",q.influence_cost+" / "+q.influence_available],
      ["골드 대체 비용",q.influence_gold_replacement],
-     ["총 발전 골드 비용",q.total_gold_cost],["원유 비용",q.oil_cost],
+     ["총 발전 골드 비용",q.total_gold_cost],["골드 부족량",q.gold_shortage],["원유 비용",q.oil_cost],["원유 부족량",q.oil_shortage],
      ["현재 골드/원유",q.gold_owned+" / "+q.oil_owned],
      ["발전 VP 보상",q.reward_vp],
      ["실제 합법 선택","엔진 pending prompt의 develop / purchase oil / pass 기준"]

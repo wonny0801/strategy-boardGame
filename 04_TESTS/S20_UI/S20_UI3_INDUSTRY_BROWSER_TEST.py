@@ -15,6 +15,7 @@ from S19_HUMAN_CLI import digest
 def main():
     out=Path("s20-evidence");out.mkdir(exist_ok=True)
     private=tempfile.TemporaryDirectory(prefix='ui3-private-')
+    main.discarded=False
     session=Session(19001,record_dir=private.name,aliases={'N02':'test_n02'})
     server=make_server(session,0)
     threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -53,14 +54,21 @@ def main():
                 if "choose unclaimed action number" in cap and not (out/"ui3-setup-order.png").exists():
                     expect(page.locator("#board .setup-card")).to_have_count(4)
                     page.screenshot(path=str(out/"ui3-setup-order.png"))
+                if "industry decision" in cap and c["actor"]!="N02":
+                    page.get_by_role("button",name="산업",exact=True).click()
+                    page.locator('#board .specialized-card[data-option-index="%s"]'%opts.index("pass")).click()
+                    v=wait(c["id"])
+                    continue
                 if "industry decision" in cap:
+                    assert c["actor"]=="N02"
                     assert c["actor"]==session.game.industry_current()
                     assert c["actor_source"]=="ENGINE_INDUSTRY_CURRENT" or c["actor_source"]=="EXPLICIT_NATION_PROMPT"
                     preview=v["state"]["industry_previews"][c["actor"]]
                     short_g=max(0,preview["total_gold_cost"]-preview["gold_owned"])
                     short_o=max(0,preview["oil_cost"]-preview["oil_owned"])
+                    assert short_o>=1,(preview,opts)
+                    assert "develop" not in opts
                     if short_g or short_o:
-                        assert "develop" not in opts
                         page.get_by_role("button",name="산업",exact=True).click()
                         expect(page.locator("#board")).to_contain_text("총 발전 골드 비용")
                         page.screenshot(path=str(out/"ui3-industry-insufficient.png"))
@@ -152,6 +160,8 @@ def main():
                     index=opts.index("O")
                 if cap=="discard O" and getattr(main,"discarded",False):
                     index=opts.index(max(opts))
+                if "ACTION_BEFORE" in cap:
+                    index=next((i for i,o in enumerate(opts) if isinstance(o,str) and o.startswith("place ECON-F :")),index)
                 option=opts[index]
                 if isinstance(option,str) and option.startswith("place "):
                     action=option.split()[1]

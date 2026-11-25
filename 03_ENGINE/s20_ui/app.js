@@ -70,7 +70,12 @@ function choiceButton(o,i,c){const b=button(choiceLabel(o),()=>choose(c.id,i),bu
 function renderChoices(){
  const c=view.choice,choices=$("choices");choices.dataset.promptId=c?.id||"";
  $("prompt").textContent=c?.caption||(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기");
- const list=(c?.options||[]).map((o,i)=>({o,i})).filter(({o})=>tab!=="게임판"||!isPlace(o)||!view.state.board?.some(a=>a.id===placeId(o)));
+ const cap=c?.caption||"";
+ const specialized=(tab==="기술"&&cap.includes("technology tier"))||
+  (tab==="정치"&&(cap.includes("vote on")||cap.includes("influence votes")||cap.includes("additional votes")))||
+  (tab==="산업"&&(cap.includes("industry decision")||cap.includes("industry oil buy")))||
+  (tab==="게임판"&&(cap.includes("Draft next nation")||cap.includes("public objective")||cap.includes("choose unclaimed action number")));
+ const list=(c?.options||[]).map((o,i)=>({o,i})).filter(({o})=>!specialized&&(tab!=="게임판"||!isPlace(o)||!view.state.board?.some(a=>a.id===placeId(o))));
  const pageCount=Math.max(1,Math.ceil(list.length/PAGE_SIZE));choicePage=Math.min(choicePage,pageCount-1);
  const visible=list.slice(choicePage*PAGE_SIZE,(choicePage+1)*PAGE_SIZE);
  choices.replaceChildren(...visible.map(({o,i})=>choiceButton(o,i,c)));
@@ -78,7 +83,7 @@ function renderChoices(){
   pager.append(button("이전",()=>{choicePage--;renderChoices()},choicePage===0),el("span",(choicePage+1)+" / "+pageCount),button("다음",()=>{choicePage++;renderChoices()},choicePage===pageCount-1));
   choices.append(pager);
  }
- if(tab==="게임판"&&list.length===0&&(c?.options||[]).some(isPlace)){
+ if(!specialized&&tab==="게임판"&&list.length===0&&(c?.options||[]).some(isPlace)){
   choices.append(el("p","게임판의 활성 행동칸에서 선택하세요. 다른 메뉴에서는 공통 선택을 사용할 수 있습니다."));
  }
 }

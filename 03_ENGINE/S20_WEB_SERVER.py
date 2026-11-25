@@ -487,9 +487,14 @@ def make_server(session, port=8765):
             self.reply(200,(ASSETS/name).read_bytes(),mime)
 
         def do_POST(self):
-            if not self.valid_host() or self.headers.get("X-Session-Token") != session.token:
+            if not self.valid_host():
+                session.record.error("HTTP_HOST_REJECT","Invalid local host header")
+                return self.reply(403,{})
+            if self.headers.get("X-Session-Token") != session.token:
+                session.record.error("HTTP_TOKEN_REJECT","Invalid session credential")
                 return self.reply(403,{})
             if self.headers.get("Origin") not in (None, "http://127.0.0.1:%d" % self.server.server_port):
+                session.record.error("HTTP_ORIGIN_REJECT","Non-loopback origin")
                 return self.reply(403,{})
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -499,12 +504,14 @@ def make_server(session, port=8765):
                 if not isinstance(data,dict):
                     raise ValueError()
             except (ValueError, UnicodeError):
+                session.record.error("HTTP_BODY_REJECT","Malformed or oversized JSON request")
                 return self.reply(400,{})
             if self.path == "/api/start":
                 code = 200 if session.start() else 409
             elif self.path == "/api/choice":
                 code = session.choose(data)
             else:
+                session.record.error("HTTP_UNKNOWN_ROUTE","Unsupported POST route")
                 code = 404
             self.reply(code,dict(accepted=code==200, meaning="input receipt only; engine outcome follows in state"))
     return ThreadingHTTPServer(("127.0.0.1",port),Handler)

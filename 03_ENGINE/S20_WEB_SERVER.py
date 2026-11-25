@@ -8,7 +8,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from S20_PLAYTEST_RECORDS import Record
+from S20_PLAYTEST_RECORDS import Record, ACTIVE_TRIAL_PROFILE
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
@@ -133,7 +133,7 @@ def setup_catalog():
                              "draft_bonus_description": "draft position adds 2 VP per zero-based slot"}
                        for gid, fields in OPTIONAL_GOALS.items()},
         "match": {"players":4,"rounds":6,
-                  "profile": "E25A/E26I TRIAL ONLY · P10I PROVISIONAL"},
+                  "profile": ACTIVE_TRIAL_PROFILE+" · E25A/E26I TRIAL ONLY · P10I PROVISIONAL"},
     }
 
 ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),

@@ -303,6 +303,27 @@ def korean_action_description(game, actor, action):
     }
     return special.get(action, action_description(game,actor,action))
 
+class OperatorAbort(Exception):
+    """Cooperative stop at an engine-owned safe boundary."""
+
+def prompt_actor(game, caption):
+    first = caption.split()[0].rstrip(":") if caption.split() else ""
+    if first in NAMES:
+        return first, "EXPLICIT_NATION_PROMPT", "NATION"
+    if caption.startswith("Draft next nation"):
+        return None, "COMMON_DRAFT_SELECTION", "SETUP_COMMON"
+    if game is None:
+        return None, "NO_ENGINE_YET", "SETUP_COMMON"
+    if game.phase == "industry":
+        nation = game.industry_current()
+        if nation in NAMES:
+            return nation, "ENGINE_INDUSTRY_CURRENT", "NATION"
+    if game.phase == "actions":
+        nation = game.current()
+        if nation in NAMES:
+            return nation, "ENGINE_ACTION_CURRENT", "NATION"
+    return None, "UNRESOLVED_COMMON_PROMPT", "COMMON_UNKNOWN"
+
 class BrowserTerminal(Terminal):
     def __init__(self, session):
         super().__init__(output=lambda _: None)
@@ -334,7 +355,11 @@ class BrowserTerminal(Terminal):
             reason = next((reasons[e.get("skip_reason")] for e in reversed(game.events[event_count:]) if not e.get("legality") and e.get("skip_reason") in reasons), "conditions not met or action not permitted")
             self.feedback = "Engine rejected: " + method + " — " + reason + "; choose again if available."
             self.last_rejection = dict(method=method, terminal_result=result, direct_rejection=direct_rejection, reason=reason, feedback=self.feedback)
+            event=next((e for e in reversed(game.events[event_count:]) if e.get("legality") is False),None)
+            self.session.engine_result(False,method,reason,event)
             return False
+        event=next((e for e in reversed(game.events[event_count:]) if e.get('legality') is not False),None)
+        self.session.engine_result(True,method,None,event)
         return result
 
     def public(self, game):

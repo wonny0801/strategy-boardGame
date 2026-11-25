@@ -85,7 +85,8 @@ def verify_nested_input_linkage():
         record.resolve_pending("ENGINE_ACCEPTED",event={"step":8,"action":"TECH_CARD"})
         assert nested["engine_event_action"]=="TECH_CARD"
         assert nested["engine_event_step"]==8 and parent["engine_event_step"]==9
-        assert record.resolve_sequence(parent["sequence"],"ENGINE_REJECTED") is parent
+        assert record.resolve_sequence(parent["sequence"],"ENGINE_REJECTED") is None
+        assert parent["engine_outcome"]=="ENGINE_ACCEPTED"
         # A late repeated response must not be able to erase a finished input.
         # (The caller never performs this synthetic overwrite in production.)
         print("PASS synthetic nested parent/child input sequence remains distinct")

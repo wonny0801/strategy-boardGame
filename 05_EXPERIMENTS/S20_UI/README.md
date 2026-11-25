@@ -127,3 +127,45 @@ This section records implementation work on existing Draft PR #19, branch `featu
 - Scenario browser tests exercise actual technology and political specialized cards while comparing full engine event and snapshot parity against original S19 traces; screenshots are CI artifacts and must be downloaded and inspected before the UI-3 director submission.
 - Preserve E25A and E26I as **TRIAL ONLY**, P10I as **PROVISIONAL**, E43C time-limit design **after actual human playtest**, G9 **NOT RUN**. PR #17 remains untouched. S17/S19 original engines, official DEC, numeric trials, and main are immutable.
 - Open limitations and U3 gates: full settlement breakdown and round-by-round history, complete specialized industry browser-path verification, participant operator alias UI, comprehensive abnormal server persistence, full PNG inspection, and U3-G01–G12 final independent acceptance remain in progress. UI-4 full match paths and S20-B 4-person playtest remain explicitly out of scope. **Do not claim S20-UI-3 implementation PASS from this intermediate commit.**
+
+### UI-3 operator commands and evidence boundaries (current development state)
+
+Run the shared-screen server from repository root with Python 3.11:
+```bash
+python 03_ENGINE/S20_WEB_SERVER.py --port 8765 --seed 19001 --record-dir s20-private-records --alias N01=tester_01 --alias N02=tester_02
+```
+Open `http://127.0.0.1:8765/` on the same computer. Anonymous aliases are optional, local operator inputs only, per nation seat N01–N04. Omitted aliases become `anonymous-01` through `anonymous-04`. Alias strings are not verified identities. Do not use real names or contact information. End a running session with Ctrl+C on the operator console; normal SIGTERM on POSIX triggers graceful shutdown and an ABORTED JSON where an active game exists. Force kill/power loss is not guaranteed recoverable.
+
+`s20-private-records/<random-session-id>.json` is an **operator-only raw** record. Keep it out of Git, CI public artifacts, static hosting and untrusted users' filesystem reach. The default relative directory is ignored in `.gitignore`. `S20_RECORD_DIR` sets the default if `--record-dir` is not passed. POSIX 0600 is implemented where supported; Windows ACL and operating-PC integration require later validation. The server intentionally has no record download API, and no process restart recovery.
+
+JSON fields include schema_version, game_id, profile/trial policy, participant seats, created/finished timestamp, outcome, error list, input entries (original prompt ID and zero-based index, actor, round/phase, HTTP receipt, engine outcome, monotonically measured decision period, unverified source), raw engine snapshot/events and SHA, operator-only seed, integrity and completion indicators. Only `record_status.id/saved/save_failed` is projected to local participant HTTP, not raw logs or OS paths. HTTP receipt is **not** engine success, and measurements are not verified human decision time.
+
+Test commands:
+```bash
+PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py
+PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py
+PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py
+node --check 03_ENGINE/s20_ui/app.js
+```
+Chromium test commands require Playwright 1.51.0 with Chromium. The isolated NORMAL/MILITARY/ABORTED/BLOCKED *result screen fixtures* and writer outcome fixtures must never be described as completed legal browser games. Live scenario TECH_CHILD/AG04/industry browser paths are separate actual-engine input checks. Screenshots are evidence of rendering only and must be inspected at original resolution. Existing S17/S19 baseline, game rules and scenario SHA standards remain immutable.
+
+UI-3 public projections display only the revealed agenda (E25A trial) and completed ROUND_END events, with industrial cost information derived from the existing E26I trial tuple. Selecting a card always submits the original pending engine prompt/index; rendering never settles a round or runs an independent victory decision.
+
+### UI-3 completion-gate reconciliation (pre-final-audit, do not infer PASS)
+
+| Gate | Current evidence scope | Decision pending |
+|---|---|---|
+| U3-G01 | Actual Chromium setup steps in specialized industry prefix; public descriptions available | Full final-head screenshot audit |
+| U3-G02 | TECH_CHILD/AG04 actual browser choices with original S19 parity | Recheck latest final HEAD |
+| U3-G03 | Real vote prompts in AG04 path, separate outcome UI presentation | Full FOR/AGAINST/TIE_VOID explicit coverage |
+| U3-G04 | Actual engine industry prompt and index click | Develop/purchase/error/retry edge coverage |
+| U3-G05 | Read-only round projection and four outcome *fixture* browser screens | Real full-match UI-4 boundaries, final fixtures |
+| U3-G06 | Browser prompt/input/timing capture; alias option | Engine rejection semantics and human-vs-script validity review |
+| U3-G07 | Fixture JSON writer outcomes plus actual operator SIGTERM ABORTED | Final-head idempotence and failure evidence |
+| U3-G08 | Host/Origin/token/CSP original suite; raw log path denial | Final-head Windows ACL deferred |
+| U3-G09 | Fixed-seat, 10-menu, engine parity and rejection legacy checks | Latest SHA/viewport check |
+| U3-G10 | Archived CI PNG geometry and fixture image decoding | Download and inspect latest HEAD images |
+| U3-G11 | Original 8 jobs retained; UI3 recording + industry/results browser cases | All **11** final HEAD jobs SUCCESS required |
+| U3-G12 | G9 NOT RUN; UI-4/S20-B not started | Independent director audit and user approval pending |
+
+**Current overall classification: PARTIAL / DIRECTOR AUDIT NOT READY**, until all mandatory evidence is established. Existing UI-2 SHA reference values must not be changed to accommodate implementation. S20-A PR #17 stays read-only, no S17/S19/DEC/profile/main edits and no UI-4 work.

@@ -53,7 +53,7 @@ def main():
                 filename=path/("ui3-fixture-"+outcome.lower()+".png")
                 page.screenshot(path=str(filename))
                 img=filename.read_bytes()
-                assert img[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
+                assert img[:8]==b"\x89PNG\r\n\x1a\n"
                 assert struct.unpack(">II",img[16:24])==(1920,1080)
                 print("PASS fixture-only termination UI",outcome,"PNG",filename,flush=True)
         finally:

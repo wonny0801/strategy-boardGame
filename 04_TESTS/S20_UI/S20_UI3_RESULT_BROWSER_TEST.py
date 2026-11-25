@@ -36,6 +36,7 @@ def main():
         page=browser.new_page(viewport={"width":1920,"height":1080})
         try:
             page.goto("http://127.0.0.1:"+str(server.server_port))
+            page.route("**/api/state",lambda route: route.abort())  # keep explicit render fixture stable
             for outcome,expected in [("NORMAL","정상 6라운드 경기 종료"),
                                      ("MILITARY","군사 즉시 종료"),
                                      ("ABORTED","운영자 중단"),

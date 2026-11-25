@@ -105,6 +105,22 @@ class Record:
                     return item
             return None
 
+    def resolve_sequence(self, sequence, result, *, event=None, role=None):
+        """Link a parent engine submit to its own input, not a nested child prompt."""
+        with self._lock:
+            item=next((x for x in reversed(self.inputs) if x["sequence"]==sequence),None)
+            if item is None or item["engine_outcome"] in ("ENGINE_REJECTED","OPERATOR_ABORTED"):
+                return None
+            if item["engine_outcome"] not in ("RECEIVED_NOT_YET_RESOLVED",
+                                              "INTERMEDIATE_SELECTION","ENGINE_ACCEPTED"):
+                return None
+            item["engine_outcome"]=result
+            if event is not None:
+                item["engine_event_step"]=event.get("step")
+                item["engine_event_action"]=event.get("action")
+            if role:item["input_role"]=role
+            return item
+
     def note_legal_followup(self, entry):
         with self._lock:
             for err in self.errors:

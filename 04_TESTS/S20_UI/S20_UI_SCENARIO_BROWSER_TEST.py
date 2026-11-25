@@ -127,8 +127,14 @@ def run_case(browser,kind,seed):
         actor_ui_probes=0
         cross_turn_actor_probes=0
         def seat_boxes():
-            return {n:page.locator('[data-nation="%s"]' % n).bounding_box()
-                    for n in NAMES}
+            result={}
+            for n in NAMES:
+                loc=page.locator('[data-nation="%s"]' % n)
+                expect(loc).to_be_visible(timeout=10000)
+                box=loc.bounding_box()
+                assert box is not None,("nation panel invisible after explicit wait",n)
+                result[n]=box
+            return result
         print("Chromium",browser.version,"case",kind,flush=True)
         for caption,options,i in trace:
             c=v["choice"];privacy(v)

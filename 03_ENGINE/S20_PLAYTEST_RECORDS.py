@@ -123,6 +123,8 @@ class Record:
             tmp = None
             try:
                 dest.parent.mkdir(parents=True, exist_ok=True)
+                if os.name == "posix":
+                    os.chmod(dest.parent, 0o700)
                 fd, name = tempfile.mkstemp(prefix=".pending-", suffix=".json", dir=str(dest.parent))
                 tmp = Path(name)
                 if os.name == "posix":

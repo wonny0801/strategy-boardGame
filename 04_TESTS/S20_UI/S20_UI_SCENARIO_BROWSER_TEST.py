@@ -130,14 +130,20 @@ def run_case(browser,kind,seed):
         actor_ui_probes=0
         cross_turn_actor_probes=0
         def seat_boxes():
-            result={}
+            # One atomic browser task avoids re-rendering between locator
+            # visibility and each individual bounding_box() fetch.
             for n in NAMES:
-                loc=page.locator('[data-nation="%s"]' % n)
-                expect(loc).to_be_visible(timeout=10000)
-                box=loc.bounding_box()
-                assert box is not None,("nation panel invisible after explicit wait",n)
-                result[n]=box
-            return result
+                expect(page.locator('[data-nation="%s"]' % n)).to_be_visible(timeout=10000)
+            boxes=page.evaluate("""() => Object.fromEntries(
+              ["N01","N02","N03","N04"].map(n=>{
+                const element=document.querySelector('[data-nation="'+n+'"]');
+                const rect=element?.getBoundingClientRect();
+                return [n,rect&&rect.width>0&&rect.height>0 ?
+                  {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : null];
+              }))""")
+            assert set(boxes)==set(NAMES)
+            assert all(boxes.values()),("missing fixed nation panel at atomic measurement",boxes)
+            return boxes
         print("Chromium",browser.version,"case",kind,flush=True)
         for caption,options,i in trace:
             c=v["choice"];privacy(v)

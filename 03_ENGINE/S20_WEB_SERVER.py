@@ -56,11 +56,21 @@ def round_settlements(game):
             and e.get("action") in ("INDUSTRY_DEVELOP","INDUSTRY_PASS")
             and e.get("legality") is not False
         ]
+        u_creation = [
+            {"step": e.get("step"), "nation": e.get("player"),
+             "amount": a[1]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action") in ("PURCHASE_OIL","INDUSTRY_OIL_PURCHASE")
+            and e.get("legality") is not False
+            for a in (e.get("atoms") or [])
+            if isinstance(a,(list,tuple)) and len(a)==2 and a[0]=="U"
+            and isinstance(a[1],int) and a[1]>0
+        ]
         agenda = next((e.get("post_state",{}).get("agenda_result")
                       for e in game.events if e.get("round")==event.get("round")
                       and e.get("action")=="AGENDA_RESOLVE"),None)
         results.append({"round":event.get("round"),"step":event.get("step"),
-                        "nations":nations,"atoms":atoms,"industry":industries,
+                        "nations":nations,"atoms":atoms,"industry":industries,"U_created_events":u_creation,
                         "agenda_result":agenda,
                         "U_before":before.get("U"),"U_after":after.get("U")})
     return results

@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from S20_PLAYTEST_RECORDS import Record, SCHEMA
-from S20_WEB_SERVER import Session, make_server
+from S20_WEB_SERVER import Session, make_server, round_settlements
 
 class FixtureGame:
     events = [{"step": 1, "round": 1, "action": "FIXTURE", "player": "N01"}]
@@ -45,6 +45,32 @@ def verify_writer():
         except (OSError, ValueError):
             assert not fail.saved and fail.save_error is not None
         print("PASS operator JSON fixtures 4 outcomes + atomic write + readback + failure")
+
+
+def verify_settlement_projection():
+    class SettlementFixture:
+        events = [{
+            "action":"ROUND_END","round":1,"step":12,"legality":True,
+            "pre_state":{"players":{"N01":{"G":90,"O":4,"B":60,"P":40,"VP":11,"rate":100}},
+                         "U":12,"rng":"hidden seed"},
+            "post_state":{"players":{"N01":{"G":102,"O":2,"B":60,"P":30,"VP":7,"rate":50}},
+                          "U":0,"rng":"hidden future"},
+            "atoms":[["N01","UPKEEP",60,60,2],["U_PAID","N01",12],
+                     ["N01","CAUTION",-4],["PRIVATE_TOKEN","not for browser"]],
+        }]
+    before=json.dumps(SettlementFixture.events,sort_keys=True)
+    result=round_settlements(SettlementFixture())
+    assert len(result)==1
+    assert result[0]["nations"]["N01"]["gold_change"]==12
+    assert result[0]["nations"]["N01"]["approval_change"]==-10
+    assert result[0]["nations"]["N01"]["vp_change"]==-4
+    assert result[0]["nations"]["N01"]["next_gold_rate"]==50
+    assert len(result[0]["atoms"])==3
+    assert "PRIVATE_TOKEN" not in json.dumps(result)
+    assert "rng" not in json.dumps(result)
+    assert "pre_state" not in json.dumps(result)
+    assert before==json.dumps(SettlementFixture.events,sort_keys=True)
+    print("PASS read-only ROUND_END public settlement projection fixture")
 
 def verify_http():
     with tempfile.TemporaryDirectory() as folder:
@@ -91,4 +117,5 @@ def verify_http():
 
 if __name__=="__main__":
     verify_writer()
+    verify_settlement_projection()
     verify_http()

@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from S19_HUMAN_CLI import digest
 from S20_PLAYTEST_RECORDS import Record, SCHEMA, ACTIVE_TRIAL_PROFILE
 from S20_WEB_SERVER import Session, make_server, round_settlements, industry_previews, terminal_outcome
 
@@ -224,15 +225,36 @@ def verify_termination_and_save_failure():
     """Explicit finish-vs-stop arbitration test, not a real six-round game."""
     with tempfile.TemporaryDirectory(prefix="ui3-finish-race-") as folder:
         for outcome in ("NORMAL","MILITARY"):
-            session=Session(19001,record_dir=folder)
-            session.status="stopping";session.stop_requested=True
-            session.stop_reason="late operator request"
+            records=Path(folder)/outcome
+            session=Session(19001,record_dir=records)
+            session.status="running"
             checkpoint={"state":{"ended":outcome},"events":[{"action":"FINAL"}],
                         "kind":"SYNTHETIC_TERMINAL"}
-            session._finish("ended",outcome,checkpoint=checkpoint)
+            finish_gate=threading.Event()
+            def finish():
+                if finish_gate.wait(timeout=5):
+                    session._finish("ended",outcome,checkpoint=checkpoint)
+            session.worker=threading.Thread(target=finish)
+            aborted=[]
+            stop=threading.Thread(target=lambda:aborted.append(session.abort("late operator request")))
+            session.worker.start()
+            stop.start()
+            try:
+                with session.cv:
+                    assert session.cv.wait_for(lambda:session.stop_requested,timeout=5)
+                    assert session.status=="stopping"
+            finally:
+                finish_gate.set()
+                session.worker.join(timeout=5)
+                stop.join(timeout=5)
+            assert not stop.is_alive() and not session.worker.is_alive() and aborted==[True]
             assert session.status=="ended" and session.record.saved
             assert session.abort("overwrite")==False
-            assert json.loads(Path(session.record.path).read_text(encoding="utf-8"))["outcome"]==outcome
+            assert list(records.glob("*.json"))==[Path(session.record.path)]
+            payload=json.loads(Path(session.record.path).read_text(encoding="utf-8"))
+            assert payload["outcome"]==outcome and payload["record_completeness"]=="FULL_END"
+            assert payload["state_sha256"]==digest(checkpoint["state"])
+            assert payload["event_sha256"]==digest(checkpoint["events"])
         failure=Path(folder)/"blocked-path"
         failure.write_text("not a folder",encoding="utf-8")
         session=Session(19001,record_dir=failure)
@@ -244,7 +266,7 @@ def verify_termination_and_save_failure():
         assert session.status=="aborted"
         assert not session.record.saved and session.record.save_error is not None
         assert session.snapshot()["record_status"]["save_failed"]
-    print("PASS synthetic terminal precedence and actual local disk save-failure reporting")
+    print("PASS synchronized synthetic NORMAL/MILITARY finish races and actual local disk save-failure reporting")
 
 def verify_process_shutdown():
     if os.name != "posix":

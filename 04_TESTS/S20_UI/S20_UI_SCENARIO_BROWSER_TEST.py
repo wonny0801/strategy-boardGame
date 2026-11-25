@@ -1,5 +1,5 @@
 """Legal browser prefixes replayed against original Terminal; no state injection."""
-import copy,json,threading,time,urllib.request
+import copy,json,tempfile,threading,time,urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from S19_HUMAN_CLI import Terminal,NAMES,digest
@@ -53,7 +53,8 @@ def plan(kind,seed):
 
 def run_case(browser,kind,seed):
     trace,expected=plan(kind,seed)
-    session=Session(seed);server=make_server(session,0)
+    private=tempfile.TemporaryDirectory(prefix="ui3-tech-child-") if kind=="TECH_CHILD" else None
+    session=Session(seed,record_dir=private.name if private else None);server=make_server(session,0)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url="http://127.0.0.1:"+str(server.server_port)
     page=browser.new_page(viewport={"width":1920,"height":1080})
@@ -268,9 +269,31 @@ def run_case(browser,kind,seed):
             assert events[-2]["player"]==events[-1]["player"]==actor
             assert any(cap.startswith(actor+" BETWEEN_COMPLETED_ATOMS") and opts[i] in ("purchase oil","approve POL-SPECIAL") for cap,opts,i in trace)
             print("atomic child/parent",actor,events[-2]["step"],events[-1]["step"],flush=True)
+            if private:
+                assert session.abort("technology child record comparison") and session.record.saved
+                raw=json.loads(Path(session.record.path).read_text(encoding="utf-8"))
+                assert raw["state_sha256"]==digest(expected["snap"])
+                assert raw["event_sha256"]==digest(events)
+                child,parent_input=(
+                    [item for item in raw["inputs"] if item["engine_event_step"]==event["step"]]
+                    for event in events[-2:]
+                )
+                assert len(child)==len(parent_input)==1
+                child,parent_input=child[0],parent_input[0]
+                assert parent_input["sequence"]<child["sequence"]
+                assert parent_input["option"].startswith("place TECH-H ")
+                assert child["prompt_caption"].startswith("atomic oil count ")
+                for item,event in zip((child,parent_input),events[-2:]):
+                    assert item["actor"]==event["player"]==actor
+                    assert item["participant_id"]==raw["participants"][actor]["id"]
+                    assert item["engine_event_action"]==event["action"]
+                    assert item["input_receipt"] and item["engine_outcome"]=="ENGINE_ACCEPTED"
+                print("PASS actual TECH_CHILD JSON child and parent event linkage",
+                      child["engine_event_step"],parent_input["engine_event_step"],flush=True)
         print(json.dumps(dict(case=kind,seed=seed,inputs=len(trace),events=len(events),snap_sha=digest(expected["snap"]),event_sha=digest(events),status="PASS")))
     finally:
         page.close();server.shutdown();server.server_close()
+        if private:private.cleanup()
 
 if __name__=="__main__":
     Path("s20-evidence").mkdir(exist_ok=True)

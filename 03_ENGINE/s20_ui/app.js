@@ -75,7 +75,12 @@ function choose(id,index){if(!busy&&view.choice?.id===id)post("/api/choice",{id,
 function choiceButton(o,i,c){const b=button(choiceLabel(o),()=>choose(c.id,i),busy);b.dataset.optionIndex=String(i);b.dataset.promptId=c.id;return b}
 function renderChoices(){
  const c=view.choice,choices=$("choices");choices.dataset.promptId=c?.id||"";
- $("prompt").textContent=c?(c.caption+" · "+(c.actor||"공통/미지정")+" · "+(c.actor_source||"원본 prompt")):(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기");
+ const prompt=$("prompt");
+ if(c){
+  prompt.replaceChildren(el("span",c.caption)," · "+(c.actor||"공통/미지정")+" · "+(c.actor_source||"원본 prompt"));
+ }else{
+  prompt.textContent=view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기";
+ }
  const cap=c?.caption||"";
  const specialized=(tab==="기술"&&cap.includes("technology tier"))||
   (tab==="정치"&&(cap.includes("vote on")||cap.includes("influence votes")||cap.includes("additional votes")))||

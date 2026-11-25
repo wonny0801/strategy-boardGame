@@ -15,7 +15,8 @@ from S19_HUMAN_CLI import digest
 def main():
     out=Path("s20-evidence");out.mkdir(exist_ok=True)
     private=tempfile.TemporaryDirectory(prefix='ui3-private-')
-    main.discarded=False
+    discarded=False
+    setup_kinds=set()
     session=Session(19001,record_dir=private.name,aliases={'N02':'test_n02'})
     server=make_server(session,0)
     threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -79,6 +80,7 @@ def main():
                     expect(page.locator("#board .setup-card")).to_have_count(8)
                     page.screenshot(path=str(out/"ui3-setup-objective.png"))
                 if "choose unclaimed action number" in cap and not (out/"ui3-setup-order.png").exists():
+                    assert_layout(page,"#board .setup-card")
                     expect(page.locator("#board .setup-card")).to_have_count(4)
                     page.screenshot(path=str(out/"ui3-setup-order.png"))
                 if "industry decision" in cap and c["actor"]!="N02":
@@ -93,11 +95,18 @@ def main():
                     preview=v["state"]["industry_previews"][c["actor"]]
                     short_g=max(0,preview["total_gold_cost"]-preview["gold_owned"])
                     short_o=max(0,preview["oil_cost"]-preview["oil_owned"])
+                    assert session.game.p("N02").O==preview["oil_owned"]==0
+                    assert any(e["action"]=="DISCARD" and e["player"]=="N02" and e["legality"]
+                               and e["legal_boundaries"].startswith("action_after") and e["atoms"][0][0]=="O"
+                               and e["post_state"]["players"]["N02"]["O"]==0
+                               for e in session.game.events)
                     assert short_o>=1,(preview,opts)
                     assert "develop" not in opts
                     if short_g or short_o:
                         page.get_by_role("button",name="산업",exact=True).click()
                         expect(page.locator("#board")).to_contain_text("총 발전 골드 비용")
+                        actor_preview=page.locator("#board .detail-section").filter(has_text="N02 · 현재")
+                        expect(actor_preview).to_contain_text(f"원유 부족량 : {short_o}")
                         page.screenshot(path=str(out/"ui3-industry-insufficient.png"))
                     before_snap=digest(session.game.snap())
                     before_events=digest(session.game.events)
@@ -132,8 +141,23 @@ def main():
                         expect(page.locator("#board .specialized-card").first).to_be_visible()
                         assert quantity["choice"]["actor"]==actor
                         assert quantity["choice"]["actor_source"]=="ENGINE_INDUSTRY_CURRENT"
+                        assert quantity["choice"]["actor_role"]=="NATION"
+                        assert not quantity["choice"]["caption"].startswith(actor)
                         expect(page.locator("#phase")).to_contain_text("결정권자 "+actor)
                         expect(page.locator('[data-nation="%s"]'%actor)).to_have_attribute("data-decider","true")
+                        quantity_snap=digest(session.game.snap())
+                        quantity_events=digest(session.game.events)
+                        page.get_by_role("button",name="거래소",exact=True).click()
+                        expect(page.locator("#phase")).to_contain_text("결정권자 "+actor)
+                        assert state()==quantity
+                        page.reload()
+                        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",quantity["choice"]["id"])
+                        expect(page.locator('[data-nation="%s"]'%actor)).to_have_attribute("data-decider","true")
+                        page.get_by_role("button",name="산업",exact=True).click()
+                        assert state()==quantity
+                        assert digest(session.game.snap())==quantity_snap
+                        assert digest(session.game.events)==quantity_events
+                        print("PASS same prefix-free N02 quantity pending after menu and reload",flush=True)
                         assert 1 in quantity["choice"]["options"]
                         one_index=quantity["choice"]["options"].index(1)
                         assert_layout(page,"#board .specialized-card")
@@ -184,6 +208,7 @@ def main():
                         print("PASS actual industry pass when develop not offered",flush=True)
                     assert after_develop["revision"]>next_decision["revision"]
                     assert digest(session.game.events)!=before_events
+                    assert setup_kinds=={"nation","objective","order"}
                     print("PASS actual industry original option index, no pre-click engine mutation",
                           before_snap,before_events,flush=True)
                     return
@@ -197,12 +222,12 @@ def main():
                     index=opts.index("continue action")
                 # Legal targeted O discard on first N02 ACTION_AFTER enables a
                 # real industrial shortage without altering any game rule.
-                if cap.startswith("N02 ACTION_AFTER") and not getattr(main,"discarded",False) and "discard resource" in opts:
+                if cap.startswith("N02 ACTION_AFTER") and not discarded and "discard resource" in opts:
                     index=opts.index("discard resource")
-                    main.discarded=True
-                if cap=="resource to discard" and "O" in opts and getattr(main,"discarded",False):
+                    discarded=True
+                if cap=="resource to discard" and "O" in opts and discarded:
                     index=opts.index("O")
-                if cap=="discard O" and getattr(main,"discarded",False):
+                if cap=="discard O" and discarded:
                     index=opts.index(max(opts))
                 if "ACTION_BEFORE" in cap:
                     index=next((i for i,o in enumerate(opts) if isinstance(o,str) and o.startswith("place ECON-F :")),index)
@@ -214,11 +239,28 @@ def main():
                     page.locator(".board-categories").get_by_role("button",name=area,exact=True).click()
                     page.locator('[data-action-id="%s"]'%action).click()
                 elif "Draft next nation" in cap or "public objective" in cap or "choose unclaimed action number" in cap:
+                    kind=("nation" if "Draft next nation" in cap else
+                          "objective" if "public objective" in cap else "order")
+                    if kind not in setup_kinds:
+                        page.get_by_role("button",name="설정",exact=True).click()
+                        fallback=page.locator('#choices button[data-option-index]')
+                        expect(fallback).to_have_count(len(opts))
+                        assert [int(b.get_attribute("data-option-index")) for b in fallback.all()]==list(range(len(opts)))
+                        assert all(b.get_attribute("data-prompt-id")==c["id"] and b.is_enabled() for b in fallback.all())
+                        assert state()==v
+                        page.get_by_role("button",name="게임판",exact=True).click()
+                        setup_kinds.add(kind)
                     card=page.locator('#board .setup-card[data-option-index="%s"]'%index)
                     expect(card).to_be_visible()
                     assert card.get_attribute("data-prompt-id")==c["id"]
                     assert card.is_enabled()
-                    assert {int(x.get_attribute('data-option-index')) for x in page.locator('#board .setup-card[data-available="true"]').all()}==set(range(len(opts)))
+                    available=page.locator('#board .setup-card[data-available="true"]')
+                    expect(available).to_have_count(len(opts))
+                    for i,option in enumerate(opts):
+                        mapped=page.locator(f'#board .setup-card[data-available="true"][data-option-index="{i}"]')
+                        expect(mapped.locator("strong")).to_have_text(f"{option} · 선택 가능")
+                        expect(mapped).to_have_attribute("data-prompt-id",c["id"])
+                        expect(mapped).to_be_enabled()
                     assert all(x.is_disabled() for x in page.locator('#board .setup-card[data-available="false"]').all())
                     card.click()
                 else:

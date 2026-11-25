@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 from S20_WEB_SERVER import Session,make_server
 from S19_HUMAN_CLI import NAMES,digest
 
-def scenario(browser,outcome,seed=19001):
+def scenario(browser,outcome,seed=19001,expire_worker=False):
     with tempfile.TemporaryDirectory(prefix="ui3-politics-private-") as private:
         session=Session(seed,record_dir=private)
         server=make_server(session,0)
@@ -25,6 +25,8 @@ def scenario(browser,outcome,seed=19001):
                 time.sleep(.01)
             raise AssertionError("next legal prompt never appeared")
         voter=None;seen_votes=0
+        bought_oil=False
+        evidence_name=outcome+"-AG04" if expire_worker else outcome
         try:
             page.goto(base);page.get_by_role("button",name="새 게임 시작").click()
             v=wait()
@@ -56,6 +58,20 @@ def scenario(browser,outcome,seed=19001):
                     page.locator("#tabs").get_by_role("button",name="정치",exact=True).click()
                     page.locator('#board .specialized-card[data-option-index="%s"]'%i).click()
                     v=wait(c["id"]);continue
+                if expire_worker and "technology tier" in cap:
+                    assert c["actor"]=="N04"
+                    preferred="T1-04" if "tier 1" in cap else "T2-04"
+                    i=next(i for i,o in enumerate(opts) if o.startswith(preferred+" "))
+                    page.locator("#tabs").get_by_role("button",name="기술",exact=True).click()
+                    page.locator('#board .specialized-card[data-option-index="%s"]'%i).click()
+                    v=wait(c["id"]);continue
+                if expire_worker and "industry oil buy" in cap:
+                    assert not bought_oil
+                    i=opts.index(1)
+                    page.locator("#tabs").get_by_role("button",name="산업",exact=True).click()
+                    page.locator('#board .specialized-card[data-option-index="%s"]'%i).click()
+                    bought_oil=True
+                    v=wait(c["id"]);continue
                 if "industry decision" in cap:
                     assert seen_votes==4
                     assert v["state"]["agenda_result"]==outcome,(outcome,v["state"]["agenda_result"])
@@ -67,8 +83,8 @@ def scenario(browser,outcome,seed=19001):
                     forbidden=("pre_state","post_state","rng","deck","agenda_votes")
                     public=json.dumps(v)
                     assert all(x not in public for x in forbidden)
-                    page.screenshot(path=str(out/f"ui3-real-agenda-{outcome}.png"))
-                    i=opts.index("pass")
+                    page.screenshot(path=str(out/f"ui3-real-agenda-{evidence_name}.png"))
+                    i=opts.index("purchase oil" if expire_worker and not bought_oil else "pass")
                     page.locator("#tabs").get_by_role("button",name="산업",exact=True).click()
                     page.locator('#board .specialized-card[data-option-index="%s"]'%i).click()
                     v=wait(c["id"]);continue
@@ -78,11 +94,15 @@ def scenario(browser,outcome,seed=19001):
                     expect(target).to_be_visible()
                     target.click()
                 elif "ACTION_BEFORE" in cap:
-                    i=next((i for i,o in enumerate(opts) if isinstance(o,str) and o.startswith("place ECON-F ")),0)
+                    requested="ECON-F"
+                    if expire_worker and c["actor"]=="N04":
+                        requested=("NU-07","TECH-U","TECH-M1","ECON-F")[session.game.p("N04").placements]
+                    i=next(i for i,o in enumerate(opts) if isinstance(o,str) and o.startswith(f"place {requested} "))
                     o=opts[i]
                     assert o.startswith("place "),o
                     aid=o.split()[1]
-                    page.locator(".board-categories").get_by_role("button",name="경제",exact=True).click()
+                    category={"ECON":"경제","TECH":"기술","NU":"궁극기"}[aid.split("-")[0]]
+                    page.locator(".board-categories").get_by_role("button",name=category,exact=True).click()
                     page.locator('[data-action-id="%s"]'%aid).click()
                 elif "ACTION_AFTER" in cap:
                     i=opts.index("finish action")
@@ -106,10 +126,25 @@ def scenario(browser,outcome,seed=19001):
             assert settlement["agenda_result"]==outcome
             assert settlement["U_before"]==event["pre_state"]["U"]
             assert settlement["U_after"]==event["post_state"]["U"]
-            assert len([a for a in event["atoms"] if a[1:2]==["UPKEEP"]])==4
-            assert any(a[0]=="I_EXPIRE" for a in event["atoms"])
-            assert len(settlement["industry"])==4
-            assert all(entry["action"]=="INDUSTRY_PASS" for entry in settlement["industry"])
+            upkeep=[a for a in event["atoms"] if a[1:2]==["UPKEEP"]]
+            expiry=[a for a in event["atoms"] if a[0]=="I_EXPIRE"]
+            assert len(upkeep)==4 and expiry
+            assert [a for a in settlement["atoms"] if a[1:2]==["UPKEEP"]]==upkeep
+            assert [a for a in settlement["atoms"] if a[0]=="I_EXPIRE"]==expiry
+            passes=[e for e in session.game.events if e["action"]=="INDUSTRY_PASS" and e["round"]==1]
+            assert len(passes)==4
+            assert settlement["industry"]==[
+                {"nation":e["player"],"action":"INDUSTRY_PASS","effects":[]} for e in passes]
+            if expire_worker:
+                purchase=next(e for e in session.game.events if e["action"]=="INDUSTRY_OIL_PURCHASE")
+                temp=next(e for e in session.game.events if e["action"]=="S17_TEMP_WORKER_EXPIRE")
+                assert bought_oil and session.game.agenda_card=="AG-04"
+                assert ["U",3] in purchase["atoms"]
+                assert settlement["U_created_events"]==[{"step":purchase["step"],"nation":purchase["player"],"amount":3}]
+                assert temp["player"]=="N04" and temp["atoms"]==[["TEMP_WORKER_EXPIRE",1]]
+                assert temp["pre_state"]["players"]["N04"]["temp"]==1 and temp["post_state"]["players"]["N04"]["temp"]==0
+                assert settlement["temp_expire_events"]==[{"step":temp["step"],"nation":"N04","amount":1}]
+                print("PASS real AG-04 T2-04 worker expiration and U issuance",temp["step"],purchase["step"],flush=True)
             for n in NAMES:
                 before=event["pre_state"]["players"][n]
                 after=event["post_state"]["players"][n]
@@ -123,7 +158,7 @@ def scenario(browser,outcome,seed=19001):
             event_sha_before_ui=digest(session.game.events)
             page.locator("#tabs").get_by_role("button",name="행동 기록",exact=True).click()
             expect(page.locator("#board")).to_contain_text("완료된 라운드 정산")
-            page.screenshot(path=str(out/f"ui3-real-round-end-{outcome}.png"))
+            page.screenshot(path=str(out/f"ui3-real-round-end-{evidence_name}.png"))
             assert digest(session.game.events)==event_sha_before_ui
             print("PASS real engine vote and ROUND_END",outcome,seen_votes,
                   "round",event["round"],"step",event["step"],flush=True)
@@ -136,4 +171,5 @@ if __name__=="__main__":
         browser=playwright.chromium.launch()
         for outcome in ("FOR","AGAINST","TIE_VOID"):
             scenario(browser,outcome)
+        scenario(browser,"FOR",seed=19004,expire_worker=True)
         browser.close()

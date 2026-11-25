@@ -77,6 +77,8 @@ def public_state(game):
         industry_levels=s["industry_levels"], influence=s["influence"],
         agenda_card=game.agenda_card if game.phase in ("agenda","industry") else None,
         agenda_result=game.agenda_result if game.phase=="industry" else None,
+        agenda_details=({"id":game.agenda_card,"effect":AGENDA_EFFECTS[game.agenda_card],
+                         "trial_status":"E25A TRIAL ONLY"} if game.phase in ("agenda","industry") and game.agenda_card in AGENDA_EFFECTS else None),
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
         public_catalog=public_catalog(game, s),
         round_settlements=round_settlements(game),
@@ -206,6 +208,15 @@ def public_catalog(game, snap):
                                           "self_action_timing": "자기 행동 완료 시 엔진이 검사"}
                                       for n,p in snap["players"].items()}})
 
+
+AGENDA_EFFECTS = {
+    "AG-01": "FOR 통과 시 이번 라운드 산업 발전의 기본 골드 비용 20G 감소",
+    "AG-02": "FOR 통과 시 모든 국가 원유 O +1",
+    "AG-03": "FOR 통과 시 모든 국가 지지율 P +10 (100 상한)",
+    "AG-04": "FOR 통과 시 모든 국가 연구력 R +2 및 엔진 기준 도달 기술의 실시간 선택",
+    "AG-05": "FOR 통과 시 이번 라운드 군사 유지 원유 비용 1 감소 (최소 0)",
+    "AG-06": "FOR 통과 시 다음 라운드 기본 골드 수입 +10; 6R 통과 시 R7 부재로 보상 없음",
+}
 
 TARGET_KO = {"G": "골드", "O": "원유", "VP": "승점", "P": "지지율",
              "PVP": "지지율 비례 승점", "B": "기본 군사력", "S": "군사 보정",

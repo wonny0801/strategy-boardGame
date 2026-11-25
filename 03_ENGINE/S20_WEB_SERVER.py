@@ -522,7 +522,7 @@ class Session:
             if not success:
                 self.record.error("ENGINE_REJECTED",reason or "engine rejected action",
                                   entry.get("prompt_id") if entry else None,entry=entry,event=event)
-            elif entry:
+            elif entry and event is not None:
                 self.record.note_legal_followup(entry)
             if self.game is not None:
                 self.checkpoint=self._capture(self.game,"COMPLETED_ENGINE_SUBMIT_BOUNDARY")

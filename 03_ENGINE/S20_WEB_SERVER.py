@@ -91,6 +91,7 @@ def public_state(game):
                          "trial_status":"E25A TRIAL ONLY"} if game.phase in ("agenda","industry") and game.agenda_card in AGENDA_EFFECTS else None),
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
         public_catalog=public_catalog(game, s),
+        terminal_outcome=terminal_outcome(game),
         industry_previews=industry_previews(game, s) if game.phase=="industry" else {},
         round_settlements=round_settlements(game),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
@@ -139,6 +140,25 @@ def setup_catalog():
 ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
              "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
 ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
+
+def terminal_outcome(game):
+    """Read only authoritative event provenance; never resolve a winner in UI."""
+    if game.ended == "MILITARY":
+        event=next((e for e in reversed(game.events)
+                    if e.get("action")=="MILITARY_AUTO_END"
+                    and e.get("legality") is not False),None)
+        winner=event.get("player") if event else None
+        return {"type":"MILITARY","winner":winner if winner in NAMES else None,
+                "source_event_step":event.get("step") if event else None,
+                "round":game.r,
+                "winner_authority":"engine MILITARY_AUTO_END event" if event else "UNKNOWN"}
+    if game.ended=="NORMAL":
+        event=next((e for e in reversed(game.events)
+                    if e.get("action")=="FINAL_6R"
+                    and e.get("legality") is not False),None)
+        return {"type":"NORMAL","winner":None,"source_event_step":event.get("step") if event else None,
+                "round":game.r,"winner_authority":"no engine final rank field exposed; tiebreak not guessed"}
+    return None
 
 def industry_previews(game, snap):
     """Read-only projection of the approved trial cost table; legality stays in game."""

@@ -118,7 +118,9 @@ def replay(mode, output):
                 if mode == "TX" and not tx_captured and view["state"].get("public_catalog", {}).get("tx01", {}).get("owner"):
                     assert view["state"]["public_catalog"]["tx01"]["owner"] == "N04"
                     page.get_by_role("button", name="기술", exact=True).click()
-                    expect(page.locator("#board")).to_contain_text("TX-01")
+                    heading = page.get_by_role("heading", name="TX-01 · 독점 최상위 기술 (일반 단계 카드와 별개)")
+                    heading.scroll_into_view_if_needed()
+                    expect(heading.locator("..")).to_contain_text("소유국 : N04")
                     page.screenshot(path=output / "TX-claim.png")
                     tx_captured = True
                 if mode == "MILITARY" and sequence == len(trace):

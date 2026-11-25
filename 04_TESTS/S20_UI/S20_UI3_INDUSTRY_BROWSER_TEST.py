@@ -1,0 +1,106 @@
+"""Actual local browser industry prompt exercise with real engine options.
+
+This is a first-round legal path, not a six-round browser completion.
+"""
+import json
+import threading
+import time
+import urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from S20_WEB_SERVER import Session, make_server
+from S19_HUMAN_CLI import digest
+
+def main():
+    out=Path("s20-evidence");out.mkdir(exist_ok=True)
+    session=Session(19001)
+    server=make_server(session,0)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    base="http://127.0.0.1:"+str(server.server_port)
+    def state():
+        with urllib.request.urlopen(base+"/api/state",timeout=5) as res:
+            return json.load(res)
+    def wait(old=None):
+        for _ in range(700):
+            v=state()
+            if v["status"]=="blocked":
+                raise AssertionError("real engine blocked: "+str(v["feedback"]))
+            if v["choice"] is not None and v["choice"]["id"]!=old:
+                return v
+            time.sleep(.01)
+        raise AssertionError("prompt did not advance")
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        page=browser.new_page(viewport={"width":1920,"height":1080})
+        try:
+            page.goto(base)
+            page.get_by_role("button",name="새 게임 시작").click()
+            v=wait()
+            for step in range(400):
+                c=v["choice"];cap=c["caption"];opts=c["options"]
+                assert c and opts and v["status"]=="running"
+                expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
+                if step==0:
+                    page.screenshot(path=str(out/"ui3-setup-nations.png"))
+                if "public objective" in cap and not (out/"ui3-setup-objective.png").exists():
+                    page.screenshot(path=str(out/"ui3-setup-objective.png"))
+                if "choose unclaimed action number" in cap and not (out/"ui3-setup-order.png").exists():
+                    page.screenshot(path=str(out/"ui3-setup-order.png"))
+                if "industry decision" in cap:
+                    before_snap=digest(session.game.snap())
+                    before_events=digest(session.game.events)
+                    page.get_by_role("button",name="산업",exact=True).click()
+                    buttons=page.locator("#board .specialized-card")
+                    assert buttons.count()==len(opts),(opts,buttons.count())
+                    indices=sorted(int(x.get_attribute("data-option-index")) for x in buttons.all())
+                    assert indices==list(range(len(opts))),indices
+                    for i in indices:
+                        assert page.locator('#board .specialized-card[data-option-index="%s"]'%i).get_attribute("data-prompt-id")==c["id"]
+                    assert digest(session.game.snap())==before_snap
+                    assert digest(session.game.events)==before_events
+                    page.screenshot(path=str(out/"ui3-industry-real-options.png"))
+                    # Explicit PASS, if available, to test original engine input mapping.
+                    index=opts.index("pass") if "pass" in opts else 0
+                    page.locator('#board .specialized-card[data-option-index="%s"]'%index).click()
+                    next_state=wait(c["id"])
+                    assert next_state["revision"]>v["revision"]
+                    assert session.record.inputs[-1]["option_index"]==index
+                    assert session.record.inputs[-1]["prompt_id"]==c["id"]
+                    assert session.record.inputs[-1]["option"]==opts[index]
+                    print("PASS actual engine industry specialist index",index,
+                          "options",opts,"step",step,"round",v["state"]["round"],flush=True)
+                    print("PASS industry card did not change ledger before click",
+                          before_snap,before_events,flush=True)
+                    return
+                # Deterministic legal first-choice policy for the first round.
+                index=0
+                if "industry" in cap and "pass" in opts:
+                    index=opts.index("pass")
+                if "ACTION_AFTER" in cap and "finish action" in opts:
+                    index=opts.index("finish action")
+                if "BETWEEN_COMPLETED_ATOMS" in cap and "continue action" in opts:
+                    index=opts.index("continue action")
+                option=opts[index]
+                if isinstance(option,str) and option.startswith("place "):
+                    action=option.split()[1]
+                    area={"ECON":"경제","POL":"정치","MIL":"군사","TECH":"기술","REINFORCE":"증원","NU":"궁극기"}[action.split("-")[0]]
+                    page.get_by_role("button",name="게임판",exact=True).click()
+                    page.locator(".board-categories").get_by_role("button",name=area,exact=True).click()
+                    page.locator('[data-action-id="%s"]'%action).click()
+                else:
+                    target=page.locator('#choices button[data-option-index="%s"]'%index)
+                    for _ in range(50):
+                        if target.count():
+                            target.click();break
+                        page.locator(".choice-page button").last.click()
+                    else:
+                        raise AssertionError("missing shared input "+str(index))
+                v=wait(c["id"])
+            raise AssertionError("did not reach real industry prompt")
+        finally:
+            page.close();browser.close()
+            session.abort("browser focused scenario concluded")
+            server.shutdown();server.server_close()
+
+if __name__=="__main__":
+    main()

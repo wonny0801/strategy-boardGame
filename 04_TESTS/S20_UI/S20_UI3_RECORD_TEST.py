@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from S20_PLAYTEST_RECORDS import Record, SCHEMA
-from S20_WEB_SERVER import Session, make_server, round_settlements
+from S20_WEB_SERVER import Session, make_server, round_settlements, industry_previews
 
 class FixtureGame:
     events = [{"step": 1, "round": 1, "action": "FIXTURE", "player": "N01"}]
@@ -128,6 +128,29 @@ def verify_process_shutdown():
             if process.poll() is None:
                 process.kill();process.wait(timeout=5)
 
+def verify_industry_projection():
+    from S20_WEB_SERVER import INDUSTRY
+    class TrialFixture:
+        industry_levels = {n:0 for n in ("N01","N02","N03","N04")}
+        influence = {"N01":0,"N02":1,"N03":2,"N04":0}
+        agenda_01 = True
+    game=TrialFixture()
+    snapshot={"players":{n:{"G":150,"O":6} for n in game.industry_levels}}
+    source=json.dumps(snapshot,sort_keys=True)
+    preview=industry_previews(game,snapshot)
+    assert len(preview)==4
+    for n in preview:
+        assert preview[n]["base_gold"]==INDUSTRY[0][0]
+        assert preview[n]["agenda_discount"]==20
+        assert preview[n]["oil_cost"]==INDUSTRY[0][1]
+        assert preview[n]["reward_vp"]==INDUSTRY[0][3]
+    assert preview["N01"]["influence_gold_replacement"]==50
+    assert preview["N02"]["influence_gold_replacement"]==0
+    assert preview["N01"]["total_gold_cost"]==INDUSTRY[0][0]-20+50
+    assert json.dumps(snapshot,sort_keys=True)==source
+    assert "pre_state" not in json.dumps(preview)
+    print("PASS public industry trial preview without state mutation")
+
 def verify_http():
     with tempfile.TemporaryDirectory() as folder:
         session=Session(19001,record_dir=folder)
@@ -174,5 +197,6 @@ def verify_http():
 if __name__=="__main__":
     verify_writer()
     verify_settlement_projection()
+    verify_industry_projection()
     verify_http()
     verify_process_shutdown()

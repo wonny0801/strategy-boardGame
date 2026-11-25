@@ -196,6 +196,7 @@ function renderSettlements(parent){
   details.append(el("summary",r.round+"라운드 · 정산 이벤트 #"+r.step+" · 안건 "+(r.agenda_result||"없음")));
   section(details,"거래소 수수료",[["U 정산 직전",r.U_before],["U 정산 직후",r.U_after],["해당 라운드 실제 생성",(r.U_created_events||[]).reduce((sum,e)=>sum+e.amount,0)]]);
   if(r.U_created_events?.length)section(details,"원유 구매 수수료 생성 근거",r.U_created_events.map(e=>["이벤트 #"+e.step+" · "+e.nation,"U +"+e.amount]));
+  if(r.temp_expire_events?.length)section(details,"정산 직전 임시 일꾼 소멸 원장",r.temp_expire_events.map(e=>["이벤트 #"+e.step+" · "+e.nation,"임시 일꾼 -"+e.amount]));
   for(const [n,p] of Object.entries(r.nations||{})){
    section(details,n+" · 정산 후 변화",[
     ["골드 변화",p.gold_change],["원유 변화",p.oil_change],

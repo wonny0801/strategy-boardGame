@@ -35,3 +35,8 @@
 .settlement-entry summary{cursor:pointer;font-weight:600}
 .settlement-entry .detail-section{margin:7px 0;padding:8px}
 .settlement-entry .detail-section p{font-size:12px}
+
+.setup-card{background:#1b3542;border:1px solid #618b9b;border-radius:7px;padding:8px;min-height:84px;overflow-wrap:anywhere}
+.setup-card[data-available=false]{border-color:#40536a;opacity:.68}
+.setup-card strong{font-size:13px}
+.setup-card small{display:block;margin-top:5px;font-size:11px;line-height:1.35}

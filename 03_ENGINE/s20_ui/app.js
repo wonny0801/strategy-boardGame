@@ -75,7 +75,7 @@ function choose(id,index){if(!busy&&view.choice?.id===id)post("/api/choice",{id,
 function choiceButton(o,i,c){const b=button(choiceLabel(o),()=>choose(c.id,i),busy);b.dataset.optionIndex=String(i);b.dataset.promptId=c.id;return b}
 function renderChoices(){
  const c=view.choice,choices=$("choices");choices.dataset.promptId=c?.id||"";
- $("prompt").textContent=c?.caption||(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기");
+ $("prompt").textContent=c?(c.caption+" · "+(c.actor||"공통/미지정")+" · "+(c.actor_source||"원본 prompt")):(view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기");
  const cap=c?.caption||"";
  const specialized=(tab==="기술"&&cap.includes("technology tier"))||
   (tab==="정치"&&(cap.includes("vote on")||cap.includes("influence votes")||cap.includes("additional votes")))||
@@ -135,12 +135,16 @@ function setupDecisions(parent){
  parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · "+(setup.match?.profile||"E25A/E26I 시험용 / P10I 임시")));
  const region=el("section",undefined,"specialized-decisions");
  region.append(el("h3",title+" · "+(c.actor||"준비 단계")));
- region.append(el("p","모든 카드는 공개 정보이며 실제 입력은 하단 선택 패널에서 수행합니다. 엔진 선택지에 없는 항목은 선택할 수 없습니다."));
+ region.append(el("p","현재 엔진이 제공한 선택 가능 카드를 클릭하십시오. 선택 불가 카드는 비활성화됩니다."));
  const grid=el("div",undefined,"specialized-grid");
- const options=new Set(c.options.map(String));
+ const options=new Map(c.options.map((option,index)=>[String(option),index]));
  for(const entry of values){
   const allowed=options.has(String(entry.id));
-  const item=el("article",undefined,"setup-card");
+  const index=options.get(String(entry.id));
+  const item=button("",()=>choose(c.id,index),busy||!allowed);
+  item.className="setup-card";
+  item.dataset.promptId=c.id;
+  if(allowed)item.dataset.optionIndex=String(index);
   item.dataset.available=String(allowed);
   item.append(el("strong",String(entry.id)+(allowed?" · 선택 가능":" · 현재 선택 불가")));
   item.append(el("small",entry.description));

@@ -213,6 +213,8 @@ function terminalResult(parent){
  section(parent,heading,[
   ["종료 유형",end||view.status],
   ["종료 라운드",state.round],
+  ["군사 승리 국가",end==="MILITARY"?(state.terminal_outcome?.winner||"엔진 결과 미확인"):"해당 없음"],
+  ["종료 원장 이벤트",state.terminal_outcome?.source_event_step??"미확인"],
   ["마지막 공개 경기 단계",state.phase],
   ["운영 기록 ID",record.id||"확인 불가"],
   ["JSON 기록 저장",record.saved?"성공":record.save_failed?"실패 · 운영자 확인":"저장 미확인"],
@@ -232,6 +234,14 @@ function terminalResult(parent){
   }
   parent.append(el("p","위 표시 순서는 VP 내림차순이며 공식 동률 순위 판정을 대신하지 않습니다."));
  }else if(end==="MILITARY"){
+  const winner=state.terminal_outcome?.winner;
+  const stats=state.players?.[winner];
+  if(stats)section(parent,"군사 즉시 승리 · "+winner,[
+   ["엔진 종료 이벤트","MILITARY_AUTO_END · step "+state.terminal_outcome.source_event_step],
+   ["유효 군사력 M",stats.M],["기본 군사력 B",stats.B],
+   ["종료 시 원유 O",stats.O],["승리 판정","엔진 이벤트 기록 기준"]
+  ]);
+  else parent.append(el("p","실제 엔진의 군사 승리 국가를 확인할 수 없어 미확인 상태로 표시합니다."));
   parent.append(el("p","MILITARY 종료에서는 정상 6라운드 최종 정산을 추가하지 않습니다."));
  }
 }

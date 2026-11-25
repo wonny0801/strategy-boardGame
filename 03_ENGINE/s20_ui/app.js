@@ -12,7 +12,13 @@ const fmt=x=>x==null?"미확인":typeof x==="object"?JSON.stringify(x):String(x)
 const actionName=id=>actionNames[id]||id;
 const isPlace=o=>typeof o==="string"&&o.startsWith("place ");
 const placeId=o=>isPlace(o)?o.split(" ")[1]:null;
-const choiceLabel=o=>{if(typeof o!=="string")return String(o);if(isPlace(o))return actionName(placeId(o))+" · "+placeId(o);if(o.startsWith("purchase oil"))return "원유 구매 · "+o;if(o.startsWith("approve "))return "업적 승인 · "+o;if(o==="finish action")return "행동 종료";if(o==="continue action")return "계속 진행";return o};
+const choiceLabel=o=>{if(typeof o!=="string")return String(o);if(isPlace(o))return actionName(placeId(o))+" · "+placeId(o);
+ const setup=view?.setup_catalog||{};
+ if(/^N0[1-4]$/.test(o)&&setup.nations?.[o])return o+" · "+setup.nations[o].ability+" · 고정 목표 "+setup.nations[o].fixed_goal;
+ if(/^NO-0[1-8]$/.test(o)&&setup.objectives?.[o]){
+  const g=setup.objectives[o];
+  return o+" · "+g.description+" · 달성시 "+g.final_vp+"VP · 기본 시작 "+g.initial_base_vp+"VP + 드래프트 순위 보정";
+ }if(o.startsWith("purchase oil"))return "원유 구매 · "+o;if(o.startsWith("approve "))return "업적 승인 · "+o;if(o==="finish action")return "행동 종료";if(o==="continue action")return "계속 진행";return o};
 let view=null,busy=false,tab="게임판",last="",detailNation=null,boardGroup="경제",choicePage=0;
 const PAGE_SIZE=8;
 const catalog=()=>view?.state?.public_catalog||{};

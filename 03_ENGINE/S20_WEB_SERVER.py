@@ -350,6 +350,7 @@ class BrowserTerminal(Terminal):
     def submit(self, game, method, *args, **kwargs):
         self.feedback = ""
         event_count = len(game.events)
+        submitted_sequence = self.session.record.inputs[-1]["sequence"] if self.session.record.inputs else None
         before = game.snap() if method == "approve" else None
         result = super().submit(game, method, *args, **kwargs)
         # Legacy Game.approve can return a truthy record with legality=False.
@@ -371,10 +372,10 @@ class BrowserTerminal(Terminal):
             self.feedback = "Engine rejected: " + method + " — " + reason + "; choose again if available."
             self.last_rejection = dict(method=method, terminal_result=result, direct_rejection=direct_rejection, reason=reason, feedback=self.feedback)
             event=next((e for e in reversed(game.events[event_count:]) if e.get("legality") is False),None)
-            self.session.engine_result(False,method,reason,event)
+            self.session.engine_result(False,method,reason,event,sequence=submitted_sequence)
             return False
         event=next((e for e in reversed(game.events[event_count:]) if e.get('legality') is not False),None)
-        self.session.engine_result(True,method,None,event)
+        self.session.engine_result(True,method,None,event,sequence=submitted_sequence)
         return result
 
     def public(self, game):
@@ -510,12 +511,14 @@ class Session:
             self.worker.join(timeout=12)
         return True
 
-    def engine_result(self, success, method, reason, event):
+    def engine_result(self, success, method, reason, event, *, sequence=None):
         # Called inside BrowserTerminal.submit on the engine thread after the
         # original engine's action has completed or rejected the request.
         with self.cv:
-            entry=self.record.resolve_pending("ENGINE_ACCEPTED" if success else "ENGINE_REJECTED",
-                                              event=event,role="ENGINE_ACTION")
+            entry=(self.record.resolve_sequence(sequence,
+                    "ENGINE_ACCEPTED" if success and event is not None else
+                    "ENGINE_REJECTED" if not success else "ENGINE_RETURNED_NO_EVENT",
+                    event=event,role="ENGINE_ACTION") if sequence is not None else None)
             if not success:
                 self.record.error("ENGINE_REJECTED",reason or "engine rejected action",
                                   entry.get("prompt_id") if entry else None,entry=entry,event=event)

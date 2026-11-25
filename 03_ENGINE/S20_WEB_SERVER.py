@@ -330,7 +330,7 @@ class BrowserTerminal(Terminal):
         return result
 
 class Session:
-    def __init__(self, seed=19001, record_dir=None):
+    def __init__(self, seed=19001, record_dir=None, aliases=None):
         self.cv = threading.Condition()
         self.seed = seed
         self.pending = None
@@ -343,6 +343,8 @@ class Session:
         self.feedback = ""
         self.terminal = None
         self.record = Record(secrets.token_hex(18), record_dir or os.environ.get("S20_RECORD_DIR","s20-private-records"), seed)
+        for nation, alias in (aliases or {}).items():
+            self.record.set_alias(nation,alias)
         self.prompt_since = None
 
     def start(self):
@@ -512,8 +514,20 @@ if __name__ == "__main__":
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--seed",type=int,default=19001)
     parser.add_argument("--record-dir",default=None,help="Operator-only JSON record directory")
+    parser.add_argument("--alias",action="append",default=[],metavar="N01=alias",help="Anonymous operator seat alias; repeat per nation")
     args=parser.parse_args()
-    session=Session(args.seed,args.record_dir)
+    aliases={}
+    for item in args.alias:
+        if "=" not in item:
+            parser.error("alias requires nation=anonymous-name")
+        n, name = item.split("=",1)
+        if n in aliases:
+            parser.error("duplicate alias nation")
+        aliases[n]=name
+    try:
+        session=Session(args.seed,args.record_dir,aliases=aliases)
+    except ValueError as exc:
+        parser.error(str(exc))
     server=make_server(session,args.port)
     if hasattr(signal,"SIGTERM"):
         signal.signal(signal.SIGTERM,lambda *_: threading.Thread(target=server.shutdown,daemon=True).start())

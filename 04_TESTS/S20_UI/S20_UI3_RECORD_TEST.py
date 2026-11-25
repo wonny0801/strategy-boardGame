@@ -70,6 +70,9 @@ def verify_settlement_projection():
                           "U":0,"rng":"hidden future"},
             "atoms":[["N01","UPKEEP",60,60,2],["U_PAID","N01",12],
                      ["N01","CAUTION",-4],["PRIVATE_TOKEN","not for browser"]],
+        },{
+            "action":"PURCHASE_OIL","round":1,"step":2,"legality":True,
+            "player":"N01","atoms":[["G",-20],["O",1],["U",3],["PRIVATE_KEY","not public"]],
         }]
     before=json.dumps(SettlementFixture.events,sort_keys=True)
     result=round_settlements(SettlementFixture())
@@ -79,6 +82,7 @@ def verify_settlement_projection():
     assert result[0]["nations"]["N01"]["vp_change"]==-4
     assert result[0]["nations"]["N01"]["next_gold_rate"]==50
     assert len(result[0]["atoms"])==3
+    assert result[0]["U_created_events"]==[{"step":2,"nation":"N01","amount":3}]
     assert "PRIVATE_TOKEN" not in json.dumps(result)
     assert "rng" not in json.dumps(result)
     assert "pre_state" not in json.dumps(result)

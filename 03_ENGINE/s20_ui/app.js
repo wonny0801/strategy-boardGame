@@ -82,6 +82,73 @@ function renderChoices(){
   choices.append(el("p","게임판의 활성 행동칸에서 선택하세요. 다른 메뉴에서는 공통 선택을 사용할 수 있습니다."));
  }
 }
+
+/* S20-UI-3: decisions are derived exclusively from the live engine prompt. */
+function decisionCards(parent, heading, predicate, describe) {
+ const c=choice(), opts=c?.options||[];
+ const matches=opts.map((option,index)=>({option,index})).filter(({option})=>predicate(option,c));
+ if(!matches.length)return false;
+ const region=el("section",undefined,"specialized-decisions");
+ region.append(el("h3",heading+" · "+(c.actor||"결정권자 확인 중")));
+ region.append(el("p","현재 엔진 prompt의 선택지만 표시합니다. 클릭 시 동일한 원본 option index를 제출합니다."));
+ const cards=el("div",undefined,"specialized-grid");
+ for(const {option,index} of matches){
+  const info=describe(option,index,c);
+  const b=button(info.title,()=>choose(c.id,index),busy);
+  b.className="specialized-card";
+  b.dataset.promptId=c.id;
+  b.dataset.optionIndex=String(index);
+  b.append(el("small",info.detail||String(option)));
+  cards.append(b);
+ }
+ region.append(cards);parent.append(region);return true;
+}
+function setupDecisions(parent){
+ const c=choice();if(!c)return;
+ const caption=c.caption||"";
+ let title=null,detail=null;
+ if(caption.includes("Draft next nation")){
+  title="국가 선택";detail=o=>({title:String(o),detail:catalog().nations?.[o]?.ability||"중복 선택 불가 · 실제 선택 가능 국가"});
+ }else if(caption.includes("public objective")){
+  title="공개 추가 목표";detail=o=>({title:String(o),detail:"추가 목표 선택 · 세부 조건은 국가 정보에서 확인"});
+ }else if(caption.includes("choose unclaimed action number")){
+  title="행동 순서";detail=o=>({title:"행동 순서 "+o,detail:"이미 선점된 번호는 엔진 선택지에서 제외"});
+ }
+ if(!title)return;
+ parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · E25A/E26I 시험용 / P10I 임시"));
+ decisionCards(parent,title,()=>true,detail);
+}
+function technologyDecisions(parent){
+ const c=choice();if(!c?.caption?.includes("technology tier"))return;
+ const m=c.caption.match(/tier (\\d+)/), tier=Number(m?.[1]||0);
+ const cards=(catalog().technology_tiers||[]).find(t=>t.tier===tier)?.cards||[];
+ decisionCards(parent,"기술 "+tier+"단계 실제 선택",()=>true,o=>{
+  const id=String(o).split(" ")[0], card=cards.find(x=>x.id===id);
+  return {title:id+" · "+(card?.owner?"선점 "+card.owner:"선택 가능"),
+   detail:card?("연구력 기준 "+(catalog().technology_tiers||[]).find(t=>t.tier===tier)?.threshold+" · "+card.target+" +"+card.amount):String(o)};
+ });
+}
+function politicalDecisions(parent){
+ const c=choice();if(!c)return;
+ const cap=c.caption||"";
+ if(cap.includes("vote on")){
+  decisionCards(parent,"정치 투표",o=>o==="FOR"||o==="AGAINST",o=>({title:o==="FOR"?"찬성 FOR":"반대 AGAINST",detail:"투표 결과는 엔진이 확정하며 미공개 중간 집계는 표시하지 않습니다."}));
+ }else if(cap.includes("influence votes")||cap.includes("additional votes")){
+  decisionCards(parent,cap.includes("additional")?"골드 추가 투표 비용 선택":"영향력 사용량 선택",()=>true,o=>({title:String(o)+"표",detail:cap.includes("additional")?"표당 50G · 실제 선택 가능 수량":"엔진이 허용한 영향력 수량"}));
+ }
+}
+function industryDecisions(parent){
+ const c=choice(), cap=c?.caption||"";
+ if(cap.includes("industry decision")){
+  decisionCards(parent,"산업 발전 결정",o=>["develop","purchase oil","pass"].includes(o),o=>({
+   title:{"develop":"산업 발전","purchase oil":"원유 구매","pass":"산업 패스"}[o],
+   detail:o==="develop"?"현재 조건으로 엔진이 허용한 발전":"선택한 작업만 엔진에 제출합니다. 기존 원자적 구매는 취소하지 않습니다."
+  }));
+ }else if(cap.includes("industry oil buy")){
+  decisionCards(parent,"산업 원유 구매 수량",()=>true,o=>({title:String(o)+"개 구매",detail:"엔진 원본 구매 수량 선택"}));
+ }
+}
+
 function board(){
  const s=view.state,c=view.choice,available=livePlacementIndexes();
  const switcher=el("div",undefined,"board-categories");
@@ -123,8 +190,8 @@ function render(){
   stats.append(el("span","산업 "+fmt(s.industry_levels?.[n])));a.append(stats);$("nations").append(a);
  });
  $("board").replaceChildren(el("h2",tab));
- if(view.status==="menu")$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));
- else if(tab==="게임판")board();
+ if(view.status==="menu"){$("board").append(el("p","4인 고정 · 6라운드 · 로컬 공유 화면 · 서버 재시작 복구 미지원 · 시험 프로필"));$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));}
+ else if(tab==="게임판"){setupDecisions($("board"));board();}
  else if(tab==="거래소"){
   const m=catalog().market_acquisition||{};
   section($("board"),"거래소 현황",[["소유국",s.market_owner||"없음"],["누적 수수료 U",s.U],["거래소 인수 조건",m.description||"정보 미제공"],["수수료 정산",m.fee_rule||"정보 미제공"],["인수 가능 상태",m.available?"현재 미인수 (예약·승인 조건은 엔진 확인)":"이미 인수됨"]]);
@@ -142,6 +209,7 @@ function render(){
   });
  }
  else if(tab==="기술"){
+  technologyDecisions($("board"));
   for(const t of catalog().technology_tiers||[])section($("board"),"기술 단계 "+t.tier+" · 연구력 "+t.threshold,t.cards.map(a=>[a.id,a.target+" +"+a.amount+" · "+(a.owner||"미선점")]));
   const tx=catalog().tx01||{};
   section($("board"),"TX-01 · 독점 최상위 기술 (일반 단계 카드와 별개)",[
@@ -152,8 +220,9 @@ function render(){
    ["취득/보상 판정","기존 엔진의 독점 판정 및 최종 정산 적용"]
   ]);
  }
- else if(tab==="정치")section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["영향력",s.influence||{}]]);
+ else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["영향력",s.influence||{}]]);}
  else if(tab==="산업"){
+  industryDecisions($("board"));
   for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
   Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 현재 단계 "+v)));
  }

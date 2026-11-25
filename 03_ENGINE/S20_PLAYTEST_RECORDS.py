@@ -64,6 +64,8 @@ class Record:
                 "round": prompt.get("round"),
                 "phase": prompt.get("phase"),
                 "actor": prompt.get("actor"),
+                "actor_source": prompt.get("actor_source"),
+                "actor_role": prompt.get("actor_role","UNKNOWN"),
                 "participant_id": self.participants.get(prompt.get("actor"), {}).get("id"),
                 "prompt_id": prompt["id"],
                 "prompt_caption": prompt.get("caption"),
@@ -73,24 +75,43 @@ class Record:
                 "revision": revision,
                 "choice_elapsed_s": round(max(0.0, elapsed_seconds), 6),
                 "timing_source": mode,
-                "engine_outcome": "PENDING" if receipt else "NOT_SUBMITTED",
+                "engine_outcome": "RECEIVED_NOT_YET_RESOLVED" if receipt else "NOT_SUBMITTED",
+                "engine_event_step": None, "engine_event_action": None, "input_role": "SELECTION",
             }
             self.inputs.append(entry)
             return entry
 
-    def error(self, kind, public_reason, prompt_id=None):
+    def error(self, kind, public_reason, prompt_id=None, *, entry=None, event=None):
         with self._lock:
             self.errors.append({"at": utc_now(), "kind": kind,
-                                "reason": public_reason, "prompt_id": prompt_id})
+                "reason": public_reason, "prompt_id": prompt_id,
+                "input_sequence": entry.get("sequence") if entry else None,
+                "actor": entry.get("actor") if entry else None,
+                "participant_id": entry.get("participant_id") if entry else None,
+                "engine_event_step": event.get("step") if event else None,
+                "engine_event_action": event.get("action") if event else None,
+                "followup_legal_input_sequence": None})
 
-    def resolve_pending(self, result):
+    def resolve_pending(self, result, *, event=None, role=None):
         with self._lock:
             for item in reversed(self.inputs):
-                if item["engine_outcome"] == "PENDING":
+                if item["engine_outcome"] == "RECEIVED_NOT_YET_RESOLVED":
                     item["engine_outcome"] = result
-                    return
+                    if event:
+                        item["engine_event_step"] = event.get("step")
+                        item["engine_event_action"] = event.get("action")
+                    if role:
+                        item["input_role"] = role
+                    return item
+            return None
 
-    def finalize(self, outcome, game=None, reason=None, terminal=None):
+    def note_legal_followup(self, entry):
+        with self._lock:
+            for err in self.errors:
+                if err["kind"] == "ENGINE_REJECTED" and err["followup_legal_input_sequence"] is None:
+                    err["followup_legal_input_sequence"] = entry["sequence"]
+
+    def finalize(self, outcome, game=None, reason=None, terminal=None, *, checkpoint=None):
         """Idempotent, atomic replacement with a same-directory temporary file."""
         if outcome not in OUTCOMES:
             raise ValueError("unknown termination type")
@@ -100,6 +121,8 @@ class Record:
             self.outcome = outcome
             if self.finished_at is None:
                 self.finished_at = utc_now()
+            state = checkpoint['state'] if checkpoint is not None else game.snap() if game else None
+            events = checkpoint['events'] if checkpoint is not None else list(game.events) if game else []
             payload = {
                 "schema_version": SCHEMA, "game_id": self.id,
                 "profile": {"id": ACTIVE_TRIAL_PROFILE,
@@ -114,10 +137,11 @@ class Record:
                 "time_measurement": "server monotonic prompt exposure to HTTP receipt; includes network/render delay; not validated human thinking time",
                 "inputs": list(self.inputs), "errors": list(self.errors),
                 "record_completeness": "FULL_END" if outcome in ("NORMAL","MILITARY") else "PARTIAL_TERMINATION",
-                "game_state": game.snap() if game else None,
-                "events": list(game.events) if game else [],
-                "state_sha256": digest(game.snap()) if game else None,
-                "event_sha256": digest(game.events) if game else None,
+                "game_state": state,
+                "events": events,
+                "state_sha256": digest(state) if state is not None else None,
+                "event_sha256": digest(events) if checkpoint is not None or game else None,
+                "checkpoint_kind": checkpoint.get("kind") if checkpoint is not None else ("DIRECT_FIXTURE" if game else "NO_ENGINE"),
                 "terminal_input_sha256": digest(terminal.inputs) if terminal else None,
                 "operator_only_seed": self.seed,
             }

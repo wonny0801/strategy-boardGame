@@ -116,18 +116,37 @@ function decisionCards(parent, heading, predicate, describe) {
 }
 function setupDecisions(parent){
  const c=choice();if(!c)return;
- const caption=c.caption||"";
- let title=null,detail=null;
+ const caption=c.caption||"",setup=view.setup_catalog||{};
+ let title=null,values=[];
  if(caption.includes("Draft next nation")){
-  title="국가 선택";detail=o=>({title:String(o),detail:catalog().nations?.[o]?.ability||"중복 선택 불가 · 실제 선택 가능 국가"});
+  title="국가 선택";values=["N01","N02","N03","N04"].map(id=>{
+   const info=setup.nations?.[id]||{};
+   return {id,description:(info.ability||"고유 특성 미확인")+" · 고정 목표 "+(info.fixed_goal||"미확인")+
+    " · 달성 시 "+(info.fixed_goal_vp??"미확인")+"VP"};
+  });
  }else if(caption.includes("public objective")){
-  title="공개 추가 목표";detail=o=>({title:String(o),detail:"추가 목표 선택 · 세부 조건은 국가 정보에서 확인"});
+  title="공개 추가 목표";values=Object.entries(setup.objectives||{}).map(([id,info])=>({
+   id,description:info.description+" · 최종 달성 "+info.final_vp+"VP · 시작 기본 "+info.initial_base_vp+"VP + 국가 선택 순서 보정"
+  }));
  }else if(caption.includes("choose unclaimed action number")){
-  title="행동 순서";detail=o=>({title:"행동 순서 "+o,detail:"이미 선점된 번호는 엔진 선택지에서 제외"});
+  title="행동 순서";values=[1,2,3,4].map(id=>({id,description:"선택된 번호는 해당 라운드에서 다시 사용할 수 없습니다."}));
  }
  if(!title)return;
  parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · E25A/E26I 시험용 / P10I 임시"));
- const summary=el("section",undefined,"specialized-decisions");summary.append(el("h3",title+" · "+(c.actor||"준비 단계")));summary.append(el("p","아래 공통 선택 패널의 엔진 원본 선택지를 사용합니다."));parent.append(summary);
+ const region=el("section",undefined,"specialized-decisions");
+ region.append(el("h3",title+" · "+(c.actor||"준비 단계")));
+ region.append(el("p","모든 카드는 공개 정보이며 실제 입력은 하단 선택 패널에서 수행합니다. 엔진 선택지에 없는 항목은 선택할 수 없습니다."));
+ const grid=el("div",undefined,"specialized-grid");
+ const options=new Set(c.options.map(String));
+ for(const entry of values){
+  const allowed=options.has(String(entry.id));
+  const item=el("article",undefined,"setup-card");
+  item.dataset.available=String(allowed);
+  item.append(el("strong",String(entry.id)+(allowed?" · 선택 가능":" · 현재 선택 불가")));
+  item.append(el("small",entry.description));
+  grid.append(item);
+ }
+ region.append(grid);parent.append(region);
 }
 function technologyDecisions(parent){
  const c=choice();if(!c?.caption?.includes("technology tier"))return;

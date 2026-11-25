@@ -1,6 +1,7 @@
 """Local pass-and-play web bridge. No rules implemented in HTTP handlers."""
 import argparse
 import os
+import signal
 import json
 import secrets
 import threading
@@ -455,9 +456,12 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--seed",type=int,default=19001)
+    parser.add_argument("--record-dir",default=None,help="Operator-only JSON record directory")
     args=parser.parse_args()
-    session=Session(args.seed)
+    session=Session(args.seed,args.record_dir)
     server=make_server(session,args.port)
+    if hasattr(signal,"SIGTERM"):
+        signal.signal(signal.SIGTERM,lambda *_: threading.Thread(target=server.shutdown,daemon=True).start())
     print("Open http://127.0.0.1:%d" % server.server_port,flush=True)
     try:
         server.serve_forever()

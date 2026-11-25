@@ -518,7 +518,16 @@ class Session:
         with self.cv:
             if self.stop_requested:
                 raise OperatorAbort()
-            self.record.resolve_pending("INTERMEDIATE_SELECTION",role="PRE_ENGINE_OR_MULTI_STEP")
+            previous_step=(self.checkpoint["events"][-1].get("step",0)
+                           if self.checkpoint and self.checkpoint["events"] else 0)
+            progressed=[e for e in game.events if e.get("step",0)>previous_step] if game else []
+            successful=next((e for e in reversed(progressed) if e.get("legality") is not False),None)
+            if successful:
+                entry=self.record.resolve_pending("ENGINE_ACCEPTED",event=successful,
+                                                  role="DIRECT_ENGINE_OR_CONTINUATION")
+                if entry:self.record.note_legal_followup(entry)
+            else:
+                self.record.resolve_pending("INTERMEDIATE_SELECTION",role="PRE_ENGINE_OR_MULTI_STEP")
             self.game = game
             if game is not None:
                 self.checkpoint=self._capture(game,"COMPLETED_PROMPT_BOUNDARY")

@@ -32,6 +32,31 @@ def main():
                 return v
             time.sleep(.01)
         raise AssertionError("prompt did not advance")
+    def assert_layout(page,selector):
+        geometry=page.evaluate("""selector => ({
+            docWidth:document.documentElement.scrollWidth,
+            docHeight:document.documentElement.scrollHeight,
+            bodyWidth:document.body.scrollWidth,
+            bodyHeight:document.body.scrollHeight,
+            viewport:[innerWidth,innerHeight],
+            cards:[...document.querySelectorAll(selector)].map(e=>{
+              const r=e.getBoundingClientRect();
+              return {x:r.x,y:r.y,w:r.width,h:r.height};
+            })
+        })""",selector)
+        assert geometry["viewport"]==[1920,1080]
+        assert geometry["docWidth"]<=1921 and geometry["docHeight"]<=1081,geometry
+        assert geometry["bodyWidth"]<=1921 and geometry["bodyHeight"]<=1081,geometry
+        assert geometry["cards"],selector
+        for i,a in enumerate(geometry["cards"]):
+            assert a["w"]>30 and a["h"]>24
+            assert 0<=a["x"] and 0<=a["y"]
+            assert a["x"]+a["w"]<=1921 and a["y"]+a["h"]<=1081,a
+            for b in geometry["cards"][i+1:]:
+                overlap_x=min(a["x"]+a["w"],b["x"]+b["w"])-max(a["x"],b["x"])
+                overlap_y=min(a["y"]+a["h"],b["y"]+b["h"])-max(a["y"],b["y"])
+                assert overlap_x<=1 or overlap_y<=1,(a,b)
+
     with sync_playwright() as p:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={"width":1920,"height":1080})
@@ -44,11 +69,13 @@ def main():
                 assert c and opts and v["status"]=="running"
                 expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
                 if step==0:
+                    assert_layout(page,"#board .setup-card")
                     setup=page.locator("#board .setup-card")
                     expect(setup).to_have_count(4)
                     assert sum(x.get_attribute("data-available")=="true" for x in setup.all())==len(opts)
                     page.screenshot(path=str(out/"ui3-setup-nations.png"))
                 if "public objective" in cap and not (out/"ui3-setup-objective.png").exists():
+                    assert_layout(page,"#board .setup-card")
                     expect(page.locator("#board .setup-card")).to_have_count(8)
                     page.screenshot(path=str(out/"ui3-setup-objective.png"))
                 if "choose unclaimed action number" in cap and not (out/"ui3-setup-order.png").exists():
@@ -75,6 +102,7 @@ def main():
                     before_snap=digest(session.game.snap())
                     before_events=digest(session.game.events)
                     page.get_by_role("button",name="산업",exact=True).click()
+                    assert_layout(page,"#board .specialized-card")
                     buttons=page.locator("#board .specialized-card")
                     assert buttons.count()==len(opts),(opts,buttons.count())
                     indices=sorted(int(x.get_attribute("data-option-index")) for x in buttons.all())
@@ -108,6 +136,7 @@ def main():
                         expect(page.locator('[data-nation="%s"]'%actor)).to_have_attribute("data-decider","true")
                         assert 1 in quantity["choice"]["options"]
                         one_index=quantity["choice"]["options"].index(1)
+                        assert_layout(page,"#board .specialized-card")
                         page.screenshot(path=str(out/"ui3-industry-quantity.png"))
                         page.locator('#board .specialized-card[data-option-index="%s"]'%one_index).click()
                         next_decision=wait(quantity["choice"]["id"])
@@ -189,6 +218,8 @@ def main():
                     expect(card).to_be_visible()
                     assert card.get_attribute("data-prompt-id")==c["id"]
                     assert card.is_enabled()
+                    assert {int(x.get_attribute('data-option-index')) for x in page.locator('#board .setup-card[data-available="true"]').all()}==set(range(len(opts)))
+                    assert all(x.is_disabled() for x in page.locator('#board .setup-card[data-available="false"]').all())
                     card.click()
                 else:
                     target=page.locator('#choices button[data-option-index="%s"]'%index)

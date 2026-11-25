@@ -10,6 +10,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from S19_HUMAN_CLI import digest
+from S17_S16_INTEGRATED_ENGINE import PROFILE as ACTIVE_TRIAL_PROFILE
 
 SCHEMA = "s20-ui-3-record-v1"
 OUTCOMES = frozenset(("NORMAL", "MILITARY", "ABORTED", "BLOCKED"))
@@ -101,7 +102,8 @@ class Record:
                 self.finished_at = utc_now()
             payload = {
                 "schema_version": SCHEMA, "game_id": self.id,
-                "profile": {"engine": "S17 S16 integrated trial",
+                "profile": {"id": ACTIVE_TRIAL_PROFILE,
+                            "engine": "S17 S16 integrated trial",
                             "E25A": "TRIAL ONLY", "E26I": "TRIAL ONLY",
                             "P10I": "PROVISIONAL"},
                 "created_at": self.created_at, "finished_at": self.finished_at,

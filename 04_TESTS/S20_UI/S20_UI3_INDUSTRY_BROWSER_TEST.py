@@ -89,7 +89,12 @@ def main():
                     start_level=session.game.industry_levels[actor]
                     start_o=session.game.p(actor).O
                     start_g=session.game.p(actor).G
+                    start_i=session.game.influence[actor]
+                    start_vp=session.game.p(actor).VP
+                    start_u=session.game.U
+                    price=v['state']['oil_prices'][actor]
                     # Execute actual engine-legal oil purchase first if exposed.
+                    assert "purchase oil" in opts,(opts,preview)
                     if "purchase oil" in opts:
                         buy_index=opts.index("purchase oil")
                         page.locator('#board .specialized-card[data-option-index="%s"]'%buy_index).click()
@@ -119,6 +124,7 @@ def main():
                         next_decision=v
                     c2=next_decision["choice"]
                     assert "industry decision" in c2["caption"]
+                    assert "develop" in c2["options"],("purchase did not cure oil shortage",c2,preview)
                     if "develop" in c2["options"]:
                         dev_index=c2["options"].index("develop")
                         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c2["id"])
@@ -127,6 +133,15 @@ def main():
                         page.locator('#board .specialized-card[data-option-index="%s"]'%dev_index).click()
                         after_develop=wait(c2["id"])
                         assert session.game.industry_levels[actor]==start_level+1
+                        post=session.game.p(actor)
+                        assert post.G==start_g-price-preview["total_gold_cost"],(start_g,post.G,preview)
+                        assert post.O==start_o+1-preview["oil_cost"]
+                        assert session.game.influence[actor]==start_i-preview["influence_spent"]
+                        assert post.VP==start_vp+preview["reward_vp"]
+                        assert session.game.U==start_u+3
+                        assert any(e["action"]=="INDUSTRY_OIL_PURCHASE" and e["player"]==actor for e in session.game.events)
+                        assert "develop" not in opts and "develop" in c2["options"]
+                        print("PASS real shortage, legal oil purchase, development and G/O/I/VP/U ledger",flush=True)
                         assert session.record.inputs[-1]["option_index"]==dev_index
                         assert session.record.inputs[-1]["option"]=="develop"
                         assert any(e.get("action")=="INDUSTRY_DEVELOP" and e.get("player")==actor

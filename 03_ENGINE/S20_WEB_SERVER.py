@@ -1,5 +1,6 @@
 """Local pass-and-play web bridge. No rules implemented in HTTP handlers."""
 import argparse
+import copy
 import os
 import signal
 import json
@@ -401,6 +402,10 @@ class Session:
         for nation, alias in (aliases or {}).items():
             self.record.set_alias(nation,alias)
         self.prompt_since = None
+        self.stop_requested = False
+        self.stop_reason = None
+        self.worker = None
+        self.checkpoint = None
 
     def start(self):
         with self.cv:
@@ -408,106 +413,161 @@ class Session:
                 return False
             self.status = "running"
             self.revision += 1
-            threading.Thread(target=self.run, daemon=True).start()
+            self.worker = threading.Thread(target=self.run,daemon=True)
+            self.worker.start()
             return True
+
+    def _capture(self, game, kind):
+        # Called exclusively by the engine thread when there is no mutation in flight.
+        return {"state": copy.deepcopy(game.snap()),
+                "events": copy.deepcopy(game.events), "kind": kind}
+
+    def _save_record(self, outcome, checkpoint=None, reason=None, terminal=None):
+        try:
+            self.record.finalize(outcome,reason=reason,terminal=terminal,checkpoint=checkpoint)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+
+    def _finish(self, status, outcome, *, checkpoint, reason=None):
+        with self.cv:
+            if self.status in ("ended","aborted","blocked"):
+                return
+            self.status = status
+            self.pending = None
+            self.answer = None
+            self.record.resolve_pending("OPERATOR_ABORTED" if status=="aborted" else
+                                        "ENGINE_BLOCKED" if status=="blocked" else "ENGINE_COMPLETED")
+            self._save_record(outcome,checkpoint=checkpoint,reason=reason,terminal=self.terminal)
+            self.revision += 1
+            self.cv.notify_all()
 
     def run(self):
         try:
             terminal = BrowserTerminal(self)
-            self.terminal = terminal
+            with self.cv:
+                self.terminal = terminal
             game = terminal.run(seed=self.seed)
+            # Final engine-owned checkpoint takes precedence over any subsequent
+            # operator stop, because the terminal event already occurred.
+            checkpoint=self._capture(game,"TERMINAL_ENGINE_BOUNDARY")
             with self.cv:
-                self.game = game
                 self.view = public_state(game)
-                self.status = "ended"
-                self.record.resolve_pending("ENGINE_COMPLETED")
-                self._save_record(game.ended if game.ended in ("NORMAL","MILITARY") else "BLOCKED", game, terminal=terminal)
-                self.revision += 1
-                self.cv.notify_all()
+                self.game = game
+                self.checkpoint = checkpoint
+            if game.ended in ("NORMAL","MILITARY"):
+                self._finish("ended",game.ended,checkpoint=checkpoint)
+            elif self.stop_requested:
+                self._finish("aborted","ABORTED",checkpoint=checkpoint,reason=self.stop_reason)
+            else:
+                self._finish("blocked","BLOCKED",checkpoint=checkpoint,reason="unexpected nonterminal return")
+        except OperatorAbort:
+            # Only engine thread accesses engine state; latest completed boundary
+            # is immutable. Unfinished work is never represented as fully complete.
+            self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
+            self._finish("aborted","ABORTED",checkpoint=self.checkpoint,reason=self.stop_reason)
         except Exception:
-            # No traceback, raw engine object or seed crosses HTTP.
+            import traceback
+            traceback.print_exc()
             with self.cv:
-                self.pending = None
-                self.status = "blocked"
-                self.feedback = "Engine session stopped; consult local operator log."
-                self.record.resolve_pending("ENGINE_BLOCKED")
+                stopping = self.stop_requested
+            if stopping:
+                self.record.error("OPERATOR_ABORT","Operator stop during engine failure")
+                self._finish("aborted","ABORTED",checkpoint=self.checkpoint,reason=self.stop_reason)
+            else:
                 self.record.error("ENGINE_OR_SERVER_FAILURE","Internal engine session stopped")
-                self._save_record("BLOCKED", self.game, reason="engine or server error", terminal=self.terminal)
-                self.revision += 1
-                self.cv.notify_all()
-            import traceback
-            traceback.print_exc()
-
-    def _save_record(self, outcome, game=None, reason=None, terminal=None):
-        try:
-            self.record.finalize(outcome, game, reason=reason, terminal=terminal)
-        except Exception:
-            # Only generic persistence status is disclosed to participants.
-            import traceback
-            traceback.print_exc()
+                self._finish("blocked","BLOCKED",checkpoint=self.checkpoint,reason="engine or server error")
 
     def abort(self, reason="operator stopped the local server"):
         with self.cv:
-            if self.status in ("ended", "blocked", "aborted", "menu"):
+            if self.status not in ("running","stopping"):
                 return False
-            self.status = "aborted"
+            if self.stop_requested:
+                return False
+            self.stop_requested = True
+            self.stop_reason = reason
+            self.status = "stopping"
             self.pending = None
-            self.record.resolve_pending("OPERATOR_ABORTED")
-            self.record.error("OPERATOR_ABORT", reason)
-            self._save_record("ABORTED", self.game, reason=reason, terminal=self.terminal)
+            self.answer = None
             self.revision += 1
             self.cv.notify_all()
-            return True
+        # Wait outside the condition; the engine owns final checkpoint/save.
+        if threading.current_thread() is not self.worker and self.worker is not None:
+            self.worker.join(timeout=12)
+        return True
+
+    def engine_result(self, success, method, reason, event):
+        # Called inside BrowserTerminal.submit on the engine thread after the
+        # original engine's action has completed or rejected the request.
+        with self.cv:
+            entry=self.record.resolve_pending("ENGINE_ACCEPTED" if success else "ENGINE_REJECTED",
+                                              event=event,role="ENGINE_ACTION")
+            if not success:
+                self.record.error("ENGINE_REJECTED",reason or "engine rejected action",
+                                  entry.get("prompt_id") if entry else None,entry=entry,event=event)
+            elif entry:
+                self.record.note_legal_followup(entry)
 
     def wait_choice(self, game, caption, options, feedback=""):
         with self.cv:
-            self.record.resolve_pending("ENGINE_REJECTED" if feedback else "ENGINE_PROCESSED")
+            if self.stop_requested:
+                raise OperatorAbort()
+            self.record.resolve_pending("INTERMEDIATE_SELECTION",role="PRE_ENGINE_OR_MULTI_STEP")
             self.game = game
+            if game is not None:
+                self.checkpoint=self._capture(game,"COMPLETED_PROMPT_BOUNDARY")
             self.view = public_state(game) if game else {}
             if game:
                 self.view["board"] = [
-                    dict(id=a, description=korean_action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
+                    dict(id=a, description=korean_action_description(game,game.current(),a),
+                         unlimited=a in BASICS,
+                         round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
                     for a in ACTIONS]
             self.view = json.loads(json.dumps(self.view))
             self.feedback = feedback
             self.revision += 1
             self.answer = None
-            self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
-                                options=options, actor=(caption.split()[0].rstrip(":") if caption.split()[0].rstrip(":") in NAMES else (game.current() if game and game.phase=="actions" else None)))
-            self.prompt_since = time.monotonic()
+            actor,source,role=prompt_actor(game,caption)
+            self.pending=dict(id=secrets.token_urlsafe(18),caption=caption,
+                              options=options,actor=actor,actor_source=source,actor_role=role)
+            self.prompt_since=time.monotonic()
             self.cv.notify_all()
-            while self.answer is None:
+            while self.answer is None and not self.stop_requested:
                 self.cv.wait()
-            answer = self.answer
-            self.answer = None
+            if self.stop_requested:
+                raise OperatorAbort()
+            answer=self.answer
+            self.answer=None
             return answer
 
     def snapshot(self):
         with self.cv:
-            # Immutable serialized copy; never inspect a running engine here.
-            return json.loads(json.dumps(dict(status=self.status, state=self.view,
-                choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback,
+            return json.loads(json.dumps(dict(status=self.status,state=self.view,
+                choice=self.pending,token=self.token,revision=self.revision,feedback=self.feedback,
                 setup_catalog=setup_catalog(),
                 record_status={"id":self.record.id,"saved":self.record.saved,
                                "save_failed":self.record.save_error is not None})))
 
-    def choose(self, request):
+    def choose(self,request):
         with self.cv:
-            p = self.pending
-            if not p or request.get("id") != p["id"]:
+            if self.status!="running" or self.stop_requested:
+                self.record.error("POST_AFTER_STOP","No input accepted after stop")
+                return 409
+            p=self.pending
+            if not p or request.get("id")!=p["id"]:
                 self.record.error("STALE_OR_DUPLICATE_PROMPT","Prompt is not current",request.get("id"))
                 return 409
-            i = request.get("index")
-            if type(i) is not int or not 0 <= i < len(p["options"]):
+            i=request.get("index")
+            if type(i) is not int or not 0<=i<len(p["options"]):
                 self.record.error("INVALID_OPTION_INDEX","Option is not available",p["id"])
                 return 400
             self.record.input(dict(p,round=self.view.get("round"),phase=self.view.get("phase")),
                               i,time.monotonic()-(self.prompt_since or time.monotonic()),
                               True,self.revision)
-            self.pending = None
-            self.revision += 1
-            self.feedback = ""
-            self.answer = i
+            self.pending=None
+            self.revision+=1
+            self.feedback=""
+            self.answer=i
             self.cv.notify_all()
             return 200
 

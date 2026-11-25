@@ -12,7 +12,7 @@ from pathlib import Path
 from S19_HUMAN_CLI import digest
 from S17_S16_INTEGRATED_ENGINE import PROFILE as ACTIVE_TRIAL_PROFILE
 
-SCHEMA = "s20-ui-3-record-v1"
+SCHEMA = "s20-ui-3-record-v2"
 OUTCOMES = frozenset(("NORMAL", "MILITARY", "ABORTED", "BLOCKED"))
 
 def utc_now():
@@ -133,6 +133,7 @@ class Record:
                 "outcome": outcome, "reason": reason,
                 "participants": self.participants,
                 "input_mode": "browser_unverified",
+                "input_resolution_policy": "HTTP receipt independent of engine success; intermediate selections and direct/parent engine actions reconciled against actual events",
                 "actual_human_participants": "NOT VERIFIED",
                 "time_measurement": "server monotonic prompt exposure to HTTP receipt; includes network/render delay; not validated human thinking time",
                 "inputs": list(self.inputs), "errors": list(self.errors),

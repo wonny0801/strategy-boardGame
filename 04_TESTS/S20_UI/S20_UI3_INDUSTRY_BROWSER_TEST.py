@@ -41,10 +41,15 @@ def main():
                 assert c and opts and v["status"]=="running"
                 expect(page.locator("#choices")).to_have_attribute("data-prompt-id",c["id"])
                 if step==0:
+                    setup=page.locator("#board .setup-card")
+                    expect(setup).to_have_count(4)
+                    assert sum(x.get_attribute("data-available")=="true" for x in setup.all())==len(opts)
                     page.screenshot(path=str(out/"ui3-setup-nations.png"))
                 if "public objective" in cap and not (out/"ui3-setup-objective.png").exists():
+                    expect(page.locator("#board .setup-card")).to_have_count(8)
                     page.screenshot(path=str(out/"ui3-setup-objective.png"))
                 if "choose unclaimed action number" in cap and not (out/"ui3-setup-order.png").exists():
+                    expect(page.locator("#board .setup-card")).to_have_count(4)
                     page.screenshot(path=str(out/"ui3-setup-order.png"))
                 if "industry decision" in cap:
                     before_snap=digest(session.game.snap())

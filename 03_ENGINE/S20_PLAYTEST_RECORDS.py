@@ -116,7 +116,7 @@ class Record:
                     os.fchmod(fd, 0o600)
                 with os.fdopen(fd, "w", encoding="utf-8") as handle:
                     json.dump(payload, handle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-                    handle.write("\\n")
+                    handle.write("\n")
                     handle.flush()
                     os.fsync(handle.fileno())
                 # A server-generated identifier prevents ordinary collision.

@@ -57,6 +57,22 @@ def main():
                 assert img[:8]==b"\x89PNG\r\n\x1a\n"
                 assert struct.unpack(">II",img[16:24])==(1920,1080)
                 print("PASS fixture-only termination UI",outcome,"PNG",filename,flush=True)
+            for result,shown in [("FOR","FOR 통과"),("AGAINST","AGAINST 부결"),("TIE_VOID","TIE_VOID 동률 무효")]:
+                data=fixture("NORMAL")
+                data["status"]="running"
+                data["state"]["ended"]=None
+                data["state"]["phase"]="industry"
+                data["state"]["agenda_card"]="AG-04"
+                data["state"]["agenda_result"]=result
+                data["state"]["agenda_details"]={"id":"AG-04","effect":"R +2 · 실시간 기술 선택","trial_status":"E25A TRIAL ONLY"}
+                page.evaluate("""(data) => { view=data; tab="정치"; last='fixture-vote-'+data.state.agenda_result; render(); }""",data)
+                expect(page.locator("#board")).to_contain_text(shown)
+                expect(page.locator("#board")).to_contain_text("R +2")
+                image=path/("ui3-fixture-agenda-"+result.lower()+".png")
+                page.screenshot(path=str(image))
+                with image.open("rb") as handle:
+                    assert handle.read(8)==b"\x89PNG\r\n\x1a\n"
+                print("PASS fixture-only political outcome UI",result,flush=True)
         finally:
             page.close();browser.close()
             server.shutdown();server.server_close()

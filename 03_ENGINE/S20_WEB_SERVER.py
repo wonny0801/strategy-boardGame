@@ -40,6 +40,8 @@ def round_settlements(game):
                 "approval_change": p1.get("P",0)-p0.get("P",0),
                 "vp_change": p1.get("VP",0)-p0.get("VP",0),
                 "next_gold_rate": p1.get("rate"),
+                "temp_workers_expired": max(0,p0.get("temp",0)-p1.get("temp",0)),
+                "influence_change": after.get("influence",{}).get(n,0)-before.get("influence",{}).get(n,0),
             }
         atoms=[]
         for a in event.get("atoms") or []:
@@ -182,6 +184,8 @@ def industry_previews(game, snap):
             "influence_available": available_i, "influence_spent": use_i,
             "influence_gold_replacement": replacement_g,
             "total_gold_cost": base_g-discount+replacement_g,
+            "gold_shortage": max(0,base_g-discount+replacement_g-player["G"]),
+            "oil_shortage": max(0,oil-player["O"]),
             "reward_vp": vp, "gold_owned": player["G"], "oil_owned": player["O"],
             "engine_authority": True,
         }
@@ -507,6 +511,8 @@ class Session:
                                   entry.get("prompt_id") if entry else None,entry=entry,event=event)
             elif entry:
                 self.record.note_legal_followup(entry)
+            if self.game is not None:
+                self.checkpoint=self._capture(self.game,"COMPLETED_ENGINE_SUBMIT_BOUNDARY")
 
     def wait_choice(self, game, caption, options, feedback=""):
         with self.cv:

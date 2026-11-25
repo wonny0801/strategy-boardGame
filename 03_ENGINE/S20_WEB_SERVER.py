@@ -14,6 +14,56 @@ ASSETS = Path(__file__).with_name("s20_ui")
 PLAYER_FIELDS = ("initial_vp","G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
 ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) | {"MIL-VICTORY","REINFORCE-A","REINFORCE-B"})
 
+
+# UI-3 settlement projection: completed engine ROUND_END event is authority.
+# Restrict raw event data to named public resource deltas and known public atoms.
+def round_settlements(game):
+    results = []
+    for event in game.events:
+        if event.get("action") != "ROUND_END" or event.get("legality") is False:
+            continue
+        before = event.get("pre_state", {})
+        after = event.get("post_state", {})
+        old = before.get("players", {})
+        new = after.get("players", {})
+        nations = {}
+        for n in NAMES:
+            p0, p1 = old.get(n, {}), new.get(n, {})
+            if not p0 or not p1:
+                continue
+            nations[n] = {
+                "gold_change": p1.get("G",0)-p0.get("G",0),
+                "oil_change": p1.get("O",0)-p0.get("O",0),
+                "base_military_change": p1.get("B",0)-p0.get("B",0),
+                "approval_change": p1.get("P",0)-p0.get("P",0),
+                "vp_change": p1.get("VP",0)-p0.get("VP",0),
+                "next_gold_rate": p1.get("rate"),
+            }
+        atoms=[]
+        for a in event.get("atoms") or []:
+            if not isinstance(a,(list,tuple)) or len(a)<2:
+                continue
+            if len(a)>=2 and a[0] in NAMES and a[1] in ("UPKEEP","RIOT","CAUTION"):
+                atoms.append(list(a))
+            elif a[0] in ("U_PAID_MARKET_OWNER","U_PAID","U_DESTROY_TIE","U_CARRIED","I_EXPIRE"):
+                atoms.append(list(a))
+        industries = [
+            {"nation": e.get("player"), "action": e.get("action"),
+             "effects": [list(a) for a in (e.get("atoms") or []) if isinstance(a,(list,tuple))
+                         and a and a[0] in ("LEVEL","G","O","I","I_REPLACED_G","VP")]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action") in ("INDUSTRY_DEVELOP","INDUSTRY_PASS")
+            and e.get("legality") is not False
+        ]
+        agenda = next((e.get("post_state",{}).get("agenda_result")
+                      for e in game.events if e.get("round")==event.get("round")
+                      and e.get("action")=="AGENDA_RESOLVE"),None)
+        results.append({"round":event.get("round"),"step":event.get("step"),
+                        "nations":nations,"atoms":atoms,"industry":industries,
+                        "agenda_result":agenda,
+                        "U_before":before.get("U"),"U_after":after.get("U")})
+    return results
+
 def public_state(game):
     s = game.snap()
     return dict(round=game.r, phase=game.phase, turn=game.current(),
@@ -25,8 +75,10 @@ def public_state(game):
         tx_owner=s["tx_owner"], market_owner=s["market_owner"], U=s["U"],
         industry_levels=s["industry_levels"], influence=s["influence"],
         agenda_card=game.agenda_card if game.phase in ("agenda","industry") else None,
+        agenda_result=game.agenda_result if game.phase=="industry" else None,
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
         public_catalog=public_catalog(game, s),
+        round_settlements=round_settlements(game),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
                 for e in game.events[-40:]])
 

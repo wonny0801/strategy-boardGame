@@ -73,6 +73,22 @@ def run_case(browser,kind,seed):
             expect(page.locator('#board button[data-option-index]').first).to_be_enabled()
     def submit_option(c,i):
         option=c["options"][i]
+        caption=c["caption"]
+        specialized=(
+            ("기술", "technology tier" in caption) if "technology tier" in caption else
+            ("정치", any(x in caption for x in ("vote on","influence votes","additional votes"))) if any(x in caption for x in ("vote on","influence votes","additional votes")) else
+            ("산업", any(x in caption for x in ("industry decision","industry oil buy"))) if any(x in caption for x in ("industry decision","industry oil buy")) else None
+        )
+        if specialized:
+            page.locator("#tabs").get_by_role("button",name=specialized[0],exact=True).click()
+            target=page.locator('#board .specialized-card[data-option-index="%s"]' % i)
+            expect(target).to_be_visible()
+            assert target.get_attribute("data-prompt-id")==c["id"]
+            assert page.locator('#choices button[data-option-index="%s"]' % i).count()==0
+            page.screenshot(path="s20-evidence/"+kind+"-ui3-"+specialized[0]+"-"+str(i)+".png")
+            target.click()
+            page.locator("#tabs").get_by_role("button",name="게임판",exact=True).click()
+            return
         if isinstance(option,str) and option.startswith("place "):
             aid=option.split()[1]
             category={"ECON":"경제","POL":"정치","MIL":"군사","TECH":"기술","REINFORCE":"증원","NU":"궁극기"}[aid.split("-")[0]]

@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from S20_PLAYTEST_RECORDS import Record, SCHEMA, ACTIVE_TRIAL_PROFILE
-from S20_WEB_SERVER import Session, make_server, round_settlements, industry_previews
+from S20_WEB_SERVER import Session, make_server, round_settlements, industry_previews, terminal_outcome
 
 class FixtureGame:
     events = [{"step": 1, "round": 1, "action": "FIXTURE", "player": "N01"}]
@@ -145,6 +145,24 @@ def verify_process_shutdown():
             if process.poll() is None:
                 process.kill();process.wait(timeout=5)
 
+def verify_terminal_event_authority():
+    class EngineFixture:
+        ended="MILITARY"
+        r=4
+        events=[{"action":"MILITARY_AUTO_END","player":"N03",
+                 "step":17,"legality":True,"private_rng":"never public"}]
+    result=terminal_outcome(EngineFixture())
+    assert result["type"]=="MILITARY" and result["winner"]=="N03"
+    assert result["source_event_step"]==17
+    assert "private_rng" not in json.dumps(result)
+    EngineFixture.ended="NORMAL"
+    EngineFixture.events=[{"action":"FINAL_6R","player":None,"step":122,
+                           "legality":True,"private_rng":"never public"}]
+    EngineFixture.r=6
+    normal=terminal_outcome(EngineFixture())
+    assert normal["winner"] is None and normal["source_event_step"]==122
+    print("PASS terminal result event authority without invented rank/hidden event fields")
+
 def verify_industry_projection():
     from S20_WEB_SERVER import INDUSTRY
     class TrialFixture:
@@ -230,6 +248,7 @@ def verify_http():
 if __name__=="__main__":
     verify_writer()
     verify_settlement_projection()
+    verify_terminal_event_authority()
     verify_industry_projection()
     verify_http()
     verify_process_shutdown()

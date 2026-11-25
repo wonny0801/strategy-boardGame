@@ -314,8 +314,24 @@ function render(){
  else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["시험 안건 효과",s.agenda_details?.effect||"미공개"],["승인 상태",s.agenda_details?.trial_status||"미공개"],["공개 안건 처리 결과",s.agenda_result==="FOR"?"FOR 통과":s.agenda_result==="AGAINST"?"AGAINST 부결 · 효과 없음":s.agenda_result==="TIE_VOID"?"TIE_VOID 동률 무효 · 효과 없음":"미정 · 투표 중 또는 아직 시작 전"],["영향력",s.influence||{}]]);}
  else if(tab==="산업"){
   industryDecisions($("board"));
-  for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
-  Object.entries(s.industry_levels||{}).forEach(([n,v])=>$("board").append(el("article",n+" · 현재 단계 "+v)));
+  $("board").append(el("p","산업 단계 1~5 · E26I 시험 승인만 적용 · 실제 발전 가능 여부는 원본 엔진의 현재 선택지가 결정합니다."));
+  for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · 기본 "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
+  for(const [n,v] of Object.entries(s.industry_levels||{})){
+   const q=s.industry_previews?.[n];
+   if(!q||q.completed){
+    section($("board"),n+" · 현재 산업 단계 "+v,[["다음 발전",q?.completed?"5단계 완료":"현재 산업 선택 단계가 아니거나 정보 미제공"]]);
+   }else{
+    section($("board"),n+" · 현재 "+v+"단계 → "+q.next_level+"단계",[
+     ["기본 골드",q.base_gold],["공개 안건 할인",q.agenda_discount],
+     ["영향력 필요/보유",q.influence_cost+" / "+q.influence_available],
+     ["골드 대체 비용",q.influence_gold_replacement],
+     ["총 발전 골드 비용",q.total_gold_cost],["원유 비용",q.oil_cost],
+     ["현재 골드/원유",q.gold_owned+" / "+q.oil_owned],
+     ["발전 VP 보상",q.reward_vp],
+     ["실제 합법 선택","엔진 pending prompt의 develop / purchase oil / pass 기준"]
+    ]);
+   }
+  }
  }
  else if(tab==="국가 정보")Object.keys(s.players||{}).forEach(n=>$("board").append(button(n+" 공개 상세",()=>detail(n))));
  else if(tab==="행동 기록"){renderSettlements($("board"));const events=el("div");events.id="events";$("board").append(events)}

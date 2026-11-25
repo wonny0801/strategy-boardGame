@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [basic, TECH_CHILD, AG04, OIL, APPROVE, table]
+        case: [basic, TECH_CHILD, AG04, OIL, APPROVE, table, ui3_industry, ui3_results, ui3_politics]
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -96,6 +96,12 @@ jobs:
         run: |
           if [ "${{ matrix.case }}" = basic ]; then
             PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+          elif [ "${{ matrix.case }}" = ui3_results ]; then
+            PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+          elif [ "${{ matrix.case }}" = ui3_politics ]; then
+            PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+          elif [ "${{ matrix.case }}" = ui3_industry ]; then
+            PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
           elif [ "${{ matrix.case }}" = table ]; then
             PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
           else
@@ -108,4 +114,25 @@ jobs:
           path: |
             s20-evidence/
             /tmp/s20-browser.txt
+          if-no-files-found: warn
+
+  ui3-recording:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile UI-3 record writer and transport
+        run: python -m py_compile 03_ENGINE/S20_PLAYTEST_RECORDS.py 03_ENGINE/S20_WEB_SERVER.py 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py
+      - name: Actual private JSON write/read, outcomes and HTTP boundary
+        run: PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py | tee /tmp/s20-ui3-record.txt
+      - name: Validate UI-3 browser script syntax
+        run: node --check 03_ENGINE/s20_ui/app.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s20-ui3-record-verification
+          path: /tmp/s20-ui3-record.txt
           if-no-files-found: warn

@@ -5,6 +5,7 @@ import os
 import sys
 import threading
 import time
+import tempfile
 import urllib.request
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -199,7 +200,8 @@ def main():
         v=wait(c["id"]);privacy(v)
         mark("duplicate and concurrent input verification complete")
         # New local session: legal reservation then deliberate premature approval.
-        reject=Session(19001);srv=make_server(reject,0)
+        private_rejection=tempfile.TemporaryDirectory(prefix='ui3-reject-private-')
+        reject=Session(19001,record_dir=private_rejection.name,aliases={'N01':'anonymous_test_n01'});srv=make_server(reject,0)
         threading.Thread(target=srv.serve_forever,daemon=True).start()
         reject_url="http://127.0.0.1:"+str(srv.server_port)
         diag["url"]=reject_url
@@ -357,6 +359,31 @@ def main():
         expect(page.locator("#notice")).to_have_text("")
         assert reject.game.events[-1]["action"]=="ADVANCE"
         print("PASS legal follow-up clears rejection",flush=True)
+        # Independent operator-only JSON validation of actual engine rejection,
+        # preserved event provenance, input ownership and later legal continuation.
+        assert reject.abort("focused rejection evidence captured")
+        assert reject.record.saved and reject.record.save_error is None
+        raw=json.loads(Path(reject.record.path).read_text(encoding="utf-8"))
+        errors=[e for e in raw["errors"] if e["kind"]=="ENGINE_REJECTED"]
+        assert len(errors)==1,errors
+        err=errors[0]
+        rejected_input=next(x for x in raw["inputs"] if x["sequence"]==err["input_sequence"])
+        assert err["prompt_id"]==old_choice==rejected_input["prompt_id"]
+        assert err["actor"]==rejected_input["actor"]
+        assert err["participant_id"]==rejected_input["participant_id"]
+        assert err["engine_event_action"]=="APPROVE_ECON-GROWTH"
+        assert err["engine_event_step"]==reject.game.events[count]["step"]
+        assert err["followup_legal_input_sequence"] is not None
+        assert rejected_input["engine_outcome"]=="ENGINE_REJECTED"
+        assert rejected_input["input_receipt"] is True
+        assert rejected_input["engine_event_action"]=="APPROVE_ECON-GROWTH"
+        assert raw["outcome"]=="ABORTED"
+        assert raw["state_sha256"]==digest(raw["game_state"])
+        assert raw["event_sha256"]==digest(raw["events"])
+        print("PASS real rejected ECON-GROWTH input and structured operator-only JSON event linkage",
+              err["engine_event_step"],err["input_sequence"],err["followup_legal_input_sequence"],flush=True)
+        private_rejection.cleanup()
+
         mark("legal follow-up complete; rejection HTTP shutdown start")
         srv.shutdown();srv.server_close()
         mark("rejection HTTP shutdown complete; browser close start")

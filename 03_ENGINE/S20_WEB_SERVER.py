@@ -1,16 +1,92 @@
 """Local pass-and-play web bridge. No rules implemented in HTTP handlers."""
 import argparse
+import copy
+import os
+import signal
 import json
 import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from S20_PLAYTEST_RECORDS import Record, ACTIVE_TRIAL_PROFILE
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
 PLAYER_FIELDS = ("initial_vp","G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
 ACTIONS = sorted(set(GENERAL) | set(BASICS) | set(APPROVALS) | set(NU_EFFECTS) | {"MIL-VICTORY","REINFORCE-A","REINFORCE-B"})
+
+
+# UI-3 settlement projection: completed engine ROUND_END event is authority.
+# Restrict raw event data to named public resource deltas and known public atoms.
+def round_settlements(game):
+    results = []
+    for event in game.events:
+        if event.get("action") != "ROUND_END" or event.get("legality") is False:
+            continue
+        before = event.get("pre_state", {})
+        after = event.get("post_state", {})
+        old = before.get("players", {})
+        new = after.get("players", {})
+        nations = {}
+        for n in NAMES:
+            p0, p1 = old.get(n, {}), new.get(n, {})
+            if not p0 or not p1:
+                continue
+            nations[n] = {
+                "gold_change": p1.get("G",0)-p0.get("G",0),
+                "oil_change": p1.get("O",0)-p0.get("O",0),
+                "base_military_change": p1.get("B",0)-p0.get("B",0),
+                "approval_change": p1.get("P",0)-p0.get("P",0),
+                "vp_change": p1.get("VP",0)-p0.get("VP",0),
+                "next_gold_rate": p1.get("rate"),
+                "temp_workers_expired": max(0,p0.get("temp",0)-p1.get("temp",0)),
+                "influence_change": after.get("influence",{}).get(n,0)-before.get("influence",{}).get(n,0),
+            }
+        atoms=[]
+        for a in event.get("atoms") or []:
+            if not isinstance(a,(list,tuple)) or len(a)<2:
+                continue
+            if len(a)>=2 and a[0] in NAMES and a[1] in ("UPKEEP","RIOT","CAUTION"):
+                atoms.append(list(a))
+            elif a[0] in ("U_PAID_MARKET_OWNER","U_PAID","U_DESTROY_TIE","U_CARRIED","I_EXPIRE"):
+                atoms.append(list(a))
+        industries = [
+            {"nation": e.get("player"), "action": e.get("action"),
+             "effects": [list(a) for a in (e.get("atoms") or []) if isinstance(a,(list,tuple))
+                         and a and a[0] in ("LEVEL","G","O","I","I_REPLACED_G","VP")]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action") in ("INDUSTRY_DEVELOP","INDUSTRY_PASS")
+            and e.get("legality") is not False
+        ]
+        u_creation = [
+            {"step": e.get("step"), "nation": e.get("player"),
+             "amount": a[1]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action") in ("PURCHASE_OIL","INDUSTRY_OIL_PURCHASE")
+            and e.get("legality") is not False
+            for a in (e.get("atoms") or [])
+            if isinstance(a,(list,tuple)) and len(a)==2 and a[0]=="U"
+            and isinstance(a[1],int) and a[1]>0
+        ]
+        temp_expirations = [
+            {"step": e.get("step"),"nation":e.get("player"),"amount":a[1]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action")=="S17_TEMP_WORKER_EXPIRE"
+            and e.get("legality") is not False and e.get("player") in NAMES
+            for a in (e.get("atoms") or [])
+            if isinstance(a,(list,tuple)) and len(a)==2
+            and a[0]=="TEMP_WORKER_EXPIRE" and isinstance(a[1],int)
+        ]
+        agenda = next((e.get("post_state",{}).get("agenda_result")
+                      for e in game.events if e.get("round")==event.get("round")
+                      and e.get("action")=="AGENDA_RESOLVE"),None)
+        results.append({"round":event.get("round"),"step":event.get("step"),
+                        "nations":nations,"atoms":atoms,"industry":industries,"U_created_events":u_creation,
+                        "temp_expire_events":temp_expirations,
+                        "agenda_result":agenda,
+                        "U_before":before.get("U"),"U_after":after.get("U")})
+    return results
 
 def public_state(game):
     s = game.snap()
@@ -23,8 +99,14 @@ def public_state(game):
         tx_owner=s["tx_owner"], market_owner=s["market_owner"], U=s["U"],
         industry_levels=s["industry_levels"], influence=s["influence"],
         agenda_card=game.agenda_card if game.phase in ("agenda","industry") else None,
+        agenda_result=game.agenda_result if game.phase=="industry" else None,
+        agenda_details=({"id":game.agenda_card,"effect":AGENDA_EFFECTS[game.agenda_card],
+                         "trial_status":"E25A TRIAL ONLY"} if game.phase in ("agenda","industry") and game.agenda_card in AGENDA_EFFECTS else None),
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
         public_catalog=public_catalog(game, s),
+        terminal_outcome=terminal_outcome(game),
+        industry_previews=industry_previews(game, s) if game.phase=="industry" else {},
+        round_settlements=round_settlements(game),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
                 for e in game.events[-40:]])
 
@@ -52,9 +134,72 @@ OPTIONAL_GOALS = {
     "NO-07": ("N03 유효 군사력 M 115 이상", "M", 115),
     "NO-08": ("N04 연구력 R 320 이상", "R", 320),
 }
+# Read-only setup labels from the existing fixed/optional goals and numeric trial.
+# Engine draft/objective choices remain authoritative; this catalog grants no options.
+def setup_catalog():
+    return {
+        "nations": {n: {"ability": NATION_ABILITIES[n],
+                        "fixed_goal": FIXED_GOALS[n][0],
+                        "fixed_goal_vp": 20} for n in NAMES},
+        "objectives": {gid: {"description": fields[0],
+                             "final_vp": 10 if int(gid[-2:]) <= 4 else 25,
+                             "initial_base_vp": 10 if int(gid[-2:]) <= 4 else 0,
+                             "draft_bonus_description": "draft position adds 2 VP per zero-based slot"}
+                       for gid, fields in OPTIONAL_GOALS.items()},
+        "match": {"players":4,"rounds":6,
+                  "profile": ACTIVE_TRIAL_PROFILE+" · E25A/E26I TRIAL ONLY · P10I PROVISIONAL"},
+    }
+
 ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
              "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
 ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
+
+def terminal_outcome(game):
+    """Read only authoritative event provenance; never resolve a winner in UI."""
+    if game.ended == "MILITARY":
+        event=next((e for e in reversed(game.events)
+                    if e.get("action")=="MILITARY_AUTO_END"
+                    and e.get("legality") is not False),None)
+        winner=event.get("player") if event else None
+        return {"type":"MILITARY","winner":winner if winner in NAMES else None,
+                "source_event_step":event.get("step") if event else None,
+                "round":game.r,
+                "winner_authority":"engine MILITARY_AUTO_END event" if event else "UNKNOWN"}
+    if game.ended=="NORMAL":
+        event=next((e for e in reversed(game.events)
+                    if e.get("action")=="FINAL_6R"
+                    and e.get("legality") is not False),None)
+        return {"type":"NORMAL","winner":None,"source_event_step":event.get("step") if event else None,
+                "round":game.r,"winner_authority":"no engine final rank field exposed; tiebreak not guessed"}
+    return None
+
+def industry_previews(game, snap):
+    """Read-only projection of the approved trial cost table; legality stays in game."""
+    result = {}
+    for n in NAMES:
+        level = game.industry_levels[n]
+        if level >= len(INDUSTRY):
+            result[n] = {"completed": True, "level": level}
+            continue
+        base_g, oil, needed_i, vp = INDUSTRY[level]
+        discount = min(base_g, 20) if game.agenda_01 else 0
+        available_i = game.influence[n]
+        use_i = min(needed_i, available_i)
+        replacement_g = 50 * (needed_i - use_i)
+        player = snap["players"][n]
+        result[n] = {
+            "completed": False, "level": level, "next_level": level+1,
+            "base_gold": base_g, "agenda_discount": discount,
+            "oil_cost": oil, "influence_cost": needed_i,
+            "influence_available": available_i, "influence_spent": use_i,
+            "influence_gold_replacement": replacement_g,
+            "total_gold_cost": base_g-discount+replacement_g,
+            "gold_shortage": max(0,base_g-discount+replacement_g-player["G"]),
+            "oil_shortage": max(0,oil-player["O"]),
+            "reward_vp": vp, "gold_owned": player["G"], "oil_owned": player["O"],
+            "engine_authority": True,
+        }
+    return result
 
 def public_catalog(game, snap):
     nations = {}
@@ -136,6 +281,15 @@ def public_catalog(game, snap):
                                       for n,p in snap["players"].items()}})
 
 
+AGENDA_EFFECTS = {
+    "AG-01": "FOR 통과 시 이번 라운드 산업 발전의 기본 골드 비용 20G 감소",
+    "AG-02": "FOR 통과 시 모든 국가 원유 O +1",
+    "AG-03": "FOR 통과 시 모든 국가 지지율 P +10 (100 상한)",
+    "AG-04": "FOR 통과 시 모든 국가 연구력 R +2 및 엔진 기준 도달 기술의 실시간 선택",
+    "AG-05": "FOR 통과 시 이번 라운드 군사 유지 원유 비용 1 감소 (최소 0)",
+    "AG-06": "FOR 통과 시 다음 라운드 기본 골드 수입 +10; 6R 통과 시 R7 부재로 보상 없음",
+}
+
 TARGET_KO = {"G": "골드", "O": "원유", "VP": "승점", "P": "지지율",
              "PVP": "지지율 비례 승점", "B": "기본 군사력", "S": "군사 보정",
              "Q": "생산력", "D": "무역 할인", "R": "연구력"}
@@ -164,6 +318,27 @@ def korean_action_description(game, actor, action):
     }
     return special.get(action, action_description(game,actor,action))
 
+class OperatorAbort(Exception):
+    """Cooperative stop at an engine-owned safe boundary."""
+
+def prompt_actor(game, caption):
+    first = caption.split()[0].rstrip(":") if caption.split() else ""
+    if first in NAMES:
+        return first, "EXPLICIT_NATION_PROMPT", "NATION"
+    if caption.startswith("Draft next nation"):
+        return None, "COMMON_DRAFT_SELECTION", "SETUP_COMMON"
+    if game is None:
+        return None, "NO_ENGINE_YET", "SETUP_COMMON"
+    if game.phase == "industry":
+        nation = game.industry_current()
+        if nation in NAMES:
+            return nation, "ENGINE_INDUSTRY_CURRENT", "NATION"
+    if game.phase == "actions":
+        nation = game.current()
+        if nation in NAMES:
+            return nation, "ENGINE_ACTION_CURRENT", "NATION"
+    return None, "UNRESOLVED_COMMON_PROMPT", "COMMON_UNKNOWN"
+
 class BrowserTerminal(Terminal):
     def __init__(self, session):
         super().__init__(output=lambda _: None)
@@ -175,6 +350,7 @@ class BrowserTerminal(Terminal):
     def submit(self, game, method, *args, **kwargs):
         self.feedback = ""
         event_count = len(game.events)
+        submitted_sequence = self.session.record.inputs[-1]["sequence"] if self.session.record.inputs else None
         before = game.snap() if method == "approve" else None
         result = super().submit(game, method, *args, **kwargs)
         # Legacy Game.approve can return a truthy record with legality=False.
@@ -195,7 +371,11 @@ class BrowserTerminal(Terminal):
             reason = next((reasons[e.get("skip_reason")] for e in reversed(game.events[event_count:]) if not e.get("legality") and e.get("skip_reason") in reasons), "conditions not met or action not permitted")
             self.feedback = "Engine rejected: " + method + " — " + reason + "; choose again if available."
             self.last_rejection = dict(method=method, terminal_result=result, direct_rejection=direct_rejection, reason=reason, feedback=self.feedback)
+            event=next((e for e in reversed(game.events[event_count:]) if e.get("legality") is False),None)
+            self.session.engine_result(False,method,reason,event,sequence=submitted_sequence)
             return False
+        event=next((e for e in reversed(game.events[event_count:]) if e.get('legality') is not False),None)
+        self.session.engine_result(True,method,None,event,sequence=submitted_sequence)
         return result
 
     def public(self, game):
@@ -221,7 +401,7 @@ class BrowserTerminal(Terminal):
         return result
 
 class Session:
-    def __init__(self, seed=19001):
+    def __init__(self, seed=19001, record_dir=None, aliases=None):
         self.cv = threading.Condition()
         self.seed = seed
         self.pending = None
@@ -233,6 +413,14 @@ class Session:
         self.revision = 0
         self.feedback = ""
         self.terminal = None
+        self.record = Record(secrets.token_hex(18), record_dir or os.environ.get("S20_RECORD_DIR","s20-private-records"), seed)
+        for nation, alias in (aliases or {}).items():
+            self.record.set_alias(nation,alias)
+        self.prompt_since = None
+        self.stop_requested = False
+        self.stop_reason = None
+        self.worker = None
+        self.checkpoint = None
 
     def start(self):
         with self.cv:
@@ -240,70 +428,171 @@ class Session:
                 return False
             self.status = "running"
             self.revision += 1
-            threading.Thread(target=self.run, daemon=True).start()
+            self.worker = threading.Thread(target=self.run,daemon=True)
+            self.worker.start()
             return True
+
+    def _capture(self, game, kind):
+        # Called exclusively by the engine thread when there is no mutation in flight.
+        return {"state": copy.deepcopy(game.snap()),
+                "events": copy.deepcopy(game.events), "kind": kind}
+
+    def _save_record(self, outcome, checkpoint=None, reason=None, terminal=None):
+        try:
+            self.record.finalize(outcome,reason=reason,terminal=terminal,checkpoint=checkpoint)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+
+    def _finish(self, status, outcome, *, checkpoint, reason=None):
+        with self.cv:
+            if self.status in ("ended","aborted","blocked"):
+                return
+            self.status = status
+            self.pending = None
+            self.answer = None
+            self.record.resolve_pending("OPERATOR_ABORTED" if status=="aborted" else
+                                        "ENGINE_BLOCKED" if status=="blocked" else "ENGINE_COMPLETED")
+            self._save_record(outcome,checkpoint=checkpoint,reason=reason,terminal=self.terminal)
+            self.revision += 1
+            self.cv.notify_all()
 
     def run(self):
         try:
             terminal = BrowserTerminal(self)
-            self.terminal = terminal
+            with self.cv:
+                self.terminal = terminal
             game = terminal.run(seed=self.seed)
+            # Final engine-owned checkpoint takes precedence over any subsequent
+            # operator stop, because the terminal event already occurred.
+            checkpoint=self._capture(game,"TERMINAL_ENGINE_BOUNDARY")
             with self.cv:
-                self.game = game
                 self.view = public_state(game)
-                self.status = "ended"
-                self.revision += 1
-                self.cv.notify_all()
+                self.game = game
+                self.checkpoint = checkpoint
+            if game.ended in ("NORMAL","MILITARY"):
+                self._finish("ended",game.ended,checkpoint=checkpoint)
+            elif self.stop_requested:
+                self._finish("aborted","ABORTED",checkpoint=checkpoint,reason=self.stop_reason)
+            else:
+                self._finish("blocked","BLOCKED",checkpoint=checkpoint,reason="unexpected nonterminal return")
+        except OperatorAbort:
+            # Only engine thread accesses engine state; latest completed boundary
+            # is immutable. Unfinished work is never represented as fully complete.
+            self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
+            self._finish("aborted","ABORTED",checkpoint=self.checkpoint,reason=self.stop_reason)
         except Exception:
-            # No traceback, raw engine object or seed crosses HTTP.
-            with self.cv:
-                self.pending = None
-                self.status = "blocked"
-                self.feedback = "Engine session stopped; consult local operator log."
-                self.revision += 1
-                self.cv.notify_all()
             import traceback
             traceback.print_exc()
+            with self.cv:
+                if self.stop_requested:
+                    self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
+                self.record.error("ENGINE_OR_SERVER_FAILURE","Internal engine session stopped")
+                self._finish("blocked","BLOCKED",checkpoint=self.checkpoint,reason="engine or server error")
+
+    def abort(self, reason="operator stopped the local server"):
+        with self.cv:
+            if self.status not in ("running","stopping"):
+                return False
+            if self.stop_requested:
+                return False
+            self.stop_requested = True
+            self.stop_reason = reason
+            self.status = "stopping"
+            self.pending = None
+            self.answer = None
+            self.revision += 1
+            self.cv.notify_all()
+        # Wait outside the condition; the engine owns final checkpoint/save.
+        if threading.current_thread() is not self.worker and self.worker is not None:
+            self.worker.join(timeout=12)
+        return True
+
+    def engine_result(self, success, method, reason, event, *, sequence=None):
+        # Called inside BrowserTerminal.submit on the engine thread after the
+        # original engine's action has completed or rejected the request.
+        with self.cv:
+            entry=(self.record.resolve_sequence(sequence,
+                    "ENGINE_ACCEPTED" if success and event is not None else
+                    "ENGINE_REJECTED" if not success else "ENGINE_RETURNED_NO_EVENT",
+                    event=event,role="ENGINE_ACTION") if sequence is not None else None)
+            if not success:
+                self.record.error("ENGINE_REJECTED",reason or "engine rejected action",
+                                  entry.get("prompt_id") if entry else None,entry=entry,event=event)
+            elif entry and event is not None:
+                self.record.note_legal_followup(entry)
+            if self.game is not None:
+                self.checkpoint=self._capture(self.game,"COMPLETED_ENGINE_SUBMIT_BOUNDARY")
 
     def wait_choice(self, game, caption, options, feedback=""):
         with self.cv:
+            if self.stop_requested:
+                raise OperatorAbort()
+            previous_step=(self.checkpoint["events"][-1].get("step",0)
+                           if self.checkpoint and self.checkpoint["events"] else 0)
+            progressed=[e for e in game.events if e.get("step",0)>previous_step] if game else []
+            successful=next((e for e in reversed(progressed) if e.get("legality") is not False),None)
+            if successful:
+                entry=self.record.resolve_pending("ENGINE_ACCEPTED",event=successful,
+                                                  role="DIRECT_ENGINE_OR_CONTINUATION")
+                if entry:self.record.note_legal_followup(entry)
+            else:
+                self.record.resolve_pending("INTERMEDIATE_SELECTION",role="PRE_ENGINE_OR_MULTI_STEP")
             self.game = game
+            if game is not None:
+                self.checkpoint=self._capture(game,"COMPLETED_PROMPT_BOUNDARY")
             self.view = public_state(game) if game else {}
             if game:
                 self.view["board"] = [
-                    dict(id=a, description=korean_action_description(game,game.current(),a), unlimited=a in BASICS, round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
+                    dict(id=a, description=korean_action_description(game,game.current(),a),
+                         unlimited=a in BASICS,
+                         round_locked=a in ("POL-H","POL-SPECIAL","TECH-INNOV","MIL-VICTORY") and game.r<4)
                     for a in ACTIONS]
             self.view = json.loads(json.dumps(self.view))
             self.feedback = feedback
             self.revision += 1
             self.answer = None
-            self.pending = dict(id=secrets.token_urlsafe(18), caption=caption,
-                                options=options, actor=(caption.split()[0].rstrip(":") if caption.split()[0].rstrip(":") in NAMES else (game.current() if game and game.phase=="actions" else None)))
+            actor,source,role=prompt_actor(game,caption)
+            self.pending=dict(id=secrets.token_urlsafe(18),caption=caption,
+                              options=options,actor=actor,actor_source=source,actor_role=role)
+            self.prompt_since=time.monotonic()
             self.cv.notify_all()
-            while self.answer is None:
+            while self.answer is None and not self.stop_requested:
                 self.cv.wait()
-            answer = self.answer
-            self.answer = None
+            if self.stop_requested:
+                raise OperatorAbort()
+            answer=self.answer
+            self.answer=None
             return answer
 
     def snapshot(self):
         with self.cv:
-            # Immutable serialized copy; never inspect a running engine here.
-            return json.loads(json.dumps(dict(status=self.status, state=self.view,
-                choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback)))
+            return json.loads(json.dumps(dict(status=self.status,state=self.view,
+                choice=self.pending,token=self.token,revision=self.revision,feedback=self.feedback,
+                setup_catalog=setup_catalog(),
+                record_status={"id":self.record.id,"saved":self.record.saved,
+                               "save_failed":self.record.save_error is not None})))
 
-    def choose(self, request):
+    def choose(self,request):
         with self.cv:
-            p = self.pending
-            if not p or request.get("id") != p["id"]:
+            if self.status!="running" or self.stop_requested:
+                self.record.error("POST_AFTER_STOP","No input accepted after stop")
                 return 409
-            i = request.get("index")
-            if type(i) is not int or not 0 <= i < len(p["options"]):
+            p=self.pending
+            if not p or request.get("id")!=p["id"]:
+                self.record.error("STALE_OR_DUPLICATE_PROMPT","Prompt is not current",request.get("id"))
+                return 409
+            i=request.get("index")
+            if type(i) is not int or not 0<=i<len(p["options"]):
+                self.record.error("INVALID_OPTION_INDEX","Option is not available",p["id"])
                 return 400
-            self.pending = None
-            self.revision += 1
-            self.feedback = ""
-            self.answer = i
+            self.record.input(dict(p,round=self.view.get("round"),phase=self.view.get("phase")),
+                              i,time.monotonic()-(self.prompt_since or time.monotonic()),
+                              True,self.revision)
+            self.pending=None
+            self.revision+=1
+            self.feedback=""
+            self.answer=i
             self.cv.notify_all()
             return 200
 
@@ -338,9 +627,14 @@ def make_server(session, port=8765):
             self.reply(200,(ASSETS/name).read_bytes(),mime)
 
         def do_POST(self):
-            if not self.valid_host() or self.headers.get("X-Session-Token") != session.token:
+            if not self.valid_host():
+                session.record.error("HTTP_HOST_REJECT","Invalid local host header")
+                return self.reply(403,{})
+            if self.headers.get("X-Session-Token") != session.token:
+                session.record.error("HTTP_TOKEN_REJECT","Invalid session credential")
                 return self.reply(403,{})
             if self.headers.get("Origin") not in (None, "http://127.0.0.1:%d" % self.server.server_port):
+                session.record.error("HTTP_ORIGIN_REJECT","Non-loopback origin")
                 return self.reply(403,{})
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -350,12 +644,14 @@ def make_server(session, port=8765):
                 if not isinstance(data,dict):
                     raise ValueError()
             except (ValueError, UnicodeError):
+                session.record.error("HTTP_BODY_REJECT","Malformed or oversized JSON request")
                 return self.reply(400,{})
             if self.path == "/api/start":
                 code = 200 if session.start() else 409
             elif self.path == "/api/choice":
                 code = session.choose(data)
             else:
+                session.record.error("HTTP_UNKNOWN_ROUTE","Unsupported POST route")
                 code = 404
             self.reply(code,dict(accepted=code==200, meaning="input receipt only; engine outcome follows in state"))
     return ThreadingHTTPServer(("127.0.0.1",port),Handler)
@@ -364,7 +660,29 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--seed",type=int,default=19001)
+    parser.add_argument("--record-dir",default=None,help="Operator-only JSON record directory")
+    parser.add_argument("--alias",action="append",default=[],metavar="N01=alias",help="Anonymous operator seat alias; repeat per nation")
     args=parser.parse_args()
-    server=make_server(Session(args.seed),args.port)
+    aliases={}
+    for item in args.alias:
+        if "=" not in item:
+            parser.error("alias requires nation=anonymous-name")
+        n, name = item.split("=",1)
+        if n in aliases:
+            parser.error("duplicate alias nation")
+        aliases[n]=name
+    try:
+        session=Session(args.seed,args.record_dir,aliases=aliases)
+    except ValueError as exc:
+        parser.error(str(exc))
+    server=make_server(session,args.port)
+    if hasattr(signal,"SIGTERM"):
+        signal.signal(signal.SIGTERM,lambda *_: threading.Thread(target=server.shutdown,daemon=True).start())
     print("Open http://127.0.0.1:%d" % server.server_port,flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        session.abort("operator keyboard interrupt")
+    finally:
+        session.abort("local server shutdown")
+        server.server_close()

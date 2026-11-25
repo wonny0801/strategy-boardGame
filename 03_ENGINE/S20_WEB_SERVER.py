@@ -107,6 +107,22 @@ OPTIONAL_GOALS = {
     "NO-07": ("N03 유효 군사력 M 115 이상", "M", 115),
     "NO-08": ("N04 연구력 R 320 이상", "R", 320),
 }
+# Read-only setup labels from the existing fixed/optional goals and numeric trial.
+# Engine draft/objective choices remain authoritative; this catalog grants no options.
+def setup_catalog():
+    return {
+        "nations": {n: {"ability": NATION_ABILITIES[n],
+                        "fixed_goal": FIXED_GOALS[n][0],
+                        "fixed_goal_vp": 20} for n in NAMES},
+        "objectives": {gid: {"description": fields[0],
+                             "final_vp": 10 if int(gid[-2:]) <= 4 else 25,
+                             "initial_base_vp": 10 if int(gid[-2:]) <= 4 else 0,
+                             "draft_bonus_description": "draft position adds 2 VP per zero-based slot"}
+                       for gid, fields in OPTIONAL_GOALS.items()},
+        "match": {"players":4,"rounds":6,
+                  "profile": "E25A/E26I TRIAL ONLY · P10I PROVISIONAL"},
+    }
+
 ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
              "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
 ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
@@ -376,6 +392,7 @@ class Session:
             # Immutable serialized copy; never inspect a running engine here.
             return json.loads(json.dumps(dict(status=self.status, state=self.view,
                 choice=self.pending, token=self.token, revision=self.revision, feedback=self.feedback,
+                setup_catalog=setup_catalog(),
                 record_status={"id":self.record.id,"saved":self.record.saved,
                                "save_failed":self.record.save_error is not None})))
 

@@ -3,6 +3,7 @@
 This is a first-round legal path, not a six-round browser completion.
 """
 import json
+import tempfile
 import threading
 import time
 import urllib.request
@@ -13,7 +14,8 @@ from S19_HUMAN_CLI import digest
 
 def main():
     out=Path("s20-evidence");out.mkdir(exist_ok=True)
-    session=Session(19001)
+    private=tempfile.TemporaryDirectory(prefix='ui3-private-')
+    session=Session(19001,record_dir=private.name,aliases={'N02':'test_n02'})
     server=make_server(session,0)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     base="http://127.0.0.1:"+str(server.server_port)
@@ -52,6 +54,16 @@ def main():
                     expect(page.locator("#board .setup-card")).to_have_count(4)
                     page.screenshot(path=str(out/"ui3-setup-order.png"))
                 if "industry decision" in cap:
+                    assert c["actor"]==session.game.industry_current()
+                    assert c["actor_source"]=="ENGINE_INDUSTRY_CURRENT" or c["actor_source"]=="EXPLICIT_NATION_PROMPT"
+                    preview=v["state"]["industry_previews"][c["actor"]]
+                    short_g=max(0,preview["total_gold_cost"]-preview["gold_owned"])
+                    short_o=max(0,preview["oil_cost"]-preview["oil_owned"])
+                    if short_g or short_o:
+                        assert "develop" not in opts
+                        page.get_by_role("button",name="산업",exact=True).click()
+                        expect(page.locator("#board")).to_contain_text("총 발전 골드 비용")
+                        page.screenshot(path=str(out/"ui3-industry-insufficient.png"))
                     before_snap=digest(session.game.snap())
                     before_events=digest(session.game.events)
                     page.get_by_role("button",name="산업",exact=True).click()
@@ -77,6 +89,10 @@ def main():
                         assert "industry oil buy" in quantity["choice"]["caption"],quantity["choice"]
                         expect(page.locator("#choices")).to_have_attribute("data-prompt-id",quantity["choice"]["id"])
                         expect(page.locator("#board .specialized-card").first).to_be_visible()
+                        assert quantity["choice"]["actor"]==actor
+                        assert quantity["choice"]["actor_source"]=="ENGINE_INDUSTRY_CURRENT"
+                        expect(page.locator("#phase")).to_contain_text("결정권자 "+actor)
+                        expect(page.locator('[data-nation="%s"]'%actor)).to_have_attribute("data-decider","true")
                         assert 1 in quantity["choice"]["options"]
                         one_index=quantity["choice"]["options"].index(1)
                         page.screenshot(path=str(out/"ui3-industry-quantity.png"))
@@ -84,6 +100,9 @@ def main():
                         next_decision=wait(quantity["choice"]["id"])
                         assert session.game.p(actor).O==start_o+1
                         assert session.game.p(actor).G<start_g
+                        assert session.record.inputs[-1]["actor"]==actor
+                        assert session.record.inputs[-1]["participant_id"]==session.record.participants[actor]["id"]
+                        assert session.record.inputs[-1]["choice_elapsed_s"]>=0
                         assert session.record.inputs[-1]["option_index"]==one_index
                         assert session.record.inputs[-1]["prompt_id"]==quantity["choice"]["id"]
                         assert any(e.get("action")=="INDUSTRY_OIL_PURCHASE" for e in session.game.events)
@@ -124,6 +143,15 @@ def main():
                     index=opts.index("finish action")
                 if "BETWEEN_COMPLETED_ATOMS" in cap and "continue action" in opts:
                     index=opts.index("continue action")
+                # Legal targeted O discard on first N02 ACTION_AFTER enables a
+                # real industrial shortage without altering any game rule.
+                if cap.startswith("N02 ACTION_AFTER") and not getattr(main,"discarded",False) and "discard resource" in opts:
+                    index=opts.index("discard resource")
+                    main.discarded=True
+                if cap=="resource to discard" and "O" in opts and getattr(main,"discarded",False):
+                    index=opts.index("O")
+                if cap=="discard O" and getattr(main,"discarded",False):
+                    index=opts.index(max(opts))
                 option=opts[index]
                 if isinstance(option,str) and option.startswith("place "):
                     action=option.split()[1]
@@ -131,6 +159,12 @@ def main():
                     page.get_by_role("button",name="게임판",exact=True).click()
                     page.locator(".board-categories").get_by_role("button",name=area,exact=True).click()
                     page.locator('[data-action-id="%s"]'%action).click()
+                elif "Draft next nation" in cap or "public objective" in cap or "choose unclaimed action number" in cap:
+                    card=page.locator('#board .setup-card[data-option-index="%s"]'%index)
+                    expect(card).to_be_visible()
+                    assert card.get_attribute("data-prompt-id")==c["id"]
+                    assert card.is_enabled()
+                    card.click()
                 else:
                     target=page.locator('#choices button[data-option-index="%s"]'%index)
                     for _ in range(50):
@@ -144,7 +178,15 @@ def main():
         finally:
             page.close();browser.close()
             session.abort("browser focused scenario concluded")
-            server.shutdown();server.server_close()
+            assert session.record.saved,session.record.save_error
+            raw=json.loads(Path(session.record.path).read_text(encoding="utf-8"))
+            quantity_inputs=[entry for entry in raw["inputs"] if "industry oil buy" in entry["prompt_caption"]]
+            if quantity_inputs:
+                assert len(quantity_inputs)>=1
+                assert all(e["actor"] in session.record.participants and e["participant_id"] for e in quantity_inputs)
+                assert all(e["choice_elapsed_s"]>=0 for e in quantity_inputs)
+                print("PASS actual operator JSON industry quantity attribution",[(e["actor"],e["actor_source"],e["engine_outcome"]) for e in quantity_inputs],flush=True)
+            server.shutdown();server.server_close();private.cleanup()
 
 if __name__=="__main__":
     main()

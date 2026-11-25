@@ -2,6 +2,11 @@
 Fixture-based writer verification is NOT a completed browser match.
 """
 import json
+import os
+import signal
+import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -72,6 +77,57 @@ def verify_settlement_projection():
     assert before==json.dumps(SettlementFixture.events,sort_keys=True)
     print("PASS read-only ROUND_END public settlement projection fixture")
 
+
+def verify_process_shutdown():
+    if os.name != "posix":
+        print("SKIP SIGTERM process test outside POSIX")
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0))
+            port=sock.getsockname()[1]
+        process=subprocess.Popen([sys.executable,"03_ENGINE/S20_WEB_SERVER.py",
+                                  "--port",str(port),"--record-dir",folder],
+                                 stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        base="http://127.0.0.1:"+str(port)
+        def state():
+            with urllib.request.urlopen(base+"/api/state",timeout=1) as response:
+                return json.load(response)
+        try:
+            for _ in range(500):
+                if process.poll() is not None:
+                    raise AssertionError("server exited unexpectedly")
+                try:
+                    first=state()
+                    break
+                except (OSError,urllib.error.URLError):
+                    time.sleep(.01)
+            else:
+                raise AssertionError("process server not ready")
+            request=urllib.request.Request(base+"/api/start",data=b"{}",
+                  headers={"X-Session-Token":first["token"],"Content-Type":"application/json"},
+                  method="POST")
+            with urllib.request.urlopen(request,timeout=5) as response:
+                assert response.status==200
+            for _ in range(500):
+                current=state()
+                if current["choice"] is not None:
+                    break
+                time.sleep(.01)
+            else:
+                raise AssertionError("no live prompt before SIGTERM")
+            process.send_signal(signal.SIGTERM)
+            assert process.wait(timeout=10)==0
+            saved=list(Path(folder).glob("*.json"))
+            assert len(saved)==1,saved
+            payload=json.loads(saved[0].read_text(encoding="utf-8"))
+            assert payload["outcome"]=="ABORTED" and payload["reason"]=="local server shutdown"
+            assert payload["inputs"]==[]
+            print("PASS actual SIGTERM server shutdown wrote private ABORTED JSON",flush=True)
+        finally:
+            if process.poll() is None:
+                process.kill();process.wait(timeout=5)
+
 def verify_http():
     with tempfile.TemporaryDirectory() as folder:
         session=Session(19001,record_dir=folder)
@@ -119,3 +175,4 @@ if __name__=="__main__":
     verify_writer()
     verify_settlement_projection()
     verify_http()
+    verify_process_shutdown()

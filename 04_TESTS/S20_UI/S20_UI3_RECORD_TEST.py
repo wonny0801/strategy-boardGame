@@ -26,6 +26,13 @@ def verify_writer():
         game = FixtureGame()
         for outcome in ("NORMAL", "MILITARY", "ABORTED", "BLOCKED"):
             record = Record("fixture" + outcome, folder, 19351)
+            record.set_alias("N01","tester_01")
+            assert record.participants["N01"]["id"]=="tester_01"
+            try:
+                record.set_alias("N01","../secret")
+                raise AssertionError("invalid alias should be refused")
+            except ValueError:
+                pass
             prompt = dict(id="fixture-prompt", caption="N01 test", options=["FOR", "AGAINST"],
                           actor="N01", round=1, phase="agenda")
             entry = record.input(prompt, 1, .25, True, 1)
@@ -40,6 +47,7 @@ def verify_writer():
             assert data["inputs"][0]["engine_outcome"] == "ENGINE_PROCESSED"
             assert data["inputs"][0]["timing_source"] == "browser_unverified"
             assert data["actual_human_participants"] == "NOT VERIFIED"
+            assert data["participants"]["N01"] == {"id":"tester_01","source":"operator_alias_unverified"}
             assert data["record_completeness"] == ("FULL_END" if outcome in ("NORMAL","MILITARY") else "PARTIAL_TERMINATION")
             assert len(list(Path(folder).glob("fixture" + outcome + "*.json"))) == 1
         fail = Record("failurecase", Path(folder)/"not-a-directory", 1)

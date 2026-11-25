@@ -150,7 +150,7 @@ function setupDecisions(parent){
 }
 function technologyDecisions(parent){
  const c=choice();if(!c?.caption?.includes("technology tier"))return;
- const m=c.caption.match(/tier (\\d+)/), tier=Number(m?.[1]||0);
+ const m=c.caption.match(/tier (\d+)/), tier=Number(m?.[1]||0);
  const cards=(catalog().technology_tiers||[]).find(t=>t.tier===tier)?.cards||[];
  decisionCards(parent,"기술 "+tier+"단계 실제 선택",()=>true,o=>{
   const id=String(o).split(" ")[0], card=cards.find(x=>x.id===id);

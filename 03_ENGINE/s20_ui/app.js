@@ -331,7 +331,7 @@ function render(){
   industryDecisions($("board"));
   $("board").append(el("p","산업 단계 1~5 · E26I 시험 승인만 적용 · 실제 발전 가능 여부는 원본 엔진의 현재 선택지가 결정합니다."));
   for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · 기본 "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));
-  for(const [n,v] of Object.entries(s.industry_levels||{})){
+  for(const [n,v] of Object.entries(s.industry_levels||{}).sort(([a],[b])=>a===c?.actor?-1:b===c?.actor?1:a.localeCompare(b))){
    const q=s.industry_previews?.[n];
    if(!q||q.completed){
     section($("board"),n+" · 현재 산업 단계 "+v,[["다음 발전",q?.completed?"5단계 완료":"현재 산업 선택 단계가 아니거나 정보 미제공"]]);

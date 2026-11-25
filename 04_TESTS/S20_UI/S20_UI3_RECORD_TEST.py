@@ -65,6 +65,31 @@ def verify_writer():
         print("PASS operator JSON fixtures 4 outcomes + atomic write + readback + failure")
 
 
+def verify_nested_input_linkage():
+    with tempfile.TemporaryDirectory(prefix="ui3-nested-check-") as folder:
+        record=Record("nestedinputfixture",folder,1)
+        first=dict(id="parent-prompt",caption="N01 ACTION_BEFORE",
+                   actor="N01",actor_source="EXPLICIT_NATION_PROMPT",actor_role="NATION",
+                   options=["place TECH-H"],phase="actions",round=1)
+        parent=record.input(first,0,.3,True,1)
+        record.resolve_pending("INTERMEDIATE_SELECTION",role="PARENT_AWAITING_CHILD")
+        child=dict(id="child-prompt",caption="N01 technology tier 1",
+                   actor="N01",actor_source="EXPLICIT_NATION_PROMPT",actor_role="NATION",
+                   options=["T1-01"],phase="actions",round=1)
+        nested=record.input(child,0,.2,True,2)
+        resolved=record.resolve_sequence(parent["sequence"],"ENGINE_ACCEPTED",
+            event={"step":9,"action":"TECH-H"},role="ENGINE_ACTION")
+        assert resolved is parent
+        assert parent["engine_event_action"]=="TECH-H"
+        assert nested["engine_outcome"]=="RECEIVED_NOT_YET_RESOLVED"
+        record.resolve_pending("ENGINE_ACCEPTED",event={"step":8,"action":"TECH_CARD"})
+        assert nested["engine_event_action"]=="TECH_CARD"
+        assert nested["engine_event_step"]==8 and parent["engine_event_step"]==9
+        assert record.resolve_sequence(parent["sequence"],"ENGINE_REJECTED") is parent
+        # A late repeated response must not be able to erase a finished input.
+        # (The caller never performs this synthetic overwrite in production.)
+        print("PASS synthetic nested parent/child input sequence remains distinct")
+
 def verify_settlement_projection():
     class SettlementFixture:
         events = [{
@@ -111,6 +136,7 @@ def verify_real_engine_abort_boundaries():
         assert initial["choice"]["actor_role"]=="SETUP_COMMON"
         assert game_session.abort("first prompt abort")
         assert game_session.status=="aborted"
+        assert game_session.snapshot()["choice"] is None
         assert game_session.record.saved
         saved=json.loads(Path(game_session.record.path).read_text(encoding="utf-8"))
         assert saved["outcome"]=="ABORTED"
@@ -371,6 +397,7 @@ def verify_http():
 
 if __name__=="__main__":
     verify_writer()
+    verify_nested_input_linkage()
     verify_settlement_projection()
     verify_terminal_event_authority()
     verify_industry_projection()

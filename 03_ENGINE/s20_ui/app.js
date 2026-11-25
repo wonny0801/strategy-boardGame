@@ -132,7 +132,7 @@ function setupDecisions(parent){
   title="행동 순서";values=[1,2,3,4].map(id=>({id,description:"선택된 번호는 해당 라운드에서 다시 사용할 수 없습니다."}));
  }
  if(!title)return;
- parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · E25A/E26I 시험용 / P10I 임시"));
+ parent.append(el("p","로컬 공유 화면 · 4인 고정 · 6라운드 · 서버 재시작 복구 미지원 · "+(setup.match?.profile||"E25A/E26I 시험용 / P10I 임시")));
  const region=el("section",undefined,"specialized-decisions");
  region.append(el("h3",title+" · "+(c.actor||"준비 단계")));
  region.append(el("p","모든 카드는 공개 정보이며 실제 입력은 하단 선택 패널에서 수행합니다. 엔진 선택지에 없는 항목은 선택할 수 없습니다."));
@@ -282,7 +282,7 @@ function render(){
   renderChoices();
   return;
  }
- if(view.status==="menu"){$("board").append(el("p","4인 고정 · 6라운드 · 로컬 공유 화면 · 서버 재시작 복구 미지원 · 시험 프로필"));$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));}
+ if(view.status==="menu"){$("board").append(el("p","4인 고정 · 6라운드 · 로컬 공유 화면 · 서버 재시작 복구 미지원 · 시험 프로필 "+(view.setup_catalog?.match?.profile||"미확인")));$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));}
  else if(tab==="게임판"){setupDecisions($("board"));board();}
  else if(tab==="거래소"){
   const m=catalog().market_acquisition||{};

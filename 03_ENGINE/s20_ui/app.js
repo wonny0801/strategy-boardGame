@@ -311,7 +311,7 @@ function render(){
    ["취득/보상 판정","기존 엔진의 독점 판정 및 최종 정산 적용"]
   ]);
  }
- else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["공개 안건 처리 결과",s.agenda_result||"미정 · 투표 중 또는 아직 시작 전"],["영향력",s.influence||{}]]);}
+ else if(tab==="정치"){politicalDecisions($("board"));section($("board"),"정치 공개 상태",[["안건",s.agenda_card||"미공개"],["의장",s.agenda_chair||"미확정"],["시험 안건 효과",s.agenda_details?.effect||"미공개"],["승인 상태",s.agenda_details?.trial_status||"미공개"],["공개 안건 처리 결과",s.agenda_result==="FOR"?"FOR 통과":s.agenda_result==="AGAINST"?"AGAINST 부결 · 효과 없음":s.agenda_result==="TIE_VOID"?"TIE_VOID 동률 무효 · 효과 없음":"미정 · 투표 중 또는 아직 시작 전"],["영향력",s.influence||{}]]);}
  else if(tab==="산업"){
   industryDecisions($("board"));
   for(const cost of catalog().industry_costs||[])$("board").append(el("article",cost.level+"단계 · "+cost.G+"G / "+cost.O+"O / "+cost.I+"I · 보상 "+cost.VP+"VP"));

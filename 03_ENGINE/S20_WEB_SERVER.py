@@ -81,6 +81,7 @@ def public_state(game):
                          "trial_status":"E25A TRIAL ONLY"} if game.phase in ("agenda","industry") and game.agenda_card in AGENDA_EFFECTS else None),
         players={n:{k:p[k] for k in PLAYER_FIELDS if k in p} for n,p in s["players"].items()},
         public_catalog=public_catalog(game, s),
+        industry_previews=industry_previews(game, s) if game.phase=="industry" else {},
         round_settlements=round_settlements(game),
         events=[dict(step=e["step"],round=e["round"],action=e["action"],player=e["player"])
                 for e in game.events[-40:]])
@@ -128,6 +129,32 @@ def setup_catalog():
 ULTIMATES = {"N01": ("NU-01", "NU-02"), "N02": ("NU-03", "NU-04"),
              "N03": ("NU-05", "NU-06"), "N04": ("NU-07", "NU-08")}
 ULTIMATE_CONDITIONS = {"NU-04": "지지율 P 65 이상", "NU-08": "연구력 R 155 이상"}
+
+def industry_previews(game, snap):
+    """Read-only projection of the approved trial cost table; legality stays in game."""
+    result = {}
+    for n in NAMES:
+        level = game.industry_levels[n]
+        if level >= len(INDUSTRY):
+            result[n] = {"completed": True, "level": level}
+            continue
+        base_g, oil, needed_i, vp = INDUSTRY[level]
+        discount = min(base_g, 20) if game.agenda_01 else 0
+        available_i = game.influence[n]
+        use_i = min(needed_i, available_i)
+        replacement_g = 50 * (needed_i - use_i)
+        player = snap["players"][n]
+        result[n] = {
+            "completed": False, "level": level, "next_level": level+1,
+            "base_gold": base_g, "agenda_discount": discount,
+            "oil_cost": oil, "influence_cost": needed_i,
+            "influence_available": available_i, "influence_spent": use_i,
+            "influence_gold_replacement": replacement_g,
+            "total_gold_cost": base_g-discount+replacement_g,
+            "reward_vp": vp, "gold_owned": player["G"], "oil_owned": player["O"],
+            "engine_authority": True,
+        }
+    return result
 
 def public_catalog(game, snap):
     nations = {}

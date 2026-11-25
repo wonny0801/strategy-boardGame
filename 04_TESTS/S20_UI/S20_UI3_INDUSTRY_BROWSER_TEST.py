@@ -199,6 +199,12 @@ def main():
                         assert session.record.inputs[-1]["option"]=="develop"
                         assert any(e.get("action")=="INDUSTRY_DEVELOP" and e.get("player")==actor
                                    for e in session.game.events)
+                        expect(page.locator("#choices")).to_have_attribute("data-prompt-id",after_develop["choice"]["id"])
+                        assert start_level == 0 and after_develop["state"]["industry_levels"][actor] == 1
+                        stats = page.locator('[data-nation="%s"] .stats' % actor)
+                        for label, value in [("산업",1), ("● 골드",post.G), ("◆ 원유",post.O), ("★ VP",post.VP)]:
+                            expect(stats.get_by_text(label+" "+str(value),exact=True)).to_be_visible()
+                        page.screenshot(path=str(out/"ui3-industry-developed.png"))
                         print("PASS actual Chromium industry develop event and level transition",flush=True)
                     else:
                         assert "pass" in c2["options"],c2

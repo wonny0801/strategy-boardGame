@@ -221,6 +221,64 @@ def verify_synchronized_acceptance_race():
         assert len(list(Path(folder).glob("*.json")))==1
     print("PASS synthetic synchronized accepted-choice abort race (not a normal legal engine resolution)")
 
+def verify_fault_during_stop():
+    """Synthetic fault after a completed checkpoint, while the stop caller waits."""
+    from unittest.mock import patch
+    entered = threading.Event()
+    with tempfile.TemporaryDirectory() as folder:
+        session = Session(19001, record_dir=folder)
+        checkpoint = session._capture(FixtureGame(), "SYNTHETIC_COMPLETED_ATOM")
+
+        def fail_after_stop(terminal, seed):
+            with session.cv:
+                session.checkpoint = checkpoint
+                entered.set()
+                assert session.cv.wait_for(lambda: session.stop_requested, timeout=5)
+            raise RuntimeError("private synthetic exception")
+
+        with patch("S20_WEB_SERVER.BrowserTerminal.run", fail_after_stop):
+            session.start()
+            assert entered.wait(5)
+            assert session.abort("operator requested stop")
+        assert session.status == "blocked"
+        path = Path(session.record.path)
+        payload = json.loads(path.read_bytes())
+        assert payload["outcome"] == "BLOCKED"
+        assert [error["kind"] for error in payload["errors"]] == ["OPERATOR_ABORT", "ENGINE_OR_SERVER_FAILURE"]
+        assert payload["state_sha256"] == digest(checkpoint["state"])
+        assert payload["event_sha256"] == digest(checkpoint["events"])
+        assert payload["checkpoint_kind"] == checkpoint["kind"]
+        assert "private synthetic exception" not in json.dumps(session.snapshot())
+        assert not session.abort("again")
+        assert list(Path(folder).glob("*.json")) == [path]
+    print("PASS synthetic stop plus fault preserves completed checkpoint")
+
+
+def verify_followup_ownership():
+    """Synthetic interleaving of unresolved rejections across seats."""
+    with tempfile.TemporaryDirectory() as folder:
+        record = Record("ownership", folder, 1)
+        def submit(actor, outcome):
+            prompt = dict(id=str(len(record.inputs)), actor=actor, options=["choice"])
+            item = record.input(prompt, 0, .1, True, 1)
+            record.resolve_sequence(item["sequence"], outcome, event={"step": item["sequence"]})
+            if outcome == "ENGINE_REJECTED":
+                record.error(outcome, "fixture rejection", entry=item)
+            else:
+                record.note_legal_followup(item)
+            return item["sequence"]
+        submit("N01", "ENGINE_REJECTED")
+        submit("N02", "ENGINE_REJECTED")
+        submit("N01", "INTERMEDIATE_SELECTION")
+        assert all(e["followup_legal_input_sequence"] is None for e in record.errors)
+        second = submit("N02", "ENGINE_ACCEPTED")
+        assert [e["followup_legal_input_sequence"] for e in record.errors] == [None, second]
+        first = submit("N01", "ENGINE_ACCEPTED")
+        submit("N01", "ENGINE_ACCEPTED")
+        assert [e["followup_legal_input_sequence"] for e in record.errors] == [first, second]
+    print("PASS synthetic same-seat legal followup ownership")
+
+
 def verify_termination_and_save_failure():
     """Explicit finish-vs-stop arbitration test, not a real six-round game."""
     with tempfile.TemporaryDirectory(prefix="ui3-finish-race-") as folder:
@@ -419,6 +477,8 @@ def verify_http():
         print("PASS actual loopback HTTP private record paths and operator abort JSON")
 
 if __name__=="__main__":
+    verify_fault_during_stop()
+    verify_followup_ownership()
     verify_writer()
     verify_nested_input_linkage()
     verify_settlement_projection()

@@ -123,8 +123,15 @@ class Record:
 
     def note_legal_followup(self, entry):
         with self._lock:
+            if entry["engine_outcome"] != "ENGINE_ACCEPTED" or not entry["actor"]:
+                return
             for err in self.errors:
-                if err["kind"] == "ENGINE_REJECTED" and err["followup_legal_input_sequence"] is None:
+                if (err["kind"] == "ENGINE_REJECTED"
+                        and err["followup_legal_input_sequence"] is None
+                        and err["actor"] == entry["actor"]
+                        and err["participant_id"] == entry["participant_id"]
+                        and err["input_sequence"] is not None
+                        and err["input_sequence"] < entry["sequence"]):
                     err["followup_legal_input_sequence"] = entry["sequence"]
 
     def finalize(self, outcome, game=None, reason=None, terminal=None, *, checkpoint=None):

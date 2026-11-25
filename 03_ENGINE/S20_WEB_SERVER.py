@@ -485,11 +485,8 @@ class Session:
             import traceback
             traceback.print_exc()
             with self.cv:
-                stopping = self.stop_requested
-            if stopping:
-                self.record.error("OPERATOR_ABORT","Operator stop during engine failure")
-                self._finish("aborted","ABORTED",checkpoint=self.checkpoint,reason=self.stop_reason)
-            else:
+                if self.stop_requested:
+                    self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
                 self.record.error("ENGINE_OR_SERVER_FAILURE","Internal engine session stopped")
                 self._finish("blocked","BLOCKED",checkpoint=self.checkpoint,reason="engine or server error")
 

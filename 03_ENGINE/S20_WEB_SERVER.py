@@ -69,11 +69,21 @@ def round_settlements(game):
             if isinstance(a,(list,tuple)) and len(a)==2 and a[0]=="U"
             and isinstance(a[1],int) and a[1]>0
         ]
+        temp_expirations = [
+            {"step": e.get("step"),"nation":e.get("player"),"amount":a[1]}
+            for e in game.events if e.get("round")==event.get("round")
+            and e.get("action")=="S17_TEMP_WORKER_EXPIRE"
+            and e.get("legality") is not False and e.get("player") in NAMES
+            for a in (e.get("atoms") or [])
+            if isinstance(a,(list,tuple)) and len(a)==2
+            and a[0]=="TEMP_WORKER_EXPIRE" and isinstance(a[1],int)
+        ]
         agenda = next((e.get("post_state",{}).get("agenda_result")
                       for e in game.events if e.get("round")==event.get("round")
                       and e.get("action")=="AGENDA_RESOLVE"),None)
         results.append({"round":event.get("round"),"step":event.get("step"),
                         "nations":nations,"atoms":atoms,"industry":industries,"U_created_events":u_creation,
+                        "temp_expire_events":temp_expirations,
                         "agenda_result":agenda,
                         "U_before":before.get("U"),"U_after":after.get("U")})
     return results

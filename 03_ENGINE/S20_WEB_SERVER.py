@@ -10,6 +10,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from S20_PLAYTEST_RECORDS import Record, ACTIVE_TRIAL_PROFILE
+from S20_RESULT_RESOLVER import resolve_normal, unresolved
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
 
 ASSETS = Path(__file__).with_name("s20_ui")
@@ -169,8 +170,11 @@ def terminal_outcome(game):
         event=next((e for e in reversed(game.events)
                     if e.get("action")=="FINAL_6R"
                     and e.get("legality") is not False),None)
-        return {"type":"NORMAL","winner":None,"source_event_step":event.get("step") if event else None,
-                "round":game.r,"winner_authority":"no engine final rank field exposed; tiebreak not guessed"}
+        snapshot = game.snap() if callable(getattr(game, "snap", None)) else None
+        if snapshot is None:
+            return unresolved("authoritative terminal snapshot unavailable",
+                              event.get("step") if event else None)
+        return resolve_normal(snapshot,game.events,game.ended)
     return None
 
 def industry_previews(game, snap):

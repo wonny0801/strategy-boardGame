@@ -154,6 +154,35 @@ function industryDecisions(parent){
  }
 }
 
+
+function terminalResult(parent){
+ const state=view.state||{}, record=view.record_status||{};
+ const end=state.ended||null, heading=end==="NORMAL"?"정상 6라운드 경기 종료":end==="MILITARY"?"군사 즉시 종료":view.status==="aborted"?"운영자 중단":view.status==="blocked"?"운영 장애":"종료 상태 확인";
+ section(parent,heading,[
+  ["종료 유형",end||view.status],
+  ["종료 라운드",state.round],
+  ["마지막 공개 경기 단계",state.phase],
+  ["운영 기록 ID",record.id||"확인 불가"],
+  ["JSON 기록 저장",record.saved?"성공":record.save_failed?"실패 · 운영자 확인":"저장 미확인"],
+  ["판정 권위","엔진이 제공한 결과만 표시하며 UI에서 승자를 계산하지 않음"]
+ ]);
+ if(end==="NORMAL"){
+  const nations=Object.entries(state.players||{}).sort((a,b)=>b[1].VP-a[1].VP);
+  for(const [n,p] of nations){
+   const m=catalog().nations?.[n]||{};
+   section(parent,n+" · 최종 VP "+p.VP,[
+    ["초기 VP",m.initial_vp??p.initial_vp],
+    ["공개 점수 변화",m.vp_event_sum],
+    ["점수 원장 대조",m.vp_reconciled?"일치":"미확인 또는 불일치"],
+    ["최종 목표/정치/TX-01 세부 점수",Object.keys(m.vp_breakdown||{}).length?m.vp_breakdown:"엔진이 세부 항목을 제공하지 않음"]
+   ]);
+  }
+  parent.append(el("p","위 표시 순서는 VP 내림차순이며 공식 동률 순위 판정을 대신하지 않습니다."));
+ }else if(end==="MILITARY"){
+  parent.append(el("p","MILITARY 종료에서는 정상 6라운드 최종 정산을 추가하지 않습니다."));
+ }
+}
+
 function board(){
  const s=view.state,c=view.choice,available=livePlacementIndexes();
  const switcher=el("div",undefined,"board-categories");
@@ -195,6 +224,11 @@ function render(){
   stats.append(el("span","산업 "+fmt(s.industry_levels?.[n])));a.append(stats);$("nations").append(a);
  });
  $("board").replaceChildren(el("h2",tab));
+ if(["ended","aborted","blocked"].includes(view.status)){
+  terminalResult($("board"));
+  renderChoices();
+  return;
+ }
  if(view.status==="menu"){$("board").append(el("p","4인 고정 · 6라운드 · 로컬 공유 화면 · 서버 재시작 복구 미지원 · 시험 프로필"));$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));}
  else if(tab==="게임판"){setupDecisions($("board"));board();}
  else if(tab==="거래소"){

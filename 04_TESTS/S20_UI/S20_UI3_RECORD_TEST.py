@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from S20_PLAYTEST_RECORDS import Record, SCHEMA
+from S20_PLAYTEST_RECORDS import Record, SCHEMA, ACTIVE_TRIAL_PROFILE
 from S20_WEB_SERVER import Session, make_server, round_settlements, industry_previews
 
 class FixtureGame:
@@ -43,6 +43,7 @@ def verify_writer():
             assert record.finalize(outcome, game) == saved
             data = json.loads(Path(saved).read_text(encoding="utf-8"))
             assert data["schema_version"] == SCHEMA
+            assert data["profile"]["id"] == ACTIVE_TRIAL_PROFILE
             assert data["outcome"] == outcome and data["state_sha256"] and data["event_sha256"]
             assert data["inputs"][0]["engine_outcome"] == "ENGINE_PROCESSED"
             assert data["inputs"][0]["timing_source"] == "browser_unverified"
@@ -50,6 +51,10 @@ def verify_writer():
             assert data["participants"]["N01"] == {"id":"tester_01","source":"operator_alias_unverified"}
             assert data["record_completeness"] == ("FULL_END" if outcome in ("NORMAL","MILITARY") else "PARTIAL_TERMINATION")
             assert len(list(Path(folder).glob("fixture" + outcome + "*.json"))) == 1
+            if os.name=="posix":
+                import stat
+                assert stat.S_IMODE(Path(saved).stat().st_mode)==0o600
+                assert stat.S_IMODE(Path(folder).stat().st_mode)==0o700
         fail = Record("failurecase", Path(folder)/"not-a-directory", 1)
         (Path(folder)/"not-a-directory").write_text("file", encoding="utf-8")
         try:

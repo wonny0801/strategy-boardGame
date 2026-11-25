@@ -86,7 +86,7 @@ def main():
                         assert session.game.p(actor).G<start_g
                         assert session.record.inputs[-1]["option_index"]==one_index
                         assert session.record.inputs[-1]["prompt_id"]==quantity["choice"]["id"]
-                        assert any(e.get("action")=="INDUSTRY_PURCHASE" for e in session.game.events)
+                        assert any(e.get("action")=="INDUSTRY_OIL_PURCHASE" for e in session.game.events)
                         print("PASS actual Chromium industry oil buy +1 with original quantity input",flush=True)
                     else:
                         next_decision=v

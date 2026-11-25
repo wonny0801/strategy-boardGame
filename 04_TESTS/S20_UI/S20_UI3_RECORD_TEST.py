@@ -176,6 +176,22 @@ def verify_http():
             assert get("/../s20-private-records/anything.json")[0]==404
             assert get("/s20-private-records/anything.json")[0]==404
             assert get("/api/record")[0]==404
+            bad=urllib.request.Request(base+"/api/start",data=b"{}",
+               headers={"Content-Type":"application/json","X-Session-Token":"invalid"},method="POST")
+            try:
+                urllib.request.urlopen(bad,timeout=5)
+                raise AssertionError("invalid token must reject")
+            except urllib.error.HTTPError as err:
+                assert err.code==403
+            assert session.record.errors[-1]["kind"]=="HTTP_TOKEN_REJECT"
+            malformed=urllib.request.Request(base+"/api/start",data=b"not-json",
+               headers={"Content-Type":"application/json","X-Session-Token":session.token},method="POST")
+            try:
+                urllib.request.urlopen(malformed,timeout=5)
+                raise AssertionError("malformed body must reject")
+            except urllib.error.HTTPError as err:
+                assert err.code==400
+            assert session.record.errors[-1]["kind"]=="HTTP_BODY_REJECT"
             response=get("/api/state")[1].decode()
             for forbidden in ("operator_only_seed", "pre_state", "post_state", "rng", "events_raw", "state_sha256"):
                 assert forbidden not in response,forbidden

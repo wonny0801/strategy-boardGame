@@ -83,6 +83,9 @@ def run_case(browser,kind,seed):
             page.locator("#tabs").get_by_role("button",name=specialized[0],exact=True).click()
             target=page.locator('#board .specialized-card[data-option-index="%s"]' % i)
             expect(target).to_be_visible()
+            if specialized[0]=="기술":
+                expect(page.locator("#board .specialized-decisions")).to_contain_text("연구력 기준")
+                assert page.locator("#board .specialized-card").count()==len(c["options"])
             assert target.get_attribute("data-prompt-id")==c["id"]
             assert page.locator('#choices button[data-option-index="%s"]' % i).count()==0
             page.screenshot(path="s20-evidence/"+kind+"-ui3-"+specialized[0]+"-"+str(i)+".png")

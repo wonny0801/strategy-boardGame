@@ -95,6 +95,130 @@ def verify_settlement_projection():
     print("PASS read-only ROUND_END public settlement projection fixture")
 
 
+def verify_real_engine_abort_boundaries():
+    """Real engine thread, deterministic prompt boundaries; no engine mutation injection."""
+    with tempfile.TemporaryDirectory(prefix="ui3-abort-check-") as folder:
+        game_session=Session(19001,record_dir=folder)
+        assert game_session.start()
+        def wait_next(previous=None):
+            for _ in range(600):
+                data=game_session.snapshot()
+                if data["choice"] and data["choice"]["id"]!=previous:return data
+                time.sleep(.005)
+            raise AssertionError("real engine did not reach prompt")
+        initial=wait_next()
+        assert initial["choice"]["actor"] is None
+        assert initial["choice"]["actor_role"]=="SETUP_COMMON"
+        assert game_session.abort("first prompt abort")
+        assert game_session.status=="aborted"
+        assert game_session.record.saved
+        saved=json.loads(Path(game_session.record.path).read_text(encoding="utf-8"))
+        assert saved["outcome"]=="ABORTED"
+        assert saved["checkpoint_kind"]=="NO_ENGINE"
+        assert not saved["inputs"]
+        assert game_session.choose({"id":initial["choice"]["id"],"index":0})==409
+        assert game_session.abort("duplicate")==False
+
+    with tempfile.TemporaryDirectory(prefix="ui3-committed-check-") as folder:
+        session=Session(19001,record_dir=folder)
+        assert session.start()
+        def next_prompt(old=None):
+            for _ in range(1000):
+                data=session.snapshot()
+                if data["choice"] and data["choice"]["id"]!=old:return data
+                time.sleep(.005)
+            raise AssertionError("prompt advance timeout")
+        v=next_prompt()
+        while not any(isinstance(o,str) and o.startswith("place ") for o in v["choice"]["options"]):
+            c=v["choice"]
+            assert session.choose({"id":c["id"],"index":0})==200
+            v=next_prompt(c["id"])
+        c=v["choice"]
+        index=next(i for i,o in enumerate(c["options"]) if o.startswith("place ECON-F :"))
+        assert session.choose({"id":c["id"],"index":index})==200
+        next_state=next_prompt(c["id"])
+        assert any(e.get("action")=="ECON-F" for e in session.checkpoint["events"])
+        assert session.abort("legal completed action then abort")
+        raw=json.loads(Path(session.record.path).read_text(encoding="utf-8"))
+        assert raw["outcome"]=="ABORTED"
+        assert raw["checkpoint_kind"]=="COMPLETED_PROMPT_BOUNDARY"
+        assert any(e["action"]=="ECON-F" for e in raw["events"])
+        assert digest(raw["game_state"])==raw["state_sha256"]
+        assert digest(raw["events"])==raw["event_sha256"]
+        assert any(x["engine_outcome"]=="ENGINE_ACCEPTED" for x in raw["inputs"])
+        assert session.choose({"id":next_state["choice"]["id"],"index":0})==409
+    print("PASS real engine first-prompt and post-action abort, immutable checkpoint SHA and late input rejection")
+
+def verify_synchronized_acceptance_race():
+    """Explicit synthetic gate after HTTP-equivalent accepted choice; real thread lifecycle."""
+    from S20_WEB_SERVER import OperatorAbort
+    with tempfile.TemporaryDirectory(prefix="ui3-synthetic-race-") as folder:
+        gate=threading.Event()
+        entered=threading.Event()
+        class GatedSession(Session):
+            def wait_choice(self,*args,**kwargs):
+                answer=super().wait_choice(*args,**kwargs)
+                if not entered.is_set():
+                    entered.set()
+                    if not gate.wait(timeout=8):
+                        raise AssertionError("test gate timed out")
+                    if self.stop_requested:
+                        raise OperatorAbort()
+                return answer
+        session=GatedSession(19001,record_dir=folder)
+        session.start()
+        for _ in range(400):
+            snap=session.snapshot()
+            if snap["choice"]:break
+            time.sleep(.005)
+        else:raise AssertionError("no first prompt")
+        c=snap["choice"]
+        assert session.choose({"id":c["id"],"index":0})==200
+        assert entered.wait(timeout=5)
+        shutdown=threading.Thread(target=lambda:session.abort("accepted choice stop race"))
+        shutdown.start()
+        for _ in range(400):
+            if session.stop_requested:break
+            time.sleep(.005)
+        assert session.stop_requested
+        assert session.choose({"id":c["id"],"index":0})==409
+        gate.set();shutdown.join(timeout=10)
+        assert not shutdown.is_alive()
+        assert session.status=="aborted" and session.record.saved
+        payload=json.loads(Path(session.record.path).read_text(encoding="utf-8"))
+        assert payload["outcome"]=="ABORTED"
+        assert len(payload["inputs"])==1
+        assert payload["inputs"][0]["engine_outcome"]=="OPERATOR_ABORTED"
+        assert payload["checkpoint_kind"]=="NO_ENGINE"
+        assert len(list(Path(folder).glob("*.json")))==1
+    print("PASS synthetic synchronized accepted-choice abort race (not a normal legal engine resolution)")
+
+def verify_termination_and_save_failure():
+    """Explicit finish-vs-stop arbitration test, not a real six-round game."""
+    with tempfile.TemporaryDirectory(prefix="ui3-finish-race-") as folder:
+        for outcome in ("NORMAL","MILITARY"):
+            session=Session(19001,record_dir=folder)
+            session.status="stopping";session.stop_requested=True
+            session.stop_reason="late operator request"
+            checkpoint={"state":{"ended":outcome},"events":[{"action":"FINAL"}],
+                        "kind":"SYNTHETIC_TERMINAL"}
+            session._finish("ended",outcome,checkpoint=checkpoint)
+            assert session.status=="ended" and session.record.saved
+            assert session.abort("overwrite")==False
+            assert json.loads(Path(session.record.path).read_text(encoding="utf-8"))["outcome"]==outcome
+        failure=Path(folder)/"blocked-path"
+        failure.write_text("not a folder",encoding="utf-8")
+        session=Session(19001,record_dir=failure)
+        session.start()
+        for _ in range(300):
+            if session.snapshot()["choice"]:break
+            time.sleep(.005)
+        assert session.abort("save failure")
+        assert session.status=="aborted"
+        assert not session.record.saved and session.record.save_error is not None
+        assert session.snapshot()["record_status"]["save_failed"]
+    print("PASS synthetic terminal precedence and actual local disk save-failure reporting")
+
 def verify_process_shutdown():
     if os.name != "posix":
         print("SKIP SIGTERM process test outside POSIX")
@@ -251,4 +375,7 @@ if __name__=="__main__":
     verify_terminal_event_authority()
     verify_industry_projection()
     verify_http()
+    verify_real_engine_abort_boundaries()
+    verify_synchronized_acceptance_race()
+    verify_termination_and_save_failure()
     verify_process_shutdown()

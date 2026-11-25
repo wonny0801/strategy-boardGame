@@ -240,7 +240,11 @@ def main():
             if quantity_inputs:
                 assert len(quantity_inputs)>=1
                 assert all(e["actor"] in session.record.participants and e["participant_id"] for e in quantity_inputs)
-                assert all(e["choice_elapsed_s"]>=0 for e in quantity_inputs)
+                assert all(e["choice_elapsed_s"]>0 for e in quantity_inputs)
+                assert all(e["actor_source"]=="ENGINE_INDUSTRY_CURRENT" for e in quantity_inputs)
+                assert all(e["engine_outcome"]=="ENGINE_ACCEPTED" for e in quantity_inputs)
+                assert all(e["engine_event_action"]=="INDUSTRY_OIL_PURCHASE" for e in quantity_inputs)
+                assert all(e["participant_id"]==raw["participants"][e["actor"]]["id"] for e in quantity_inputs)
                 print("PASS actual operator JSON industry quantity attribution",[(e["actor"],e["actor_source"],e["engine_outcome"]) for e in quantity_inputs],flush=True)
             server.shutdown();server.server_close();private.cleanup()
 

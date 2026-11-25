@@ -190,6 +190,13 @@ function industryDecisions(parent){
 
 
 
+function settlementValue(v){
+ if(v===null)return "null";
+ if(Array.isArray(v))return v.map(settlementValue).join(" / ");
+ if(typeof v==="object")return Object.entries(v).map(([k,x])=>k+": "+settlementValue(x)).join(" / ");
+ return String(v);
+}
+const settlementAtom=(a,separator)=>a.map(settlementValue).join(separator);
 function renderSettlements(parent){
  const rounds=view.state?.round_settlements||[];
  if(!rounds.length){parent.append(el("p","아직 엔진 ROUND_END 정산 기록이 없습니다."));return;}
@@ -210,8 +217,8 @@ function renderSettlements(parent){
     ["다음 생산 골드 효율",p.next_gold_rate],["정산 시 임시 일꾼 소멸",p.temp_workers_expired],["영향력 변화",p.influence_change]
    ]);
   }
-  if(r.atoms?.length)section(details,"정산 원자 기록",r.atoms.map((a,i)=>["#"+(i+1),a.join(" · ")]));
-  if(r.industry?.length)section(details,"당 라운드 산업 결과",r.industry.map((e,i)=>[e.nation+" · "+e.action+" #"+(i+1),e.effects?.map(x=>x.join(":")).join(" / ")||"패스"]));
+  if(r.atoms?.length)section(details,"정산 원자 기록",r.atoms.map((a,i)=>["#"+(i+1),settlementAtom(a," · ")]));
+  if(r.industry?.length)section(details,"당 라운드 산업 결과",r.industry.map((e,i)=>[e.nation+" · "+e.action+" #"+(i+1),e.effects?.map(x=>settlementAtom(x,":")).join(" / ")||"패스"]));
   wrap.append(details);
  }
  parent.append(wrap);
@@ -224,6 +231,8 @@ function terminalResult(parent){
   ["종료 유형",end||view.status],
   ["종료 라운드",state.round],
   ["군사 승리 국가",end==="MILITARY"?(state.terminal_outcome?.winner||"엔진 결과 미확인"):"해당 없음"],
+  ["정상 경기 공식 승자",end==="NORMAL"?(state.terminal_outcome?.winner||"판정 자료 부족"):"해당 없음"],
+  ["정상 경기 판정 규칙",end==="NORMAL"?(state.terminal_outcome?.rule_id||"미확인"):"해당 없음"],
   ["종료 원장 이벤트",state.terminal_outcome?.source_event_step??"미확인"],
   ["마지막 공개 경기 단계",state.phase],
   ["운영 기록 ID",record.id||"확인 불가"],
@@ -232,17 +241,21 @@ function terminalResult(parent){
  ]);
  renderSettlements(parent);
  if(end==="NORMAL"){
-  const nations=Object.entries(state.players||{}).sort((a,b)=>b[1].VP-a[1].VP);
-  for(const [n,p] of nations){
+  const outcome=state.terminal_outcome||{};
+  const valid=outcome.status==="CONFIRMED"&&outcome.ranking?.length===4;
+  const nations=valid?outcome.ranking.map(x=>[x.nation,state.players[x.nation],x]):Object.entries(state.players||{}).map(([n,p])=>[n,p,null]);
+  parent.append(el("p",valid?"공식 승자 "+outcome.winner+" · DEC-057":"공식 정상 승자 판정 불가 · "+(outcome.reason||"권위 자료 부족")));
+  for(const [n,p,result] of nations){
    const m=catalog().nations?.[n]||{};
-   section(parent,n+" · 최종 VP "+p.VP,[
-    ["초기 VP",m.initial_vp??p.initial_vp],
+   section(parent,(result?result.rank+"위 · ":"")+n+" · 최종 VP "+p.VP,[
+    ["초기 VP",result?.initial_vp??m.initial_vp??p.initial_vp],
+    ["6R 행동 번호",result?.action_order??"권위 부족"],
     ["공개 점수 변화",m.vp_event_sum],
     ["점수 원장 대조",m.vp_reconciled?"일치":"미확인 또는 불일치"],
     ["최종 목표/정치/TX-01 세부 점수",Object.keys(m.vp_breakdown||{}).length?m.vp_breakdown:"엔진이 세부 항목을 제공하지 않음"]
    ]);
   }
-  parent.append(el("p","위 표시 순서는 VP 내림차순이며 공식 동률 순위 판정을 대신하지 않습니다."));
+  parent.append(el("p",valid?"공식 순위: 최종 VP 높은 순 → 초기 VP 낮은 순 → 6R 행동 번호 큰 순":"판정 불가 상태에서는 비공식 순위를 부여하지 않습니다."));
  }else if(end==="MILITARY"){
   const winner=state.terminal_outcome?.winner;
   const stats=state.players?.[winner];

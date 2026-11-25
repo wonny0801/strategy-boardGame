@@ -118,6 +118,9 @@ jobs:
 
   ui3-recording:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash -e -o pipefail {0}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -135,4 +138,74 @@ jobs:
         with:
           name: s20-ui3-record-verification
           path: /tmp/s20-ui3-record.txt
+          if-no-files-found: warn
+
+  ui4-full-match:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Immutable S17 and syntax checks
+        run: |
+          set -euo pipefail
+          echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum --check
+          python -m py_compile 03_ENGINE/S20_RESULT_RESOLVER.py 03_ENGINE/S20_WEB_SERVER.py 03_ENGINE/S20_PLAYTEST_RECORDS.py 04_TESTS/S20_UI/S20_UI4_RESULT_RESOLVER_TEST.py 04_TESTS/S20_UI/S20_UI4_FULL_BROWSER_TEST.py
+          node --check 03_ENGINE/s20_ui/app.js
+      - name: Independent DEC-057 unit tests
+        run: |
+          set -euo pipefail
+          PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI4_RESULT_RESOLVER_TEST.py 2>&1 | tee /tmp/ui4-resolver.txt
+      - name: Install Chromium
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.51.0 pillow
+          python -m playwright install --with-deps chromium
+      - name: Actual Chromium sequential three full matches
+        run: |
+          set -uo pipefail
+          mkdir -p ui4-ci-evidence
+          failed=0
+          for mode in NORMAL MILITARY TX; do
+            PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S19:04_TESTS/S17 python -u 04_TESTS/S20_UI/S20_UI4_FULL_BROWSER_TEST.py "${mode}" --output ui4-ci-evidence > "/tmp/ui4-${mode}.log" 2>&1
+            code=$?
+            echo "${mode} exit ${code}" | tee -a /tmp/ui4-status.txt
+            if [ "${code}" -ne 0 ]; then failed=1; tail -n 30 "/tmp/ui4-${mode}.log"; fi
+          done
+          exit "${failed}"
+      - name: Fully decode and hash 1920x1080 PNG
+        if: always()
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import hashlib
+          paths=sorted(Path("ui4-ci-evidence").glob("*.png"))
+          assert len(paths)==27,len(paths)
+          with open("/tmp/ui4-png-hashes.txt","w") as out:
+              for p in paths:
+                  with Image.open(p) as image:
+                      image.load()
+                      assert image.size==(1920,1080),(p,image.size)
+                  out.write(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}  1920x1080\n")
+          PY
+      - name: Upload safe full-game verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s20-ui4-full-match
+          path: |
+            /tmp/ui4-resolver.txt
+            /tmp/ui4-status.txt
+            /tmp/ui4-NORMAL.log
+            /tmp/ui4-MILITARY.log
+            /tmp/ui4-TX.log
+            /tmp/ui4-png-hashes.txt
+            ui4-ci-evidence/*.png
           if-no-files-found: warn

@@ -131,6 +131,12 @@ def scenario(browser,outcome,seed=19001,expire_worker=False):
             assert len(upkeep)==4 and expiry
             assert [a for a in settlement["atoms"] if a[1:2]==["UPKEEP"]]==upkeep
             assert [a for a in settlement["atoms"] if a[0]=="I_EXPIRE"]==expiry
+            assert set(expiry[0][1])==set(NAMES)
+            expected_expiry="I_EXPIRE · "+" / ".join(f"{n}: {expiry[0][1][n]}" for n in NAMES)
+            page.locator("#tabs").get_by_role("button",name="행동 기록",exact=True).click()
+            expect(page.locator("#board")).to_contain_text(expected_expiry)
+            assert "[object Object]" not in page.locator("#board").inner_text()
+            page.locator("#tabs").get_by_role("button",name="게임판",exact=True).click()
             passes=[e for e in session.game.events if e["action"]=="INDUSTRY_PASS" and e["round"]==1]
             assert len(passes)==4
             assert settlement["industry"]==[

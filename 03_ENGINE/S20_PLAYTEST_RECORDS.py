@@ -10,6 +10,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from S19_HUMAN_CLI import digest
+from S20_RESULT_RESOLVER import resolve_normal
 from S17_S16_INTEGRATED_ENGINE import PROFILE as ACTIVE_TRIAL_PROFILE
 
 SCHEMA = "s20-ui-3-record-v2"
@@ -161,6 +162,7 @@ class Record:
                 "time_measurement": "server monotonic prompt exposure to HTTP receipt; includes network/render delay; not validated human thinking time",
                 "inputs": list(self.inputs), "errors": list(self.errors),
                 "record_completeness": "FULL_END" if outcome in ("NORMAL","MILITARY") else "PARTIAL_TERMINATION",
+                "official_result": resolve_normal(state, events, outcome) if outcome == "NORMAL" else None,
                 "game_state": state,
                 "events": events,
                 "state_sha256": digest(state) if state is not None else None,

@@ -170,7 +170,12 @@ def replay(mode, output):
                       "temporary worker expiration", len(summary["temp_expire_events"]), flush=True)
             assert final["terminal_outcome"]["source_event_step"] == expected.events[-1]["step"]
             if expected.ended == "NORMAL":
-                assert final["terminal_outcome"]["winner"] is None
+                result=final["terminal_outcome"]
+                assert result["status"]=="CONFIRMED" and result["rule_id"].startswith("DEC-057")
+                independent=sorted(NAMES,key=lambda n:(-expected.p(n).VP,expected.p(n).initial_vp,-expected.p(n).action_order))
+                assert [x["nation"] for x in result["ranking"]]==independent
+                assert result["winner"]==independent[0]
+                if mode=="NORMAL":assert independent==["N02","N03","N04","N01"]
                 for nation in NAMES:
                     catalog = final["public_catalog"]["nations"][nation]
                     assert catalog["vp_reconciled"]
@@ -200,6 +205,7 @@ def replay(mode, output):
             assert raw["state_sha256"] == digest(expected.snap())
             assert raw["event_sha256"] == digest(expected.events)
             assert raw["outcome"] == expected.ended and raw["record_completeness"] == "FULL_END"
+            assert raw["official_result"]==(final["terminal_outcome"] if expected.ended=="NORMAL" else None)
             assert [(i["prompt_caption"], i["option_index"]) for i in raw["inputs"]] == [
                 (caption, index) for caption, _, index in trace
             ]
@@ -208,6 +214,12 @@ def replay(mode, output):
             assert page.locator("#choices button[data-option-index]").count() == 0
             assert not session.abort()
             assert len(list(Path(private).glob("*.json"))) == 1
+            page.get_by_role("button",name="행동 기록",exact=True).click()
+            if expected.ended=="NORMAL":
+                expect(page.locator("#board")).to_contain_text("공식 승자 "+final["terminal_outcome"]["winner"])
+                expire=next(a[1] for a in final["round_settlements"][-1]["atoms"] if a[0]=="I_EXPIRE")
+                expect(page.locator("#board")).to_contain_text("I_EXPIRE · "+" / ".join(f"{n}: {expire[n]}" for n in NAMES))
+                assert "[object Object]" not in page.locator("#board").inner_text()
             page.screenshot(path=output / f"{mode}-result.png")
             if expected.ended == "NORMAL":
                 label = f"N04 · 최종 VP {expected.p('N04').VP}"
@@ -215,6 +227,7 @@ def replay(mode, output):
                 heading.scroll_into_view_if_needed()
                 section = heading.locator("..")
                 expect(section).to_contain_text("점수 원장 대조")
+                expect(page.locator("#board")).to_contain_text("공식 승자 "+final["terminal_outcome"]["winner"])
                 if mode == "TX":
                     expect(section).to_contain_text('"TX":101')
                 page.screenshot(path=output / f"{mode}-score.png")

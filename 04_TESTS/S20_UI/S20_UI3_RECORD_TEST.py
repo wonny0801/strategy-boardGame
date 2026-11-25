@@ -1,0 +1,94 @@
+"""S20-UI-3 JSON persistence and HTTP public boundary tests.
+Fixture-based writer verification is NOT a completed browser match.
+"""
+import json
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from S20_PLAYTEST_RECORDS import Record, SCHEMA
+from S20_WEB_SERVER import Session, make_server
+
+class FixtureGame:
+    events = [{"step": 1, "round": 1, "action": "FIXTURE", "player": "N01"}]
+    def snap(self):
+        return {"players": {"N01": {"VP": 3}}, "fixture": True}
+
+def verify_writer():
+    with tempfile.TemporaryDirectory() as folder:
+        game = FixtureGame()
+        for outcome in ("NORMAL", "MILITARY", "ABORTED", "BLOCKED"):
+            record = Record("fixture" + outcome, folder, 19351)
+            prompt = dict(id="fixture-prompt", caption="N01 test", options=["FOR", "AGAINST"],
+                          actor="N01", round=1, phase="agenda")
+            entry = record.input(prompt, 1, .25, True, 1)
+            assert entry["option_index"] == 1 and entry["option"] == "AGAINST"
+            record.resolve_pending("ENGINE_PROCESSED")
+            record.error("TEST_FIXTURE", "synthetic verification", prompt["id"])
+            saved = record.finalize(outcome, game, reason="test" if outcome in ("ABORTED","BLOCKED") else None)
+            assert record.finalize(outcome, game) == saved
+            data = json.loads(Path(saved).read_text(encoding="utf-8"))
+            assert data["schema_version"] == SCHEMA
+            assert data["outcome"] == outcome and data["state_sha256"] and data["event_sha256"]
+            assert data["inputs"][0]["engine_outcome"] == "ENGINE_PROCESSED"
+            assert data["inputs"][0]["timing_source"] == "browser_unverified"
+            assert data["actual_human_participants"] == "NOT VERIFIED"
+            assert data["record_completeness"] == ("FULL_END" if outcome in ("NORMAL","MILITARY") else "PARTIAL_TERMINATION")
+            assert len(list(Path(folder).glob("fixture" + outcome + "*.json"))) == 1
+        fail = Record("failurecase", Path(folder)/"not-a-directory", 1)
+        (Path(folder)/"not-a-directory").write_text("file", encoding="utf-8")
+        try:
+            fail.finalize("ABORTED",game)
+            raise AssertionError("must fail if record directory is a file")
+        except (OSError, ValueError):
+            assert not fail.saved and fail.save_error is not None
+        print("PASS operator JSON fixtures 4 outcomes + atomic write + readback + failure")
+
+def verify_http():
+    with tempfile.TemporaryDirectory() as folder:
+        session=Session(19001,record_dir=folder)
+        server=make_server(session,0)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        base="http://127.0.0.1:"+str(server.server_port)
+        def get(path):
+            try:
+                with urllib.request.urlopen(base+path,timeout=5) as res:
+                    return res.status,res.read()
+            except urllib.error.HTTPError as exc:
+                return exc.code,exc.read()
+        try:
+            assert get("/api/state")[0]==200
+            assert get("/../s20-private-records/anything.json")[0]==404
+            assert get("/s20-private-records/anything.json")[0]==404
+            assert get("/api/record")[0]==404
+            response=get("/api/state")[1].decode()
+            for forbidden in ("operator_only_seed", "pre_state", "post_state", "rng", "events_raw", "state_sha256"):
+                assert forbidden not in response,forbidden
+            req=urllib.request.Request(base+"/api/start",data=b"{}",headers={
+                "Content-Type":"application/json","X-Session-Token":session.token},method="POST")
+            with urllib.request.urlopen(req,timeout=5) as r:
+                assert r.status==200
+            for i in range(500):
+                state=json.loads(get("/api/state")[1])
+                if state["choice"] is not None:break
+                time.sleep(.01)
+            assert state["choice"] is not None
+            assert session.abort("fixture operator abort") is True
+            assert session.abort("duplicate abort") is False
+            saved=list(Path(folder).glob("*.json"))
+            assert len(saved)==1,saved
+            payload=json.loads(saved[0].read_text(encoding="utf-8"))
+            assert payload["outcome"]=="ABORTED" and payload["reason"]=="fixture operator abort"
+            public=json.loads(get("/api/state")[1])
+            assert public["status"]=="aborted" and public["record_status"]["saved"]
+            assert str(saved[0]) not in json.dumps(public)
+            assert get("/"+saved[0].name)[0]==404
+        finally:
+            server.shutdown();server.server_close()
+        print("PASS actual loopback HTTP private record paths and operator abort JSON")
+
+if __name__=="__main__":
+    verify_writer()
+    verify_http()

@@ -50,7 +50,7 @@ def check_manifest(root):
     problems = []
     for name, digest in data.get("files", {}).items():
         p = root / name
-        if p.resolve() != (root / name).resolve() or not p.resolve().is_relative_to(root.resolve()):
+        if not p.resolve().is_relative_to(root.resolve()):
             problems.append("허용되지 않는 파일 경로: " + name)
         elif not p.is_file():
             problems.append("파일 누락: " + name)
@@ -89,7 +89,9 @@ def diagnose():
         probe.unlink()
     except (OSError, RuntimeError) as e:
         errors.append("개인 기록 폴더에 쓸 수 없습니다: " + str(e))
-    if not webbrowser.get():
+    try:
+        webbrowser.get()
+    except webbrowser.Error:
         warnings.append("기본 브라우저를 확인하지 못했습니다.")
     return errors, warnings
 
@@ -158,6 +160,12 @@ def build(dest):
     """Requires a complete, verified checkout. No GitHub download or auto-install."""
     if not RUNTIME.exists():
         raise RuntimeError("승인된 저장소 루트에서 실행해야 합니다.")
+    # When Git metadata exists, fail closed on an unexpected checkout.
+    if (ROOT / ".git").exists():
+        completed = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=10)
+        if completed.returncode != 0 or completed.stdout.strip() != SOURCE_SHA:
+            raise RuntimeError("현재 Git HEAD가 승인 기준 main과 다릅니다. 검토 없이 배포하지 마세요.")
     paths = dict(included(ROOT))
     for p in sorted(HERE.rglob("*")):
         if p.is_file() and "__pycache__" not in p.parts:

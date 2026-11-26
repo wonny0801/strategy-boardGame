@@ -42,6 +42,7 @@ class Record:
         self.saved = False
         self.save_error = None
         self.path = None
+        self.mixed_setup = None
 
     def set_alias(self, nation, alias):
         """Optional local-operator mapping; no real-identity assertion."""
@@ -79,6 +80,16 @@ class Record:
                 "engine_outcome": "RECEIVED_NOT_YET_RESOLVED" if receipt else "NOT_SUBMITTED",
                 "engine_event_step": None, "engine_event_action": None, "input_role": "SELECTION",
             }
+            if "input_source" in prompt:
+                entry.update({field: prompt.get(field) for field in (
+                    "input_source", "participant_id", "engine_actor", "parent_sequence", "kind",
+                    "generation", "policy_id", "policy_version", "explanation_code", "planned_quantity")})
+                entry.update(decision_owner=prompt["actor"],
+                             engine_outcome="RECEIVED_NOT_YET_RESOLVED",
+                             human_ui_elapsed_s=entry["choice_elapsed_s"]
+                             if prompt["input_source"] == "HUMAN_UI" else None,
+                             ai_policy_elapsed_s=entry["choice_elapsed_s"]
+                             if prompt["input_source"] == "AI_POLICY" else None)
             self.inputs.append(entry)
             return entry
 
@@ -101,6 +112,8 @@ class Record:
                     if event:
                         item["engine_event_step"] = event.get("step")
                         item["engine_event_action"] = event.get("action")
+                        if self.mixed_setup:
+                            item["engine_event_actor"] = event.get("player")
                     if role:
                         item["input_role"] = role
                     return item
@@ -119,8 +132,24 @@ class Record:
             if event is not None:
                 item["engine_event_step"]=event.get("step")
                 item["engine_event_action"]=event.get("action")
+                if self.mixed_setup:
+                    item["engine_event_actor"] = event.get("player")
             if role:item["input_role"]=role
             return item
+
+    def resolve_technology_children(self, sequence, events):
+        """Associate live selections with original claim atoms in the parent submit."""
+        with self._lock:
+            for item in self.inputs[sequence or 0:]:
+                if item.get("kind") != "TECH_LIVE" or item.get("parent_sequence") != sequence:
+                    continue
+                claim = ["CLAIM", item["option"].split()[0]]
+                event = next((e for e in events if e["player"] == item["decision_owner"]
+                              and claim in e["atoms"]), None)
+                if event:
+                    item.update(engine_outcome="ENGINE_ACCEPTED", input_role="TECHNOLOGY_CHILD",
+                                engine_event_step=event["step"], engine_event_action=event["action"],
+                                engine_event_actor=event["player"])
 
     def note_legal_followup(self, entry):
         with self._lock:
@@ -171,6 +200,14 @@ class Record:
                 "terminal_input_sha256": digest(terminal.inputs) if terminal else None,
                 "operator_only_seed": self.seed,
             }
+            if self.mixed_setup:
+                decisions = [{k: item[k] for k in ("sequence", "round", "kind",
+                              "decision_owner", "parent_sequence", "option_index", "option",
+                              "policy_id", "policy_version", "explanation_code")}
+                             for item in self.inputs if item["input_source"] == "AI_POLICY"]
+                payload.update(schema_version="s20-ai-record-v1", match=self.mixed_setup,
+                               ai_decision_sha256=digest(decisions), input_mode="mixed_controllers",
+                               time_measurement="Human HTTP receipt latency and policy computation measured separately")
             dest = safe_record_file(self.directory, self.id)
             tmp = None
             try:

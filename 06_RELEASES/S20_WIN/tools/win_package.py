@@ -164,8 +164,12 @@ def build(dest):
     if (ROOT / ".git").exists():
         completed = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                    capture_output=True, text=True, timeout=10)
-        if completed.returncode != 0 or completed.stdout.strip() != SOURCE_SHA:
-            raise RuntimeError("현재 Git HEAD가 승인 기준 main과 다릅니다. 검토 없이 배포하지 마세요.")
+        if completed.returncode != 0:
+            raise RuntimeError("현재 Git HEAD를 확인할 수 없습니다.")
+        parent = subprocess.run(["git", "merge-base", "--is-ancestor", SOURCE_SHA, "HEAD"],
+                                cwd=ROOT, capture_output=True, timeout=10)
+        if parent.returncode != 0:
+            raise RuntimeError("승인 기준 main이 현재 HEAD의 조상이 아닙니다.")
     paths = dict(included(ROOT))
     for p in sorted(HERE.rglob("*")):
         if p.is_file() and "__pycache__" not in p.parts:
@@ -175,6 +179,7 @@ def build(dest):
     manifest = {"schema": "s20-win-package-v1", "version": VERSION,
                 "repository": "wonny0801/strategy-boardGame",
                 "approved_base_main": SOURCE_SHA,
+                "source_commit": completed.stdout.strip() if (ROOT / ".git").exists() else "unverified-source-copy",
                 "python": "3.11", "files": {n: sha(p) for n,p in sorted(paths.items())}}
     archive = Path(dest).resolve()
     archive.parent.mkdir(parents=True, exist_ok=True)

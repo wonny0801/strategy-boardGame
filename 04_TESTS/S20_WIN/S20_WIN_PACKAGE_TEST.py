@@ -324,16 +324,27 @@ class PackageContractTests(unittest.TestCase):
             self.assertEqual(pkg.serve(19001, self.record_folder), 3)
             self.assertEqual(spawned[-1].poll(), 0)
 
-            invalid = self.work / "failed.py"
-            invalid.write_text("raise SystemExit(77)\n", encoding="utf-8")
-            with patch.object(pkg, "LAUNCHER", invalid):
-                self.assertEqual(pkg.serve(19001, self.record_folder, False), 3)
-                self.assertEqual(spawned[-1].poll(), 77)
+            # Simulate a removed file after the integrity check and exercise
+            # a real startup import failure in the extracted launcher child.
+            bridge = self.root / "03_ENGINE/S20_AI_POLICY_BRIDGE.py"
+            unavailable = bridge.with_suffix(".unavailable")
+            bridge.rename(unavailable)
+            try:
+                with patch.object(pkg, "diagnose", return_value=[]):
+                    self.assertEqual(pkg.serve(19001, self.record_folder, False), 3)
+                self.assertNotEqual(spawned[-1].poll(), 0)
+            finally:
+                unavailable.rename(bridge)
 
-            invalid.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
-            with patch.object(pkg, "LAUNCHER", invalid), patch.object(pkg, "READY_TIMEOUT", .15):
+            def start_paused(*args, **kwargs):
+                process = spawn(*args, **kwargs)
+                process.send_signal(signal.SIGSTOP)
+                return process
+
+            with patch.object(pkg.subprocess, "Popen", start_paused), patch.object(pkg, "READY_TIMEOUT", .15):
                 self.assertEqual(pkg.serve(19001, self.record_folder, False), 4)
-                self.assertIsNotNone(spawned[-1].poll())
+                self.assertEqual(spawned[-1].poll(), -signal.SIGKILL)
+
 
 
 if __name__ == "__main__":

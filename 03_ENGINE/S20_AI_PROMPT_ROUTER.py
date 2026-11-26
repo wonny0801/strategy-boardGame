@@ -270,4 +270,3 @@ class MixedDecisionRouter:
             else:
                 count=self.quantity(n, f"industry oil buy G{price} each", p.G//price)
                 self.submit(game,"industry_purchase",n,count)
-

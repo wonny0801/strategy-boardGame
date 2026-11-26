@@ -30,7 +30,9 @@ def capture(page, output, name):
                 });
         })""")
     destination = output / (name + ".png")
-    page.screenshot(path=destination)
+    record_value = page.locator("#board p").filter(
+        has=page.locator("strong", has_text="운영 기록 ID")).locator("span")
+    page.screenshot(path=destination, mask=[record_value], mask_color="#1e2c3d")
     with Image.open(destination) as image:
         image.load()
         assert image.size == (1920, 1080)

@@ -280,6 +280,73 @@ class MixedIntegration(unittest.TestCase):
         self.assertNotEqual(children[0]["option"].split()[0], children[1]["option"].split()[0])
         print("AG04 legal focused resume", [i["decision_owner"] for i in children], record["event_sha256"])
 
+    def test_legal_parent_resume_and_discard_owner(self):
+        _, game, _ = new_game(19331, Scenario("OIL"))
+        game.start_round(order_choices=dict(zip(NAMES, (1, 2, 3, 4))))
+        session = self.session(19331)
+        interrupted = False
+
+        def play(mixed):
+            nonlocal interrupted
+            original_hook = mixed.atomic_boundary
+            original_post = mixed.post_action
+
+            def interrupt_after_purchase(game, n, position):
+                nonlocal interrupted
+                original_hook(game, n, position)
+                if not interrupted:
+                    interrupted = True
+                    raise EOFError("test interruption after legal child")
+
+            def stop_after_post(game, n):
+                original_post(game, n)
+                session.abort()
+
+            mixed.atomic_boundary = interrupt_after_purchase
+            mixed.post_action = stop_after_post
+            try:
+                mixed.actions(game)
+            except web.OperatorAbort:
+                return game
+            return game
+
+        steps = [
+            ("ACTION_BEFORE", "place ECON-H-CASH"),
+            ("ATOMIC", "purchase oil"),
+            ("OIL_QUANTITY", 1),
+            ("ATOMIC", "continue action"),
+            ("PLACE_RESUME", "resume interrupted parent action"),
+            ("ATOMIC", "continue action"),
+            ("ACTION_AFTER", "discard resource"),
+            ("DISCARD_RESOURCE", "O"),
+            ("DISCARD_QUANTITY", 1),
+            ("ACTION_AFTER", "finish action"),
+        ]
+        with patch.object(session, "play", play):
+            session.start(["N01"])
+            previous = None
+            for kind, option in steps:
+                p = get_prompt(session, previous)
+                self.assertEqual((p["actor"], p["kind"]), ("N01", kind))
+                if kind == "ACTION_BEFORE":
+                    index = next(i for i, o in enumerate(p["options"]) if o.startswith(option))
+                else:
+                    index = p["options"].index(option)
+                self.assertEqual(session.choose(dict(p, index=index), automation=True), 200)
+                previous = p["id"]
+            session.worker.join(5)
+        self.assertTrue(interrupted)
+        record = json.loads(Path(session.record.path).read_text())
+        self.assertEqual(record["outcome"], "ABORTED")
+        entries = record["inputs"]
+        self.assertEqual(entries[4]["parent_sequence"], entries[0]["sequence"])
+        self.assertEqual(entries[5]["parent_sequence"], entries[4]["sequence"])
+        self.assertEqual(entries[2]["engine_event_action"], "PURCHASE_OIL")
+        self.assertTrue(entries[8]["engine_event_action"].startswith("DISCARD"))
+        self.assertEqual(sum(e["action"] == "ECON-H-CASH" for e in record["events"]), 1)
+        self.assertEqual(sum(e["action"] == "PURCHASE_OIL" for e in record["events"]), 1)
+        print("Legal atomic oil, parent resume and discard", record["event_sha256"])
+
     def test_oil_purchase_then_develop(self):
         scenario = Scenario("OIL")
         scenario.rejected_wrong_actor = True

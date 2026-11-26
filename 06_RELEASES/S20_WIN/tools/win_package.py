@@ -1,231 +1,369 @@
-"""S20-WIN-1 Windows playtest launcher and reproducible ZIP builder (stdlib only)."""
+"""Build and run the S20 Windows playtest package with Python's standard library."""
 from __future__ import annotations
+
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
+from queue import Empty, Queue
+import re
 import secrets
-import socket
+import signal
 import subprocess
 import sys
-import time
-import urllib.error
+import tempfile
+from threading import Thread
 import urllib.request
 import webbrowser
 import zipfile
 
 SOURCE_SHA = "6df632398aaae7b1a520670a1766b681bc682c8e"
-VERSION = "S20-WIN-1"
-ROOT = Path(__file__).resolve().parents[3]
+VERSION = "S20-WIN-1-R1"
+SCHEMA = "s20-win-package-v2"
+REPOSITORY = "wonny0801/strategy-boardGame"
+S17 = "03_ENGINE/S17_S16_INTEGRATED_ENGINE.py"
+S17_SHA = "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1"
+LAUNCHER = Path(__file__).resolve()
+HERE = LAUNCHER.parents[1]
+ROOT = HERE if (HERE / "03_ENGINE").is_dir() else LAUNCHER.parents[3]
+MANIFEST = "PACKAGE_MANIFEST.json"
 RUNTIME = ROOT / "03_ENGINE" / "S20_WEB_SERVER.py"
-HERE = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "PACKAGE_MANIFEST.json"
+READY_TIMEOUT = 15
+STOP_TIMEOUT = 16
+RELEASE = "06_RELEASES/S20_WIN/"
+PACKAGE_FILES = (
+    "CHECK_ENVIRONMENT.bat", "README_KO.md", "START_GAME.bat",
+    "START_REPLAY.bat", "STOP_GAME.bat", "VERIFY_RECORD.bat",
+    "tools/win_package.py", "tools/verify_record.py",
+)
+RUNTIME_FILES = (
+    "03_ENGINE/S13B_COMPLETE_RULE_ENGINE.py",
+    "03_ENGINE/S14_AI_COMPETITION_ENGINE.py",
+    S17,
+    "03_ENGINE/S19_HUMAN_CLI.py",
+    "03_ENGINE/S19_HUMAN_ENGINE_ADAPTER.py",
+    "03_ENGINE/S20_AI_CONTROLLERS.py",
+    "03_ENGINE/S20_AI_POLICY_BRIDGE.py",
+    "03_ENGINE/S20_AI_PROMPT_ROUTER.py",
+    "03_ENGINE/S20_PLAYTEST_RECORDS.py",
+    "03_ENGINE/S20_RESULT_RESOLVER.py",
+    "03_ENGINE/S20_WEB_SERVER.py",
+    "03_ENGINE/agents/S14_AGENTS.py",
+    "03_ENGINE/s20_ui/app.js",
+    "03_ENGINE/s20_ui/index.html",
+    "03_ENGINE/s20_ui/style.css",
+    "02_TRIAL_PROFILES/S8/TRIAL_NUMERIC_BASELINE_V0_1.md",
+    "02_TRIAL_PROFILES/S9/SHARED_TECH_CARD_CATALOG_TRIAL_V0_1.md",
+    "02_TRIAL_PROFILES/S10/NATION_ASYMMETRY_TRIAL_CATALOG_V0_1.md",
+    "02_TRIAL_PROFILES/S10/OBJECTIVE_AND_ULTIMATE_TRIAL_CATALOG_V0_1.md",
+    "02_TRIAL_PROFILES/S11/S11_TRIAL_OVERLAY_FINAL.md",
+    "02_TRIAL_PROFILES/S13/DEC165_MARKET_TAKEOVER_TRIAL_V0_1.md",
+)
+GIT_PATHS = {**{name: name for name in RUNTIME_FILES},
+             **{name: RELEASE + name for name in PACKAGE_FILES}}
+
 
 def sha(path):
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1048576), b""):
-            h.update(block)
-    return h.hexdigest()
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
-def included(root):
-    """Explicit runtime trees; exclude caches and user records."""
-    candidates = sorted((root / "03_ENGINE").rglob("*.py"))
-    candidates += sorted((root / "03_ENGINE" / "s20_ui").rglob("*"))
-    # Engine may refer to trial tables via relative paths.
-    candidates += sorted((root / "02_TRIAL_PROFILES").rglob("*"))
-    return sorted({p.relative_to(root).as_posix(): p for p in candidates
-                   if p.is_file() and not any(x in p.parts for x in
-                   (".git", "__pycache__", ".venv", "s20-private-records"))}.items())
+
+def unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("중복 JSON 항목")
+        fields[key] = value
+    return fields
+
+
+def regular_file(root, name):
+    # Names here are from the fixed inventory. Reject links and Windows junctions
+    # in every component, even when the resolved target is inside the package.
+    path = root
+    for part in name.split("/"):
+        path /= part
+        attributes = getattr(path.lstat(), "st_file_attributes", 0)
+        if path.is_symlink() or attributes & 0x400:
+            raise ValueError("허용되지 않는 링크: " + name)
+    if not path.is_file():
+        raise ValueError("일반 파일이 아닙니다: " + name)
+    return path
+
 
 def check_manifest(root):
-    manifest = root / "PACKAGE_MANIFEST.json"
-    if not manifest.is_file():
-        return ["패키지 무결성 목록(PACKAGE_MANIFEST.json)이 없습니다."]
     try:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as e:
-        return ["무결성 목록을 열 수 없습니다: " + str(e)]
-    problems = []
-    for name, digest in data.get("files", {}).items():
-        p = root / name
-        if not p.resolve().is_relative_to(root.resolve()):
-            problems.append("허용되지 않는 파일 경로: " + name)
-        elif not p.is_file():
-            problems.append("파일 누락: " + name)
-        elif sha(p) != digest:
-            problems.append("파일 변조 또는 손상: " + name)
-    if not data.get("files"):
-        problems.append("무결성 검사 대상이 비어 있습니다.")
-    return problems
-
-def python_ok():
-    return sys.version_info[:2] == (3, 11)
-
-def record_dir():
-    app = os.getenv("LOCALAPPDATA")
-    if not app:
-        raise RuntimeError("LOCALAPPDATA가 없습니다. Windows 사용자 환경을 확인하세요.")
-    return Path(app) / "StrategyBoardGame" / "private-records"
-
-def diagnose():
-    errors, warnings = [], []
-    if os.name != "nt":
-        errors.append("Windows 실행 환경이 아닙니다.")
-    if not python_ok():
-        errors.append("Python 3.11이 필요합니다. 현재: " + sys.version.split()[0])
-    for path in [RUNTIME, ROOT / "03_ENGINE" / "s20_ui" / "index.html",
-                 ROOT / "03_ENGINE" / "S20_AI_CONTROLLERS.py"]:
-        if not path.is_file():
-            errors.append("필수 파일 누락: " + str(path.relative_to(ROOT)))
-    errors.extend(check_manifest(ROOT))
-    try:
-        folder = record_dir()
-        folder.mkdir(parents=True, exist_ok=True)
-        probe = folder / (".write-probe-" + secrets.token_hex(6))
-        with probe.open("x", encoding="utf-8") as f:
-            f.write("ok")
-        probe.unlink()
-    except (OSError, RuntimeError) as e:
-        errors.append("개인 기록 폴더에 쓸 수 없습니다: " + str(e))
-    try:
-        webbrowser.get()
-    except webbrowser.Error:
-        warnings.append("기본 브라우저를 확인하지 못했습니다.")
-    return errors, warnings
-
-def available_port():
-    # Never terminate a process that owns a port. Binding here is only a probe;
-    # the child server owns its subsequent actual bind.
-    for port in range(8765, 8795):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        path = regular_file(root, MANIFEST)
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+        expected = dict(schema=SCHEMA, version=VERSION, repository=REPOSITORY,
+                        approved_base_main=SOURCE_SHA, python="3.11")
+        if not isinstance(data, dict) or data.keys() != expected.keys() | {
+            "source_commit", "source_tree", "files"
+        } or any(data[key] != value for key, value in expected.items()):
+            raise ValueError("무결성 목록 형식 또는 버전 오류")
+        for key in ("source_commit", "source_tree"):
+            if not isinstance(data[key], str) or not re.fullmatch("[0-9a-f]{40}", data[key]):
+                raise ValueError("Git 원본 식별자 형식 오류")
+        files = data["files"]
+        if not isinstance(files, dict) or files.keys() != GIT_PATHS.keys():
+            raise ValueError("무결성 목록의 필수 파일 누락 또는 허용되지 않는 경로")
+        if files[S17] != S17_SHA:
+            raise ValueError("보호 S17 원본 SHA256 불일치")
+        for name, digest in sorted(files.items()):
+            if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+                raise ValueError("SHA256 형식 오류: " + name)
             try:
-                s.bind(("127.0.0.1", port))
-            except OSError:
-                continue
-            return port
-    raise RuntimeError("사용 가능한 로컬 포트가 없습니다(8765~8794).")
+                member = regular_file(root, name)
+            except FileNotFoundError:
+                raise ValueError("파일 누락: " + name) from None
+            if sha(member) != digest:
+                raise ValueError("파일 변조 또는 손상: " + name)
+    except FileNotFoundError:
+        return ["패키지 무결성 목록이 없습니다."]
+    except OSError:
+        return ["패키지 파일을 읽을 수 없습니다."]
+    except (ValueError, TypeError) as exc:
+        return [str(exc)]
+    return []
 
-def serve(seed):
-    errors, warnings = diagnose()
-    for msg in warnings:
-        print("[주의]", msg)
-    if errors:
-        for msg in errors:
-            print("[실패]", msg)
-        return 2
-    port = available_port()
-    url = "http://127.0.0.1:%d/" % port
-    # No shell, no network-exposed bind, no global PATH changes.
-    command = [sys.executable, "-u", str(RUNTIME), "--port", str(port),
-               "--seed", str(seed), "--record-dir", str(record_dir())]
-    print("[정보] 게임 서버를 실행합니다. 종료 시 이 창에서 Ctrl+C를 누르세요.")
-    print("[정보] 운영자 기록:", record_dir())
-    proc = subprocess.Popen(command, cwd=str(ROOT / "03_ENGINE"))
-    ready = False
-    try:
-        for _ in range(80):
-            if proc.poll() is not None:
-                print("[실패] 서버가 종료되었습니다. 코드:", proc.returncode)
-                return 3
-            try:
-                req = urllib.request.Request(url, headers={"Host": "127.0.0.1:%d" % port})
-                with urllib.request.urlopen(req, timeout=0.3) as response:
-                    if response.status == 200:
-                        ready = True
-                        break
-            except (OSError, urllib.error.URLError):
-                time.sleep(0.15)
-        if not ready:
-            print("[실패] 서버 응답 제한 시간을 초과했습니다. 다른 프로그램은 종료하지 않습니다.")
-            print("[안내] 이 창에서 Ctrl+C를 눌러 서버를 안전하게 중단하세요.")
-            return 4
-        print("[준비 완료] 브라우저:", url)
-        if not webbrowser.open(url):
-            print("[주의] 자동으로 열지 못했습니다. 위 주소를 브라우저에 입력하세요.")
-        print("[종료] 정상/군사 승리는 게임 안에서 처리됩니다. 운영자 중단은 Ctrl+C.")
-        return proc.wait()
-    except KeyboardInterrupt:
-        # Same-console Ctrl+C reaches the Python web server. Its existing
-        # KeyboardInterrupt/finally path writes ABORTED record before exit.
-        print("\n[정보] 게임 서버의 안전한 기록 저장 및 종료를 기다립니다.")
-        try:
-            return proc.wait(timeout=15)
-        except subprocess.TimeoutExpired:
-            print("[주의] 안전한 종료가 확인되지 않았습니다. 강제 종료하지 않습니다.")
-            return 5
 
-def build(dest):
-    """Requires a complete, verified checkout. No GitHub download or auto-install."""
-    if not RUNTIME.exists():
-        raise RuntimeError("승인된 저장소 루트에서 실행해야 합니다.")
-    # When Git metadata exists, fail closed on an unexpected checkout.
-    if (ROOT / ".git").exists():
-        completed = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
-                                   capture_output=True, text=True, timeout=10)
-        if completed.returncode != 0:
-            raise RuntimeError("현재 Git HEAD를 확인할 수 없습니다.")
-        parent = subprocess.run(["git", "merge-base", "--is-ancestor", SOURCE_SHA, "HEAD"],
-                                cwd=ROOT, capture_output=True, timeout=10)
-        if parent.returncode != 0:
-            raise RuntimeError("승인 기준 main이 현재 HEAD의 조상이 아닙니다.")
-    paths = dict(included(ROOT))
-    for p in sorted(HERE.rglob("*")):
-        if p.is_file() and "__pycache__" not in p.parts:
-            paths[p.relative_to(ROOT).as_posix()] = p
-    if not paths:
-        raise RuntimeError("패키지 파일 없음")
-    manifest = {"schema": "s20-win-package-v1", "version": VERSION,
-                "repository": "wonny0801/strategy-boardGame",
-                "approved_base_main": SOURCE_SHA,
-                "source_commit": completed.stdout.strip() if (ROOT / ".git").exists() else "unverified-source-copy",
-                "python": "3.11", "files": {n: sha(p) for n,p in sorted(paths.items())}}
+def git(*args):
+    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT, timeout=20)
+
+
+def build(dest, source="HEAD"):
+    """Read allowlisted regular Git blobs, independent of the worktree."""
+    commit = git("rev-parse", "--verify", "--end-of-options", source + "^{commit}").decode().strip()
+    git("merge-base", "--is-ancestor", SOURCE_SHA, commit)
+    tree = git("rev-parse", commit + "^{tree}").decode().strip()
+    approved_entries = set(git("ls-tree", "-rz", SOURCE_SHA, "--", *RUNTIME_FILES).split(b"\0"))
+    entries = {}
+    for entry in git("ls-tree", "-rz", commit, "--", *GIT_PATHS.values()).split(b"\0"):
+        if entry:
+            metadata, name = entry.split(b"\t", 1)
+            entries[name.decode()] = (metadata.split(), entry)
+    payloads = {}
+    for name, path in GIT_PATHS.items():
+        metadata, entry = entries.get(path, ((), None))
+        if len(metadata) != 3 or metadata[0] not in (b"100644", b"100755") or metadata[1] != b"blob":
+            raise ValueError("빌드 원본에 일반 추적 파일이 없습니다: " + path)
+        if name in RUNTIME_FILES and entry not in approved_entries:
+            raise ValueError("승인된 런타임 원본과 다릅니다: " + path)
+        payloads[name] = git("cat-file", "blob", metadata[2].decode())
+
+    files = {name: hashlib.sha256(value).hexdigest() for name, value in payloads.items()}
+    if files[S17] != S17_SHA:
+        raise ValueError("보호 S17 원본 SHA256 불일치")
+    data = dict(schema=SCHEMA, version=VERSION, repository=REPOSITORY, python="3.11",
+                approved_base_main=SOURCE_SHA, source_commit=commit, source_tree=tree, files=files)
+    payloads[MANIFEST] = (json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
     archive = Path(dest).resolve()
     archive.parent.mkdir(parents=True, exist_ok=True)
-    # Fixed timestamps/order yield reproducible compressed bytes on same Python/zlib.
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for name, path in sorted(paths.items()):
-            info = zipfile.ZipInfo(name, (2026, 11, 26, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-        info = zipfile.ZipInfo("PACKAGE_MANIFEST.json", (2026, 11, 26, 0, 0, 0))
-        info.compress_type = zipfile.ZIP_DEFLATED
-        z.writestr(info, json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8"))
-    with zipfile.ZipFile(archive) as z:
-        bad = z.testzip()
-        if bad:
-            raise RuntimeError("ZIP CRC 실패: " + bad)
-        for name, digest in manifest["files"].items():
-            if hashlib.sha256(z.read(name)).hexdigest() != digest:
-                raise RuntimeError("ZIP SHA256 실패: " + name)
-    print("ZIP:", archive, "SHA256:", sha(archive), "파일:", len(paths))
+    with tempfile.NamedTemporaryFile(dir=archive.parent, suffix=".tmp", delete=False) as handle:
+        temp = Path(handle.name)
+    try:
+        with zipfile.ZipFile(temp, "w") as output:
+            for name, value in sorted(payloads.items()):
+                info = zipfile.ZipInfo(name, (2026, 11, 26, 0, 0, 0))
+                output.writestr(info, value, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        with zipfile.ZipFile(temp) as output:
+            if output.testzip() or output.namelist() != sorted(payloads):
+                raise ValueError("ZIP CRC 또는 파일 목록 오류")
+            for name, digest in files.items():
+                if hashlib.sha256(output.read(name)).hexdigest() != digest:
+                    raise ValueError("ZIP SHA256 오류: " + name)
+        temp.replace(archive)
+    finally:
+        temp.unlink(missing_ok=True)
+    print("ZIP", archive.name, "SHA256", sha(archive), "파일", len(payloads))
     return 0
 
+
+def record_dir():
+    if os.name == "nt":
+        app = os.getenv("LOCALAPPDATA")
+        if not app:
+            raise ValueError("LOCALAPPDATA가 없습니다. Windows 사용자 환경을 확인하세요.")
+        return Path(app) / "StrategyBoardGame" / "private-records"
+    return Path.home() / ".local" / "state" / "StrategyBoardGame" / "private-records"
+
+
+def diagnose(folder):
+    errors = check_manifest(ROOT)
+    if sys.version_info[:2] != (3, 11):
+        errors.append("Python 3.11이 필요합니다.")
+    try:
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except OSError:
+        errors.append("개인 기록 폴더에 쓸 수 없습니다.")
+    return errors
+
+
+def load_engine():
+    sys.path.insert(0, str(RUNTIME.parent))
+
+
+def child_server(seed, folder):
+    """Own the listener and accept stop only through the parent's private pipe."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    load_engine()
+    from S20_WEB_SERVER import Session, make_server
+
+    session = Session(seed, folder)
+    with make_server(session, 0) as server:
+        def stop_on_eof():
+            sys.stdin.buffer.read()
+            server.shutdown()
+
+        Thread(target=stop_on_eof, daemon=True).start()
+        print(server.server_port, flush=True)
+        try:
+            server.serve_forever()
+        finally:
+            session.abort("operator stopped the local server")
+        if session.status != "menu" and not session.record.saved:
+            print("[실패] 경기 기록 저장을 확인하지 못했습니다.", file=sys.stderr)
+            return 5
+    return 0
+
+
+def check_http(proc, url):
+    if proc.poll() is not None:
+        raise RuntimeError("게임 서버가 시작 중 종료되었습니다.")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    index = RUNTIME.parent / "s20_ui" / "index.html"
+    with opener.open(url, timeout=2) as response:
+        if response.status != 200 or response.read(index.stat().st_size + 1) != index.read_bytes():
+            raise RuntimeError("게임 메뉴 응답이 패키지와 일치하지 않습니다.")
+
+
+@contextmanager
+def ignore_interrupt():
+    old_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, old_handler)
+
+
+def stop_server(proc, ready):
+    with ignore_interrupt():
+        proc.stdin.close()
+        try:
+            return proc.wait(timeout=STOP_TIMEOUT if ready else 3)
+        except subprocess.TimeoutExpired:
+            if ready:
+                print("[실패] 안전 종료가 확인되지 않았습니다. 서버 PID", proc.pid)
+                return 5
+            # No listener was published and no game was handed to an operator.
+            proc.kill()
+            proc.wait(timeout=3)
+            return 4
+
+
+def serve(seed, folder, open_browser=True):
+    errors = diagnose(folder)
+    if errors:
+        for message in errors:
+            print("[실패]", message)
+        return 2
+
+    command = [sys.executable, "-I", "-B", "-u", str(LAUNCHER), "_server",
+               "--seed", str(seed), "--record-dir", str(folder.resolve())]
+    creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    with ignore_interrupt():
+        proc = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, text=True, creationflags=creation_flags)
+    ready_queue = Queue()
+    reader = Thread(target=lambda: ready_queue.put(proc.stdout.readline()), daemon=True)
+    ready = False
+    result = 0
+    try:
+        reader.start()
+        line = ready_queue.get(timeout=READY_TIMEOUT).strip()
+        if not line.isascii() or not line.isdecimal() or not 1 <= int(line) <= 65535:
+            raise RuntimeError("자식 게임 서버가 포트를 보고하지 못했습니다.")
+        ready = True
+        url = f"http://127.0.0.1:{line}/"
+        check_http(proc, url)
+        print("[준비 완료]", url, flush=True)
+        print("[안내] 종료하려면 이 창에서 Ctrl+C를 누르고 저장 결과를 기다리세요.", flush=True)
+        if open_browser and not webbrowser.open(url):
+            raise RuntimeError("기본 브라우저를 열 수 없습니다. README_KO.md를 확인하세요.")
+        # Poll in Python so Ctrl+C is dispatched promptly on Windows.
+        while proc.poll() is None:
+            try:
+                proc.wait(timeout=0.25)
+            except subprocess.TimeoutExpired:
+                pass
+        result = proc.returncode
+    except KeyboardInterrupt:
+        print("\n[정보] 기록 저장 및 서버 종료를 기다립니다.", flush=True)
+    except Empty:
+        print("[실패] 게임 서버 준비 시간이 초과되었습니다.", file=sys.stderr)
+        result = 4
+    except (OSError, RuntimeError, webbrowser.Error) as exc:
+        print("[실패]", exc, file=sys.stderr)
+        result = 3
+    finally:
+        stopped = stop_server(proc, ready)
+        if proc.poll() is not None:
+            reader.join(timeout=1)
+            if not reader.is_alive():
+                proc.stdout.close()
+    if result == 0 and stopped == 0:
+        print("[정상] 게임 서버가 종료되었습니다.", flush=True)
+    return result or stopped
+
+
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("command", choices=("check", "start", "replay", "verify", "build"))
-    p.add_argument("--seed", type=int, default=19001)
-    p.add_argument("--output", default=str(ROOT / "S20-WIN-1.zip"))
-    a = p.parse_args()
-    if a.command == "build":
-        return build(a.output)
-    if a.command in ("check", "verify"):
-        errors, warnings = diagnose()
-        for msg in warnings:
-            print("[주의]", msg)
-        for msg in errors:
-            print("[실패]", msg)
+    # Under -I Python drops the script directory from the import path.
+    sys.path.insert(0, str(LAUNCHER.parent))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("check", "start", "replay", "verify-record", "build", "_server"))
+    parser.add_argument("--seed", type=int, default=19001)
+    parser.add_argument("--output", default="StrategyBoardGame_S20-WIN-1-R1_Test.zip")
+    parser.add_argument("--source", default="HEAD")
+    parser.add_argument("--record", type=Path)
+    parser.add_argument("--replayed-prefix-events", type=int, default=0,
+                        help="Count of pre-session events in an independently replayed military fixture")
+    parser.add_argument("--record-dir", type=Path)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+    if args.command == "build":
+        return build(args.output, args.source)
+    if args.command == "verify-record":
+        if args.record is None:
+            parser.error("verify-record requires --record")
+        load_engine()
+        from verify_record import report
+        result = report(args.record, replayed_prefix=args.replayed_prefix_events)
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+        return 0 if result["integrity"] == "PASS" else 2
+    folder = args.record_dir or record_dir()
+    if args.command == "_server":
+        return child_server(args.seed, folder)
+    if args.command == "check":
+        errors = diagnose(folder)
+        for message in errors:
+            print("[실패]", message)
         if not errors:
-            print("[정상] 패키지 무결성 및 실행 환경 검사 완료 (게임 동작 시험은 별도).")
+            provenance = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
+            print(json.dumps(dict(version=VERSION, python=sys.version.split()[0],
+                                  platform=sys.platform, source=provenance["source_commit"],
+                                  environment="PASS")))
         return 2 if errors else 0
-    if a.command == "start":
-        return serve(secrets.randbits(63))
-    return serve(a.seed)
+    return serve(secrets.randbits(63) if args.command == "start" else args.seed,
+                 folder, not args.no_browser)
+
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         print("[실패]", exc, file=sys.stderr)
         sys.exit(2)

@@ -43,6 +43,7 @@ class Record:
         self.save_error = None
         self.path = None
         self.mixed_setup = None
+        self.automatic_events = []
 
     def set_alias(self, nation, alias):
         """Optional local-operator mapping; no real-identity assertion."""
@@ -92,6 +93,17 @@ class Record:
                              if prompt["input_source"] == "AI_POLICY" else None)
             self.inputs.append(entry)
             return entry
+
+    def automatic_event(self, method, event):
+        if event is None:
+            raise AssertionError("Automatic engine action emitted no event")
+        with self._lock:
+            self.automatic_events.append({
+                "method": method,
+                "engine_event_step": event["step"],
+                "engine_event_action": event["action"],
+                "engine_event_actor": event["player"],
+            })
 
     def error(self, kind, public_reason, prompt_id=None, *, entry=None, event=None):
         with self._lock:
@@ -207,6 +219,7 @@ class Record:
                              for item in self.inputs if item["input_source"] == "AI_POLICY"]
                 payload.update(schema_version="s20-ai-record-v1", match=self.mixed_setup,
                                ai_decision_sha256=digest(decisions), input_mode="mixed_controllers",
+                               automatic_events=list(self.automatic_events),
                                time_measurement="Human HTTP receipt latency and policy computation measured separately")
             dest = safe_record_file(self.directory, self.id)
             tmp = None

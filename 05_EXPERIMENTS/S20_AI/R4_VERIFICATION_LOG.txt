@@ -1,0 +1,349 @@
+Debian 13.7 | Python 3.11.18 | Playwright 1.51.0 | Chromium 156.0.8078.79 | Pillow 13.0.0
+Source verified by R4_SOURCE_SHA256.txt. All 13 job scopes, 32 command groups.
+Playwright local headless_shell path resolves to /usr/bin/chromium.
+R3 reproduced: confirmed policy failure lost; outcome ABORTED; only OPERATOR_ABORT
+R3 reproduced synthetic first automatic pass with no input: unconditional sequence lookup raises IndexError
+
+browser / AG04 / step 3 / exit 0
+if [ "AG04" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "AG04" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "AG04" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "AG04" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "AG04" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "AG04" | tee /tmp/s20-browser.txt
+fi
+
+browser / APPROVE / step 3 / exit 0
+if [ "APPROVE" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "APPROVE" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "APPROVE" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "APPROVE" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "APPROVE" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "APPROVE" | tee /tmp/s20-browser.txt
+fi
+
+browser / OIL / step 3 / exit 0
+if [ "OIL" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "OIL" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "OIL" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "OIL" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "OIL" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "OIL" | tee /tmp/s20-browser.txt
+fi
+
+browser / TECH_CHILD / step 3 / exit 0
+if [ "TECH_CHILD" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "TECH_CHILD" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "TECH_CHILD" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "TECH_CHILD" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "TECH_CHILD" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "TECH_CHILD" | tee /tmp/s20-browser.txt
+fi
+
+browser / basic / step 3 / exit 0
+if [ "basic" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "basic" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "basic" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "basic" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "basic" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "basic" | tee /tmp/s20-browser.txt
+fi
+
+browser / table / step 3 / exit 0
+if [ "table" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "table" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "table" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "table" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "table" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "table" | tee /tmp/s20-browser.txt
+fi
+
+browser / ui3_industry / step 3 / exit 0
+if [ "ui3_industry" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_industry" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_industry" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_industry" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_industry" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "ui3_industry" | tee /tmp/s20-browser.txt
+fi
+
+browser / ui3_politics / step 3 / exit 0
+if [ "ui3_politics" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_politics" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_politics" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_politics" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_politics" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "ui3_politics" | tee /tmp/s20-browser.txt
+fi
+
+browser / ui3_results / step 3 / exit 0
+if [ "ui3_results" = basic ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_results" = ui3_results ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RESULT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_results" = ui3_politics ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_POLITICS_SETTLEMENT_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_results" = ui3_industry ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_INDUSTRY_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+elif [ "ui3_results" = table ]; then
+  PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI_TABLE_BROWSER_TEST.py | tee /tmp/s20-browser.txt
+else
+  PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_UI/S20_UI_SCENARIO_BROWSER_TEST.py "ui3_results" | tee /tmp/s20-browser.txt
+fi
+
+http / default / step 2 / exit 0
+python -m py_compile 03_ENGINE/S20_WEB_SERVER.py 04_TESTS/S20_UI/*.py
+
+http / default / step 3 / exit 0
+PYTHONPATH=03_ENGINE python 04_TESTS/S20_UI/S20_UI_HTTP_TEST.py | tee /tmp/s20-http.txt
+
+s20-ui / default / step 10 / exit 0
+PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R1_INDEPENDENT_TESTS.py | tee /tmp/s19-s17-r1.txt
+
+s20-ui / default / step 11 / exit 0
+PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py | tee /tmp/s19-s17-r2.txt
+
+s20-ui / default / step 12 / exit 0
+python 04_TESTS/RUN_VERIFIED_REGRESSION.py | tee /tmp/s19-history.txt
+
+s20-ui / default / step 13 / exit 0
+set +e
+set -uo pipefail
+PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_AI/S20_AI_INTEGRATION_TEST.py 2>&1 | tee /tmp/s19-ai-integration.txt
+code=$?
+echo "AI integration exit ${code}" | tee -a /tmp/s19-ai-integration.txt
+exit "${code}"
+
+s20-ui / default / step 2 / exit 0
+echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum --check
+
+s20-ui / default / step 3 / exit 0
+python -m py_compile 03_ENGINE/S19_HUMAN_CLI.py 03_ENGINE/S19_HUMAN_ENGINE_ADAPTER.py 03_ENGINE/S17_S16_INTEGRATED_ENGINE.py 04_TESTS/S19/S19_INPUT_PATH_TESTS.py 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py
+
+s20-ui / default / step 4 / exit 0
+PYTHONPATH=03_ENGINE python 04_TESTS/S19/S19_INPUT_PATH_TESTS.py | tee /tmp/s19-input-path.txt
+
+s20-ui / default / step 5 / exit 0
+PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_SCENARIO_INPUT_TESTS.py | tee /tmp/s19-scenarios.txt
+
+s20-ui / default / step 6 / exit 0
+PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S17 python 04_TESTS/S19/S19_MILITARY_NUMERIC_PATH.py | tee /tmp/s19-military.txt
+
+s20-ui / default / step 7 / exit 0
+PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R1_LIVE_CHOICE_BOUNDARIES.py | tee /tmp/s19-r1-boundaries.txt
+
+s20-ui / default / step 8 / exit 0
+PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R2_TRANSACTION_SAFETY.py | tee /tmp/s19-r2-transaction.txt
+
+s20-ui / default / step 9 / exit 0
+PYTHONPATH=03_ENGINE:04_TESTS/S19 python 04_TESTS/S19/S19_R3_CONTINUATION_PARITY.py | tee /tmp/s19-r3-parity.txt
+
+ui3-recording / default / step 2 / exit 0
+python -m py_compile 03_ENGINE/S20_PLAYTEST_RECORDS.py 03_ENGINE/S20_WEB_SERVER.py 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py
+
+ui3-recording / default / step 3 / exit 0
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI3_RECORD_TEST.py | tee /tmp/s20-ui3-record.txt
+
+ui3-recording / default / step 4 / exit 0
+node --check 03_ENGINE/s20_ui/app.js
+
+ui4-full-match / default / step 2 / exit 0
+set -euo pipefail
+echo "56398e94cace2aae479176fa482fcbf9226f1596f885b4516997971dfaae8cd1  03_ENGINE/S17_S16_INTEGRATED_ENGINE.py" | sha256sum --check
+python -m py_compile 03_ENGINE/S20_RESULT_RESOLVER.py 03_ENGINE/S20_WEB_SERVER.py 03_ENGINE/S20_PLAYTEST_RECORDS.py 04_TESTS/S20_UI/S20_UI4_RESULT_RESOLVER_TEST.py 04_TESTS/S20_UI/S20_UI4_FULL_BROWSER_TEST.py
+node --check 03_ENGINE/s20_ui/app.js
+
+ui4-full-match / default / step 3 / exit 0
+set -euo pipefail
+PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI4_RESULT_RESOLVER_TEST.py 2>&1 | tee /tmp/ui4-resolver.txt
+
+ui4-full-match / default / step 5 / exit 0
+set +e
+set -uo pipefail
+mkdir -p ui4-ci-evidence
+failed=0
+for mode in NORMAL MILITARY TX; do
+  PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S19:04_TESTS/S17 python -u 04_TESTS/S20_UI/S20_UI4_FULL_BROWSER_TEST.py "${mode}" --output ui4-ci-evidence > "/tmp/ui4-${mode}.log" 2>&1
+  code=$?
+  echo "${mode} exit ${code}" | tee -a /tmp/ui4-status.txt
+  if [ "${code}" -ne 0 ]; then failed=1; tail -n 30 "/tmp/ui4-${mode}.log"; fi
+done
+exit "${failed}"
+
+ui4-full-match / default / step 6 / exit 0
+set -euo pipefail
+python - <<'PY'
+from pathlib import Path
+from PIL import Image
+import hashlib
+paths=sorted(Path("ui4-ci-evidence").glob("*.png"))
+assert len(paths)==27,len(paths)
+with open("/tmp/ui4-png-hashes.txt","w") as out:
+    for p in paths:
+        with Image.open(p) as image:
+            image.load()
+            assert image.size==(1920,1080),(p,image.size)
+        out.write(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}  1920x1080\n")
+PY
+
+ui4-full-match / default / step 7 / exit 0
+set +e
+set -o pipefail
+mkdir -p ai-ci-evidence
+(
+  set -e
+  printf 'Checkout '; git rev-parse HEAD
+  printf 'Tree '; git rev-parse 'HEAD^{tree}'
+  printf 'Parents '; git show -s --format=%P HEAD
+  python --version
+  python -m playwright --version
+  python -c 'from PIL import __version__; print("Pillow", __version__)'
+  cat /etc/os-release
+  git ls-files -z '03_ENGINE/*.py' '03_ENGINE/agents/S14_AGENTS.py' '03_ENGINE/s20_ui/*' '04_TESTS/S19/*.py' '04_TESTS/S20_AI/*.py' '04_TESTS/S20_UI/*.py' '.github/workflows/s20_ui.yml' | xargs -0 sha256sum
+) > ai-ci-evidence/source.txt || exit 1
+export PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S19:04_TESTS/S17:04_TESTS/S20_UI
+failed=0
+for mode in normal military; do
+  python -u 04_TESTS/S20_AI/S20_AI_BROWSER_TEST.py "${mode}" --output "ai-ci-evidence/${mode}" 2>&1 | tee "ai-ci-evidence/${mode}.log"
+  code=$?
+  echo "AI ${mode} exit ${code}" | tee -a ai-ci-evidence/status.txt
+  if [ "${code}" -ne 0 ]; then failed=1; fi
+done
+exit "${failed}"
+
+ui4-full-match / default / step 8 / exit 0
+python - <<'PY'
+import hashlib
+from pathlib import Path
+from PIL import Image
+
+root = Path("ai-ci-evidence")
+paths = sorted(root.glob("*/*.png"))
+with (root / "png-hashes.txt").open("w") as result:
+    for path in paths:
+        with Image.open(path) as image:
+            image.load()
+            assert image.size == (1920, 1080), (path, image.size)
+        print(hashlib.sha256(path.read_bytes()).hexdigest(),
+              path.relative_to(root), "1920x1080 decoded", file=result)
+assert sum(path.parent.name == "normal" for path in paths) == 6, paths
+assert sum(path.parent.name == "military" for path in paths) == 1, paths
+PY
+
+Legacy matches
+NORMAL exit 0
+MILITARY exit 0
+TX exit 0
+16/16 approved SHA plus rejected before/after SHA; historical 95 / 77 / SKIP 2 / BLOCKED 1.
+Legacy PNG full decode 27/27.
+
+s19-ai-integration.txt
+test_ag04_resume_with_distinct_deciders (__main__.MixedIntegration.test_ag04_resume_with_distinct_deciders) ... AG04 legal focused resume ['N03', 'N01'] 5773b7b18bf5bef7ec591c8020d6d58c766c1a780f434f5a19c168e1e4260b8c
+ok
+test_automatic_industry_pass_attribution (__main__.MixedIntegration.test_automatic_industry_pass_attribution) ... ok
+test_automatic_industry_without_input_sequence (__main__.MixedIntegration.test_automatic_industry_without_input_sequence) ... ok
+test_confirmed_policy_fault_then_stop (__main__.MixedIntegration.test_confirmed_policy_fault_then_stop) ... ok
+test_detached_allowlist (__main__.MixedIntegration.test_detached_allowlist) ... ok
+test_each_nation_draft_and_2h2ai (__main__.MixedIntegration.test_each_nation_draft_and_2h2ai) ... LOCAL_2H2AI 372 327 ee619bdf0351706945b05008dbf80935a343576ba91413444e346a4176f27526 b15e94c07e7c9c17ed6662898f92c89de2e708754bff44af0b9fb52896d9d269
+ok
+test_http_ownership_and_late_result (__main__.MixedIntegration.test_http_ownership_and_late_result) ... 127.0.0.1 - - [26/Nov/2026 11:48:33] "POST /api/start HTTP/1.1" 200 -
+ok
+test_legal_parent_resume_and_discard_owner (__main__.MixedIntegration.test_legal_parent_resume_and_discard_owner) ... Legal atomic oil, parent resume and discard d31110d0c39bb2166c29434cb705f38ce595a4922ecaf4ead569eab01a69d060
+ok
+test_oil_purchase_then_develop (__main__.MixedIntegration.test_oil_purchase_then_develop) ... Synthetic industry deficit f7c05945b565ea484eb58668444fb37e76c9b8d51b8ab658feee58e73b75f936
+ok
+test_policy_faults (__main__.MixedIntegration.test_policy_faults) ... ok
+test_real_normal_replay (__main__.MixedIntegration.test_real_normal_replay) ... NORMAL 385 323 306 Counter({'ACTION_AFTER': 98, 'ACTION_BEFORE': 97, 'ORDER': 18, 'VOTE_SIDE': 18, 'VOTE_BASE': 18, 'VOTE_EXTRA': 18, 'INDUSTRY': 18, 'ATOMIC': 13, 'TECH_LIVE': 5, 'OBJECTIVE': 3}) 751d49ec61726d25cb903e7f4e68154c95af30ef8d4af1d25b6e27223bd42ccb ee601a3c47d9ca236d8fa6a926210d80d2aedc07910e39f149c29f80600a08b9 9470f1d0ed9c5295d92c28cd3768e30c28df6ce1643538b35e2d6e8ddc28344e
+NORMAL 385 323 306 Counter({'ACTION_AFTER': 98, 'ACTION_BEFORE': 97, 'ORDER': 18, 'VOTE_SIDE': 18, 'VOTE_BASE': 18, 'VOTE_EXTRA': 18, 'INDUSTRY': 18, 'ATOMIC': 13, 'TECH_LIVE': 5, 'OBJECTIVE': 3}) 751d49ec61726d25cb903e7f4e68154c95af30ef8d4af1d25b6e27223bd42ccb ee601a3c47d9ca236d8fa6a926210d80d2aedc07910e39f149c29f80600a08b9 9470f1d0ed9c5295d92c28cd3768e30c28df6ce1643538b35e2d6e8ddc28344e
+ok
+test_real_policy_approval_windows (__main__.MixedIntegration.test_real_policy_approval_windows) ... POLICY APPROVAL ECON-GROWTH ACTION_BEFORE accepted 7
+POLICY APPROVAL TECH-INNOV ACTION_AFTER accepted 5
+POLICY APPROVAL POL-SPECIAL ATOMIC accepted 6
+POLICY APPROVAL ECON-MARKET-TAKEOVER ATOMIC accepted 6
+ok
+test_real_policy_atomic_oil_and_technology_parent (__main__.MixedIntegration.test_real_policy_atomic_oil_and_technology_parent) ... POLICY ATOMIC OIL AND TECH CHILD 4 5 08aa9763ff950da282ee9d9faea3278a1d3d889e2cb64541500acff3bb272c59
+ok
+test_repeat_engine_rejection_stops (__main__.MixedIntegration.test_repeat_engine_rejection_stops) ... ok
+test_stop_then_late_policy_exception (__main__.MixedIntegration.test_stop_then_late_policy_exception) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 70.430s
+
+OK
+AI integration exit 0
+
+normal.log
+Chromium 156.0.8078.79 normal
+PNG AI-menu.png 1920x1080 2a232cd2d76b5d1d9ed0dbc12085a54cc443549c55a5b3e45ba12d49bd58d1ef
+PNG AI-country.png 1920x1080 b14ec21598edd99c84b4963823263cc64884df85ce1cbc4206f710d4b8024379
+PNG AI-progress.png 1920x1080 d51183d124337265dd1ced8b12311386d1c15bd6fad4c6909df55c4c321ae83c
+PNG AI-objective.png 1920x1080 28add4c86eac0a5da204d6ebfb7edd8670c8d393d0c49344d17e1ebb4ed37bc9
+PNG AI-reloaded-action.png 1920x1080 204568e8ffdf6844c72b1b7f1a67f026d3e1a96c2a80810f13676c234e08f26a
+PNG AI-normal.png 1920x1080 b1d961f51e521a1269a5965518484a3552ad0782412a925060827cf7b82f4d6e
+NORMAL 79 385 751d49ec61726d25cb903e7f4e68154c95af30ef8d4af1d25b6e27223bd42ccb ee601a3c47d9ca236d8fa6a926210d80d2aedc07910e39f149c29f80600a08b9 9470f1d0ed9c5295d92c28cd3768e30c28df6ce1643538b35e2d6e8ddc28344e
+
+military.log
+Chromium 156.0.8078.79 military
+PNG AI-military.png 1920x1080 2787d8f0664074158268b277af5e608bede7cc07019f0d5934600b22d120b40c
+MILITARY replay prefix plus real final AI proposal b083775f9738c2b70915e644d34450b9d3c08b903c7172b8b967acfaf1b39b7d edd4c02cbd7bc5d7907b3f7418bfce73954718ea280efef8f5920a60a27f1b2a
+
+status.txt
+AI normal exit 0
+AI military exit 0
+
+png-hashes.txt
+2787d8f0664074158268b277af5e608bede7cc07019f0d5934600b22d120b40c military/AI-military.png 1920x1080 decoded
+b14ec21598edd99c84b4963823263cc64884df85ce1cbc4206f710d4b8024379 normal/AI-country.png 1920x1080 decoded
+2a232cd2d76b5d1d9ed0dbc12085a54cc443549c55a5b3e45ba12d49bd58d1ef normal/AI-menu.png 1920x1080 decoded
+b1d961f51e521a1269a5965518484a3552ad0782412a925060827cf7b82f4d6e normal/AI-normal.png 1920x1080 decoded
+28add4c86eac0a5da204d6ebfb7edd8670c8d393d0c49344d17e1ebb4ed37bc9 normal/AI-objective.png 1920x1080 decoded
+d51183d124337265dd1ced8b12311386d1c15bd6fad4c6909df55c4c321ae83c normal/AI-progress.png 1920x1080 decoded
+204568e8ffdf6844c72b1b7f1a67f026d3e1a96c2a80810f13676c234e08f26a normal/AI-reloaded-action.png 1920x1080 decoded

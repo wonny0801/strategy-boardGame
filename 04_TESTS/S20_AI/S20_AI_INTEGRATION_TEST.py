@@ -111,7 +111,9 @@ class MixedIntegration(unittest.TestCase):
                         self.assertEqual(parent["planned_quantity"], i["option"])
                     else:
                         self.assertEqual(parent["kind"], "VOTE_SIDE")
-            self.assertEqual(record["errors"], [])
+            self.assertEqual([e["kind"] for e in record["errors"]],
+                             ["OPERATOR_ABORT"] if replay else [])
+            self.assertEqual(record["checkpoint_kind"], "TERMINAL_ENGINE_BOUNDARY")
             used = {i["policy_id"]: {i2["option"].split()[1] for i2 in ai
                     if i2["policy_id"] == i["policy_id"] and str(i2["option"]).startswith("place ")}
                     for i in ai}
@@ -122,6 +124,11 @@ class MixedIntegration(unittest.TestCase):
                   record["state_sha256"], record["event_sha256"], record["ai_decision_sha256"])
             logs.append(tuple(record[k] for k in ("state_sha256", "event_sha256", "ai_decision_sha256")))
         self.assertEqual(logs[0], logs[1])
+        self.assertEqual(logs[0], (
+            "751d49ec61726d25cb903e7f4e68154c95af30ef8d4af1d25b6e27223bd42ccb",
+            "ee601a3c47d9ca236d8fa6a926210d80d2aedc07910e39f149c29f80600a08b9",
+            "9470f1d0ed9c5295d92c28cd3768e30c28df6ce1643538b35e2d6e8ddc28344e",
+        ))
 
     def test_each_nation_draft_and_2h2ai(self):
         positions = set()
@@ -163,6 +170,10 @@ class MixedIntegration(unittest.TestCase):
                  if i["input_source"] == "TEST_AUTOMATION"}
         self.assertEqual(set(human), {"N02", "N04"})
         self.assertEqual(len(set(human.values())), 2)
+        self.assertEqual((record["state_sha256"], record["event_sha256"]), (
+            "ee619bdf0351706945b05008dbf80935a343576ba91413444e346a4176f27526",
+            "b15e94c07e7c9c17ed6662898f92c89de2e708754bff44af0b9fb52896d9d269",
+        ))
         print("LOCAL_2H2AI", len(record["inputs"]), len(record["events"]),
               record["state_sha256"], record["event_sha256"])
 
@@ -389,15 +400,272 @@ class MixedIntegration(unittest.TestCase):
         def reject_ai(game, n, *args, **kwargs):
             return False if n != "N01" else original(game, n, *args, **kwargs)
 
-        with patch.object(S19HumanGame, "place", reject_ai):
+        confirmed = Event()
+
+        def stop():
+            if confirmed.wait(10):
+                session.abort()
+
+        stopper = Thread(target=stop, daemon=True)
+        with patch.object(S19HumanGame, "place", reject_ai), self.pause_at_fault(session, confirmed):
+            stopper.start()
             session.start(["N01"])
             record = drive(session)
+            stopper.join(5)
+        self.assertTrue(confirmed.is_set())
+        self.assertEqual([e["kind"] for e in record["errors"]],
+                         ["ENGINE_REJECTED", "ENGINE_REJECTED", "AI_POLICY_FAILURE", "OPERATOR_ABORT"])
         self.assertEqual(record["outcome"], "BLOCKED")
         self.assertEqual(record["reason"], "Engine repeatedly rejected AI inputs")
         rejected = [i for i in record["inputs"] if i["engine_outcome"] == "ENGINE_REJECTED"]
         self.assertEqual(len(rejected), 2)
         self.assertTrue(all(i["input_source"] == "AI_POLICY" for i in rejected))
         self.assertEqual(record["checkpoint_kind"], "COMPLETED_ENGINE_SUBMIT_BOUNDARY")
+
+    def pause_at_fault(self, session, confirmed):
+        original = session._confirm_policy_failure
+
+        def confirm(reason, **kwargs):
+            failure = original(reason, **kwargs)
+            confirmed.set()
+            self.assertTrue(session.cv.wait_for(lambda: session.stop_requested, 10))
+            return failure
+
+        return patch.object(session, "_confirm_policy_failure", confirm)
+
+    def test_confirmed_policy_fault_then_stop(self):
+        def crash(*_):
+            raise ValueError("test policy exception")
+
+        for proposal, deadline, expected in (
+            (crash, 3, "AI policy returned no valid proposal"),
+            (lambda *_: None, 3, "AI policy returned no valid proposal"),
+            (None, .05, "AI decision timed out"),
+        ):
+            with self.subTest(expected=expected, proposal=proposal):
+                session = self.session()
+                confirmed, release = Event(), Event()
+                _, draft, _ = mixed_setup(session.seed, ["N01"], session.record.participants)
+                human = next(n for n in NAMES if n != draft[0])
+                try:
+                    with self.pause_at_fault(session, confirmed), \
+                            patch.object(web, "AI_TIMEOUT_SECONDS", deadline), \
+                            patch.object(BrowserPolicy, "propose", proposal or (lambda *_: release.wait(10))):
+                        session.start([human])
+                        self.assertTrue(confirmed.wait(10))
+                        pending = session.pending
+                        controller = session.controllers[pending["actor"]]
+                        self.assertTrue(session.abort("test concurrent stop"))
+                    record = drive(session)
+                    self.assertEqual((record["outcome"], record["reason"], record["checkpoint_kind"]),
+                                     ("BLOCKED", expected, "NO_ENGINE"))
+                    self.assertEqual([e["kind"] for e in record["errors"]],
+                                     ["AI_POLICY_FAILURE", "OPERATOR_ABORT"])
+                    self.assertEqual(record["errors"][0]["prompt_id"], pending["id"])
+                    self.assertFalse(session._accept_policy(pending, controller, None, None, 0))
+                    self.assertEqual(record["inputs"], [])
+                    path = Path(session.record.path)
+                    before = path.stat().st_mtime_ns, path.read_bytes()
+                    session._finish("aborted", "ABORTED", checkpoint=None)
+                    self.assertEqual((path.stat().st_mtime_ns, path.read_bytes()), before)
+                finally:
+                    release.set()
+
+    def test_stop_then_late_policy_exception(self):
+        session = self.session()
+        entered, release, delivered = Event(), Event(), Event()
+        original = session._accept_policy
+        result = []
+
+        def crash(*_):
+            entered.set()
+            release.wait(10)
+            raise ValueError("late")
+
+        def accept(*args, **kwargs):
+            result.append(original(*args, **kwargs))
+            delivered.set()
+            return result[-1]
+
+        _, draft, _ = mixed_setup(session.seed, ["N01"], session.record.participants)
+        human = next(n for n in NAMES if n != draft[0])
+        with patch.object(BrowserPolicy, "propose", crash), patch.object(session, "_accept_policy", accept):
+            try:
+                session.start([human])
+                self.assertTrue(entered.wait(5))
+                session.abort()
+            finally:
+                release.set()
+            self.assertTrue(delivered.wait(5))
+        record = drive(session)
+        self.assertEqual((record["outcome"], record["inputs"], result), ("ABORTED", [], [False]))
+        self.assertEqual([e["kind"] for e in record["errors"]], ["OPERATOR_ABORT"])
+        self.assertEqual(record["checkpoint_kind"], "NO_ENGINE")
+
+    def test_automatic_industry_pass_attribution(self):
+        for first, humans in (("HUMAN", ["N03", "N02"]), ("AI", ["N01", "N04"])):
+            with self.subTest(previous=first):
+                scenario = Scenario("OIL")
+                scenario.rejected_wrong_actor = True
+                legacy, game, _ = new_game(19331, scenario)
+                one_round(legacy, game, with_agenda=False)
+                legacy.agenda(game)
+                # Synthetic levels in a genuine industry phase. Exercise two consecutive
+                # automatic passes between real prompts, reversing each prompt's owner type.
+                game.industry_levels.update(N04=5, N02=5)
+                for n in NAMES:
+                    game.p(n).G = game.p(n).O = 0
+                self.assertEqual(game.order, ["N03", "N04", "N02", "N01"])
+                session = self.session(19331)
+
+                def play(mixed):
+                    mixed.industry(game)
+                    session.abort()
+                    return game
+
+                with patch.object(session, "play", play):
+                    session.start(humans)
+                    record = drive(session)
+                first_input, last_input = record["inputs"]
+                self.assertEqual([i["engine_event_actor"] for i in (first_input, last_input)], ["N03", "N01"])
+                self.assertEqual(first_input["input_source"], "AI_POLICY" if first == "AI" else "TEST_AUTOMATION")
+                self.assertNotEqual(first_input["input_source"], last_input["input_source"])
+                passes = [e for e in record["events"] if e["action"] == "INDUSTRY_PASS"]
+                self.assertEqual([e["player"] for e in passes], game.order)
+                self.assertEqual([e["engine_event_actor"] for e in record["automatic_events"]], ["N04", "N02"])
+                self.assertEqual([e["engine_event_step"] for e in record["automatic_events"]],
+                                 [e["step"] for e in passes[1:3]])
+                self.assertEqual([i["engine_outcome"] for i in record["inputs"]], ["ENGINE_ACCEPTED"]*2)
+                self.assertEqual([i["engine_event_step"] for i in record["inputs"]], [passes[0]["step"], passes[-1]["step"]])
+                self.assertEqual(digest(record["events"]), record["event_sha256"])
+                self.assertEqual(digest(record["game_state"]), record["state_sha256"])
+
+    def test_automatic_industry_without_input_sequence(self):
+        scenario = Scenario("OIL")
+        scenario.rejected_wrong_actor = True
+        legacy, game, _ = new_game(19331, scenario)
+        one_round(legacy, game, with_agenda=False)
+        legacy.agenda(game)
+        game.industry_levels.update(dict.fromkeys(NAMES, 5))
+        session = self.session(19331)
+
+        def play(mixed):
+            mixed.industry(game)
+            session.abort()
+            return game
+
+        with patch.object(session, "play", play):
+            session.start(["N01"])
+            record = drive(session)
+        self.assertEqual(record["outcome"], "ABORTED")
+        self.assertEqual(record["inputs"], [])
+        self.assertEqual([e["engine_event_actor"] for e in record["automatic_events"]], game.order)
+        self.assertEqual(sum(e["action"] == "INDUSTRY_PASS" for e in record["events"]), 4)
+        self.assertEqual(record["checkpoint_kind"], "TERMINAL_ENGINE_BOUNDARY")
+
+    def test_real_policy_approval_windows(self):
+        scenarios = (
+            ("ECON-GROWTH", "ACTION_BEFORE"),
+            ("TECH-INNOV", "ACTION_AFTER"),
+            ("POL-SPECIAL", "ATOMIC"),
+            ("ECON-MARKET-TAKEOVER", "ATOMIC"),
+        )
+        for action, window in scenarios:
+            with self.subTest(action=action, window=window):
+                game = S19HumanGame(seed=19332)
+                game.r = 3
+                game.start_round(order_choices=dict(zip(NAMES, (1, 2, 3, 4))))
+                for n in NAMES[1:]:
+                    game.p(n).workers = 0
+                p = game.p("N01")
+                # Synthetic affordability and thresholds. Reserve via the original
+                # placement boundary, then submit actual policy approvals.
+                p.G, p.O, p.P, p.Q, p.R, p.B = 500, 20, 95, 115, 160, 61
+                game.refresh()
+                self.assertIn(action, game.legal_actions("N01"))
+                self.assertTrue(game.place("N01", action))
+                if window != "ACTION_AFTER":
+                    game.finish_action("N01")
+                session = self.session(19332)
+                original = game.approve
+                rejected_snapshots = []
+
+                def reject_first(n, option, boundary=None):
+                    if action == "ECON-GROWTH" and not rejected_snapshots:
+                        before = game.snap()
+                        result = original(n, option, boundary="action_after")
+                        rejected_snapshots.extend((digest(before), digest(game.snap())))
+                        return result
+                    return original(n, option, boundary=boundary)
+
+                def play(mixed):
+                    mixed.public(game)
+                    if window == "ACTION_AFTER":
+                        mixed.post_action(game, "N01")
+                    elif window == "ATOMIC":
+                        self.assertTrue(game.place("N01", "ECON-H-CASH", boundary_hook=mixed.atomic_boundary))
+                        game.finish_action("N01")
+                    else:
+                        mixed.actions(game)
+                    session.abort()
+                    return game
+
+                with patch.object(game, "approve", reject_first), patch.object(session, "play", play):
+                    session.start(["N04"])
+                    record = drive(session)
+                approvals = [e for e in record["events"] if e["action"] == "APPROVE_"+action]
+                legal, = [e for e in approvals if e["legality"]]
+                accepted, = [i for i in record["inputs"] if i["engine_event_step"] == legal["step"]]
+                self.assertEqual((accepted["kind"], accepted["input_source"], accepted["engine_event_actor"]),
+                                 (window, "AI_POLICY", "N01"))
+                self.assertIn(action, record["game_state"]["closed"])
+                self.assertEqual(len(approvals), 2 if action == "ECON-GROWTH" else 1)
+                if rejected_snapshots:
+                    self.assertEqual(*rejected_snapshots)
+                    error, = [e for e in record["errors"] if e["kind"] == "ENGINE_REJECTED"]
+                    self.assertEqual(error["followup_legal_input_sequence"], accepted["sequence"])
+                print("POLICY APPROVAL", action, window, "accepted", legal["step"])
+
+    def test_real_policy_atomic_oil_and_technology_parent(self):
+        game = S19HumanGame(seed=19351)
+        game.start_round(order_choices=dict(zip(NAMES, (2, 3, 4, 1))))
+        p = game.p("N04")
+        # Synthetic upkeep deficit and a reachable tier crossing. TECH-H is
+        # legal, and every child runs through the real policy and S19 boundary.
+        p.G, p.O, p.B, p.R = 400, 0, 41, 10
+        game.refresh()
+        session = self.session(19351)
+
+        def play(mixed):
+            mixed.public(game)
+            game._human_decision_provider = mixed.live_tech_choice
+            self.assertIn("TECH-H", game.legal_actions("N04"))
+            mixed.decide("N04", "ACTION_BEFORE", "Focused TECH-H placement", ["place TECH-H"])
+            self.assertTrue(mixed.submit(game, "place", "N04", "TECH-H", boundary_hook=mixed.atomic_boundary))
+            game.finish_action("N04")
+            session.abort()
+            return game
+
+        with patch.object(session, "play", play):
+            session.start(["N01"])
+            record = drive(session)
+        self.assertEqual(record["outcome"], "ABORTED")
+        parent, buy, quantity, cont, child = record["inputs"]
+        self.assertEqual([i["kind"] for i in (parent, buy, quantity, cont, child)],
+                         ["ACTION_BEFORE", "ATOMIC", "OIL_QUANTITY", "ATOMIC", "TECH_LIVE"])
+        self.assertTrue(all(i["input_source"] == "AI_POLICY" for i in record["inputs"]))
+        self.assertEqual((buy["option"], quantity["option"], cont["option"]),
+                         ("purchase oil", game.oil_cost(p.B), "continue action"))
+        self.assertEqual(quantity["parent_sequence"], buy["sequence"])
+        self.assertEqual([i["parent_sequence"] for i in (buy, cont, child)], [parent["sequence"]]*3)
+        oil, = [e for e in record["events"] if e["action"] == "PURCHASE_OIL"]
+        self.assertIn("between_completed_atoms", oil["legal_boundaries"])
+        self.assertEqual(quantity["engine_event_step"], oil["step"])
+        self.assertEqual(child["engine_event_step"], parent["engine_event_step"])
+        event = next(e for e in record["events"] if e["step"] == child["engine_event_step"])
+        self.assertIn(["CLAIM", child["option"].split()[0]], event["atoms"])
+        self.assertEqual((child["engine_event_actor"], child["decision_owner"]), ("N04", "N04"))
+        print("POLICY ATOMIC OIL AND TECH CHILD", oil["step"], event["step"], record["event_sha256"])
 
     def test_detached_allowlist(self):
         game = S19HumanGame(seed=19341)

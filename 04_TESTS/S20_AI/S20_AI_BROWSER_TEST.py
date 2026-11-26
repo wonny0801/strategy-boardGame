@@ -114,6 +114,11 @@ def normal(page, session, output):
     assert sum(e["action"] == "FINAL_6R" for e in record["events"]) == 1
     receipts = [i for i in record["inputs"] if i["input_receipt"]]
     assert len(receipts) == human_count and all(i["input_source"] == "TEST_AUTOMATION" for i in receipts)
+    assert (record["state_sha256"], record["event_sha256"], record["ai_decision_sha256"]) == (
+        "751d49ec61726d25cb903e7f4e68154c95af30ef8d4af1d25b6e27223bd42ccb",
+        "ee601a3c47d9ca236d8fa6a926210d80d2aedc07910e39f149c29f80600a08b9",
+        "9470f1d0ed9c5295d92c28cd3768e30c28df6ce1643538b35e2d6e8ddc28344e",
+    )
     print("NORMAL", human_count, len(record["inputs"]), record["state_sha256"],
           record["event_sha256"], record["ai_decision_sha256"])
 
@@ -181,6 +186,8 @@ def military(page, session, output):
     capture(page, output, "AI-military")
     record = json.loads(Path(session.record.path).read_text())
     assert record["outcome"] == "MILITARY"
+    assert [e["kind"] for e in record["errors"]] == ["OPERATOR_ABORT"]
+    assert record["checkpoint_kind"] == "TERMINAL_ENGINE_BOUNDARY"
     assert record["state_sha256"] == digest(expected.snap())
     assert record["event_sha256"] == digest(expected.events)
     assert record["events"][-1]["action"] == "MILITARY_AUTO_END"

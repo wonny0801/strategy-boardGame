@@ -247,7 +247,8 @@ class MixedDecisionRouter:
             p=game.p(n);level=game.industry_levels[n]
             self.public(game)
             if level >= 5:
-                self.submit(game,"industry_pass",n)
+                if not self.submit(game, "industry_pass", n, automatic=True):
+                    raise Blocked("Automatic industry pass rejected")
                 continue
             gold,oil,inf,vp=INDUSTRY[level]
             gold=max(0,gold-(20 if game.agenda_01 else 0))

@@ -137,7 +137,9 @@ class MixedIntegration(unittest.TestCase):
                 self.assertEqual([n for n in NAMES if view["controllers"][n] == "HUMAN"], [nation])
                 ai_seeds = {c.policy_seed for c in session.controllers.values() if c.policy_seed}
                 self.assertEqual(len(ai_seeds | {seed, session.record.mixed_setup["operator_only_draft_seed"]}), 5)
-                self.assertEqual(session.choose(dict(p, index=0), automation=True), 200)
+                index = len(p["options"])-1
+                self.assertEqual(p["options"][index], "NO-%02d" % (int(nation[-1])+4))
+                self.assertEqual(session.choose(dict(p, index=index), automation=True), 200)
                 order_prompt = get_prompt(session, p["id"])
                 self.assertEqual((order_prompt["actor"], order_prompt["kind"]), (nation, "ORDER"))
                 expected_rng = S19HumanGame(seed=seed, draft=view["draft"],
@@ -189,9 +191,16 @@ class MixedIntegration(unittest.TestCase):
                 self.assertTrue(entered.wait(5))
                 p = session.snapshot()["choice"]
                 self.assertEqual(p["controller"], "AI")
+                pending = session.pending
+                correct = session.controllers[p["actor"]]
+                wrong = next(c for c in session.controllers.values()
+                             if c.controller_type == "AI" and c != correct)
+                proposal = ChoiceProposal(0, correct.policy_id, correct.policy_version, "OBJECTIVE")
+                self.assertFalse(session._accept_policy(pending, wrong, proposal, None, 0))
                 forged = dict(p, index=0, controller="HUMAN", source="AI_POLICY", owner=human)
                 self.assertEqual(post(server, "/api/choice", forged, session.token), 409)
                 self.assertTrue(session.abort())
+                self.assertFalse(session._accept_policy(pending, correct, proposal, None, 0))
                 release.set()
                 self.assertTrue(exited.wait(5))
                 self.assertEqual((session.status, session.record.inputs), ("aborted", []))

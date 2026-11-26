@@ -1,0 +1,7 @@
+2787d8f0664074158268b277af5e608bede7cc07019f0d5934600b22d120b40c  r4-evidence/AI-military.png  1920x1080 decoded
+b14ec21598edd99c84b4963823263cc64884df85ce1cbc4206f710d4b8024379  r4-evidence/AI-country.png  1920x1080 decoded
+2a232cd2d76b5d1d9ed0dbc12085a54cc443549c55a5b3e45ba12d49bd58d1ef  r4-evidence/AI-menu.png  1920x1080 decoded
+b1d961f51e521a1269a5965518484a3552ad0782412a925060827cf7b82f4d6e  r4-evidence/AI-normal.png  1920x1080 decoded
+28add4c86eac0a5da204d6ebfb7edd8670c8d393d0c49344d17e1ebb4ed37bc9  r4-evidence/AI-objective.png  1920x1080 decoded
+d51183d124337265dd1ced8b12311386d1c15bd6fad4c6909df55c4c321ae83c  r4-evidence/AI-progress.png  1920x1080 decoded
+204568e8ffdf6844c72b1b7f1a67f026d3e1a96c2a80810f13676c234e08f26a  r4-evidence/AI-reloaded-action.png  1920x1080 decoded

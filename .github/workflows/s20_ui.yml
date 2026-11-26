@@ -3,8 +3,12 @@ on:
   pull_request:
     paths:
       - '03_ENGINE/S20_WEB_SERVER.py'
+      - '03_ENGINE/S20_AI_*.py'
+      - '03_ENGINE/S20_PLAYTEST_RECORDS.py'
       - '03_ENGINE/s20_ui/**'
       - '04_TESTS/S20_UI/**'
+      - '04_TESTS/S20_AI/**'
+      - '05_EXPERIMENTS/S20_AI/**'
       - '.github/workflows/s20_ui.yml'
       - '05_EXPERIMENTS/S20_UI/**'
   workflow_dispatch:
@@ -13,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        shell: bash
+        shell: bash -e -o pipefail {0}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +46,14 @@ jobs:
         run: PYTHONPATH=03_ENGINE python 04_TESTS/S17/S17_R2_ATOMIC_AND_MUTATION_TESTS.py | tee /tmp/s19-s17-r2.txt
       - name: S13 and S13B historical regression
         run: python 04_TESTS/RUN_VERIFIED_REGRESSION.py | tee /tmp/s19-history.txt
+      - name: Mixed AI integration and focused boundaries
+        run: |
+          set +e
+          set -uo pipefail
+          PYTHONPATH=03_ENGINE:04_TESTS/S19 python -u 04_TESTS/S20_AI/S20_AI_INTEGRATION_TEST.py 2>&1 | tee /tmp/s19-ai-integration.txt
+          code=$?
+          echo "AI integration exit ${code}" | tee -a /tmp/s19-ai-integration.txt
+          exit "${code}"
       - name: Upload S19 test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -54,7 +66,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        shell: bash
+        shell: bash -e -o pipefail {0}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        shell: bash
+        shell: bash -e -o pipefail {0}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -145,7 +157,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        shell: bash
+        shell: bash -e -o pipefail {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -162,12 +174,14 @@ jobs:
           set -euo pipefail
           PYTHONPATH=03_ENGINE python -u 04_TESTS/S20_UI/S20_UI4_RESULT_RESOLVER_TEST.py 2>&1 | tee /tmp/ui4-resolver.txt
       - name: Install Chromium
+        id: chromium
         run: |
           set -euo pipefail
           python -m pip install playwright==1.51.0 pillow
           python -m playwright install --with-deps chromium
       - name: Actual Chromium sequential three full matches
         run: |
+          set +e
           set -uo pipefail
           mkdir -p ui4-ci-evidence
           failed=0
@@ -195,6 +209,52 @@ jobs:
                       assert image.size==(1920,1080),(p,image.size)
                   out.write(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}  1920x1080\n")
           PY
+      - name: Actual Chromium AI normal and military matches
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: |
+          set +e
+          set -o pipefail
+          mkdir -p ai-ci-evidence
+          (
+            set -e
+            printf 'Checkout '; git rev-parse HEAD
+            printf 'Tree '; git rev-parse 'HEAD^{tree}'
+            printf 'Parents '; git show -s --format=%P HEAD
+            python --version
+            python -m playwright --version
+            python -c 'from PIL import __version__; print("Pillow", __version__)'
+            cat /etc/os-release
+            git ls-files -z '03_ENGINE/*.py' '03_ENGINE/agents/S14_AGENTS.py' '03_ENGINE/s20_ui/*' '04_TESTS/S19/*.py' '04_TESTS/S20_AI/*.py' '04_TESTS/S20_UI/*.py' '.github/workflows/s20_ui.yml' | xargs -0 sha256sum
+          ) > ai-ci-evidence/source.txt || exit 1
+          export PYTHONPATH=03_ENGINE:03_ENGINE/agents:04_TESTS/S19:04_TESTS/S17:04_TESTS/S20_UI
+          failed=0
+          for mode in normal military; do
+            python -u 04_TESTS/S20_AI/S20_AI_BROWSER_TEST.py "${mode}" --output "ai-ci-evidence/${mode}" 2>&1 | tee "ai-ci-evidence/${mode}.log"
+            code=$?
+            echo "AI ${mode} exit ${code}" | tee -a ai-ci-evidence/status.txt
+            if [ "${code}" -ne 0 ]; then failed=1; fi
+          done
+          exit "${failed}"
+      - name: Fully decode and hash AI PNG
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path("ai-ci-evidence")
+          paths = sorted(root.glob("*/*.png"))
+          with (root / "png-hashes.txt").open("w") as result:
+              for path in paths:
+                  with Image.open(path) as image:
+                      image.load()
+                      assert image.size == (1920, 1080), (path, image.size)
+                  print(hashlib.sha256(path.read_bytes()).hexdigest(),
+                        path.relative_to(root), "1920x1080 decoded", file=result)
+          assert sum(path.parent.name == "normal" for path in paths) == 6, paths
+          assert sum(path.parent.name == "military" for path in paths) == 1, paths
+          PY
       - name: Upload safe full-game verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -208,4 +268,7 @@ jobs:
             /tmp/ui4-TX.log
             /tmp/ui4-png-hashes.txt
             ui4-ci-evidence/*.png
+            ai-ci-evidence/*.log
+            ai-ci-evidence/*.txt
+            ai-ci-evidence/*/*.png
           if-no-files-found: warn

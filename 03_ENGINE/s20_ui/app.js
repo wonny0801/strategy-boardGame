@@ -19,11 +19,12 @@ const choiceLabel=o=>{if(typeof o!=="string")return String(o);if(isPlace(o))retu
   const g=setup.objectives[o];
   return o+" · "+g.description+" · 달성시 "+g.final_vp+"VP · 기본 시작 "+g.initial_base_vp+"VP + 드래프트 순위 보정";
  }if(o.startsWith("purchase oil"))return "원유 구매 · "+o;if(o.startsWith("approve "))return "업적 승인 · "+o;if(o==="finish action")return "행동 종료";if(o==="continue action")return "계속 진행";return o};
+let selectedNation=null;
 let view=null,busy=false,tab="게임판",last="",detailNation=null,boardGroup="경제",choicePage=0;
 const PAGE_SIZE=8;
 const catalog=()=>view?.state?.public_catalog||{};
 const choice=()=>view?.choice;
-const livePlacementIndexes=()=>new Map((choice()?.options||[]).map((o,i)=>[placeId(o),i]).filter(([a])=>a));
+const livePlacementIndexes=()=>new Map((choice()?.controller==="AI"?[]:choice()?.options||[]).map((o,i)=>[placeId(o),i]).filter(([a])=>a));
 function appendRows(node,entries){for(const [k,v] of entries){const p=el("p");p.append(el("strong",k+" : "),el("span",fmt(v)));node.append(p)}return node}
 function section(parent,title,entries){const area=el("section",undefined,"detail-section");area.append(el("h3",title));appendRows(area,entries);parent.append(area);return area}
 function detail(n){
@@ -71,15 +72,23 @@ async function post(path,data){
  }catch(e){$("transport-notice").textContent="서버 연결 오류";}
  finally{await refresh();busy=false;render();if(view.choice?.id!==data.id||view.status!=="running")$("transport-notice").textContent="";}
 }
-function choose(id,index){if(!busy&&view.choice?.id===id)post("/api/choice",{id,index});}
+function choose(id,index){
+ const c=view.choice;
+ if(!busy&&c?.id===id&&c.controller!=="AI")post("/api/choice",{id,index,revision:c.revision,generation:c.generation});
+}
 function choiceButton(o,i,c){const b=button(choiceLabel(o),()=>choose(c.id,i),busy);b.dataset.optionIndex=String(i);b.dataset.promptId=c.id;return b}
 function renderChoices(){
  const c=view.choice,choices=$("choices");choices.dataset.promptId=c?.id||"";
  const prompt=$("prompt");
+ if(c?.controller==="AI"){
+  prompt.textContent=c.actor+" · AI 선택 중";
+  choices.replaceChildren();
+  return;
+ }
  if(c){
   prompt.replaceChildren(el("span",c.caption)," · "+(c.actor||"공통/미지정")+" · "+(c.actor_source||"원본 prompt"));
  }else{
-  prompt.textContent=view.status==="blocked"?"세션 중단 — 서버 로그 확인":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기";
+  prompt.textContent=view.status==="blocked"?(view.match?.mode!=="MANUAL"?"AI 대전 중단 · 운영자 기록을 확인하세요":"세션 중단 — 서버 로그 확인"):view.status==="aborted"?"게임을 안전하게 중단했습니다":view.status==="ended"?"게임 종료 "+view.state.ended:"선택 대기";
  }
  const cap=c?.caption||"";
  const specialized=(tab==="기술"&&cap.includes("technology tier"))||
@@ -101,7 +110,7 @@ function renderChoices(){
 
 /* S20-UI-3: decisions are derived exclusively from the live engine prompt. */
 function decisionCards(parent, heading, predicate, describe) {
- const c=choice(), opts=c?.options||[];
+ const c=choice(), opts=c?.controller==="AI"?[]:c?.options||[];
  const matches=opts.map((option,index)=>({option,index})).filter(({option})=>predicate(option,c));
  if(!matches.length)return false;
  const region=el("section",undefined,"specialized-decisions");
@@ -120,7 +129,7 @@ function decisionCards(parent, heading, predicate, describe) {
  region.append(cards);parent.append(region);return true;
 }
 function setupDecisions(parent){
- const c=choice();if(!c)return;
+ const c=choice();if(!c||c.controller==="AI")return;
  const caption=c.caption||"",setup=view.setup_catalog||{};
  let title=null,values=[];
  if(caption.includes("Draft next nation")){
@@ -158,7 +167,7 @@ function setupDecisions(parent){
  region.append(grid);parent.append(region);
 }
 function technologyDecisions(parent){
- const c=choice();if(!c?.caption?.includes("technology tier"))return;
+ const c=choice();if(c?.controller==="AI"||!c?.caption?.includes("technology tier"))return;
  const m=c.caption.match(/tier (\d+)/), tier=Number(m?.[1]||0);
  const cards=(catalog().technology_tiers||[]).find(t=>t.tier===tier)?.cards||[];
  decisionCards(parent,"기술 "+tier+"단계 실제 선택",()=>true,o=>{
@@ -168,7 +177,7 @@ function technologyDecisions(parent){
  });
 }
 function politicalDecisions(parent){
- const c=choice();if(!c)return;
+ const c=choice();if(!c||c.controller==="AI")return;
  const cap=c.caption||"";
  if(cap.includes("vote on")){
   decisionCards(parent,"정치 투표",o=>o==="FOR"||o==="AGAINST",o=>({title:o==="FOR"?"찬성 FOR":"반대 AGAINST",detail:"투표 결과는 엔진이 확정하며 미공개 중간 집계는 표시하지 않습니다."}));
@@ -305,7 +314,7 @@ function render(){
  Object.entries(s.players||{}).sort(([a],[b])=>a.localeCompare(b)).forEach(([n,p],i)=>{
   const a=el("article");a.dataset.nation=n;a.style.borderColor=colors[i];a.dataset.active=String(s.turn===n);a.dataset.decider=String(c?.actor===n);a.classList.toggle("decider",c?.actor===n);
   const title=button(["◆","●","▲","■"][i]+" "+n,()=>detail(n));title.className="nation-title";
-  a.append(title,el("small",(s.turn===n?"현재 행동국 ":"")+(c?.actor===n?"실제 결정권자":"")));
+  a.append(title,el("small",(view.match?.controllers?.[n]||"HUMAN")+" · "+(s.turn===n?"현재 행동국 ":"")+(c?.actor===n?"실제 결정권자":"")));
   const stats=el("div",undefined,"stats");for(const k of ["VP","G","O","P","workers","temp","M","R"])stats.append(el("span",labels[k]+" "+fmt(p[k])));
   stats.append(el("span","산업 "+fmt(s.industry_levels?.[n])));a.append(stats);$("nations").append(a);
  });
@@ -315,8 +324,28 @@ function render(){
   renderChoices();
   return;
  }
- if(view.status==="menu"){$("board").append(el("p","4인 고정 · 6라운드 · 로컬 공유 화면 · 서버 재시작 복구 미지원 · 시험 프로필 "+(view.setup_catalog?.match?.profile||"미확인")));$("board").append(button("새 게임 시작",()=>post("/api/start",{}),busy));}
- else if(tab==="게임판"){setupDecisions($("board"));board();}
+ if(view.status==="menu"){
+  const board=$("board");
+  board.append(button("새 게임 시작",()=>post("/api/start",{}),busy));
+  board.append(el("p","4인 수동 플레이"),el("h3","싱글플레이 AI 대전"));
+  const seats=el("div",undefined,"specialized-grid");
+  for(const n of Object.keys(view.setup_catalog.nations)){
+   const seat=button(n,()=>{selectedNation=n;render()},busy);
+   seat.classList.toggle("active",n===selectedNation);
+   seat.setAttribute("aria-pressed",String(n===selectedNation));seats.append(seat);
+  }
+  board.append(seats,el("p",selectedNation?"선택 국가 "+selectedNation:"조작할 국가를 선택하세요"),
+   button("AI 대전 시작",()=>post("/api/start",{mode:"SINGLE_PLAYER",nation:selectedNation}),busy||!selectedNation));
+ }
+ else if(tab==="게임판"){
+  if(view.match?.draft){
+   const match=view.match;
+   $("board").append(el("p","드래프트 순서 · "+match.draft.map(n=>n+" "+match.controllers[n]+
+    (match.initial_vp[n]===undefined?"":" · 시작 "+match.initial_vp[n]+" VP")).join(" → ")));
+  }
+  setupDecisions($("board"));board();
+ }
+
  else if(tab==="거래소"){
   const m=catalog().market_acquisition||{};
   section($("board"),"거래소 현황",[["소유국",s.market_owner||"없음"],["누적 수수료 U",s.U],["거래소 인수 조건",m.description||"정보 미제공"],["수수료 정산",m.fee_rule||"정보 미제공"],["인수 가능 상태",m.available?"현재 미인수 (예약·승인 조건은 엔진 확인)":"이미 인수됨"]]);

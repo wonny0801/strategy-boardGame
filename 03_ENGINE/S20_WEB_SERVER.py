@@ -1,6 +1,7 @@
 """Local pass-and-play web bridge. No rules implemented in HTTP handlers."""
 import argparse
 import copy
+from dataclasses import asdict, replace
 import os
 import signal
 import json
@@ -12,6 +13,12 @@ from pathlib import Path
 from S20_PLAYTEST_RECORDS import Record, ACTIVE_TRIAL_PROFILE
 from S20_RESULT_RESOLVER import resolve_normal, unresolved
 from S19_HUMAN_CLI import Terminal, S19HumanGame, NAMES, GENERAL, BASICS, APPROVALS, NU_EFFECTS, TECH, THRESHOLDS, INDUSTRY, action_description
+
+from S20_AI_CONTROLLERS import ChoiceProposal, Controller, mixed_setup
+from S20_AI_POLICY_BRIDGE import BrowserPolicy, observe
+from S20_AI_PROMPT_ROUTER import MixedDecisionRouter
+
+AI_TIMEOUT_SECONDS = 3
 
 ASSETS = Path(__file__).with_name("s20_ui")
 PLAYER_FIELDS = ("initial_vp","G","O","VP","P","B","M","R","Q","S","C","D","I","workers","temp","objective","used","claimed","rate","final_breakdown")
@@ -351,10 +358,11 @@ class BrowserTerminal(Terminal):
         self.feedback = ""
         self.last_rejection = None  # operator/test only; never serialized
 
-    def submit(self, game, method, *args, **kwargs):
+    def submit(self, game, method, *args, automatic=False, **kwargs):
         self.feedback = ""
         event_count = len(game.events)
-        submitted_sequence = self.session.record.inputs[-1]["sequence"] if self.session.record.inputs else None
+        submitted_sequence = (self.session.record.inputs[-1]["sequence"]
+                              if not automatic and self.session.record.inputs else None)
         before = game.snap() if method == "approve" else None
         result = super().submit(game, method, *args, **kwargs)
         # Legacy Game.approve can return a truthy record with legality=False.
@@ -378,7 +386,17 @@ class BrowserTerminal(Terminal):
             event=next((e for e in reversed(game.events[event_count:]) if e.get("legality") is False),None)
             self.session.engine_result(False,method,reason,event,sequence=submitted_sequence)
             return False
-        event=next((e for e in reversed(game.events[event_count:]) if e.get('legality') is not False),None)
+        recent = [e for e in game.events[event_count:] if e.get("legality") is not False]
+        event = recent[-1] if recent else None
+        if not automatic and getattr(self.session, "draft", None) and recent:
+            action = {"place": args[1] if method == "place" else None,
+                      "vote": "AGENDA_VOTE"}.get(method)
+            if action is not None:
+                event = next((e for e in recent if e["action"] == action
+                              and e["player"] == args[0]), event)
+            self.session.record.resolve_technology_children(submitted_sequence, recent)
+        if automatic:
+            self.session.record.automatic_event(method, event)
         self.session.engine_result(True,method,None,event,sequence=submitted_sequence)
         return result
 
@@ -393,16 +411,37 @@ class BrowserTerminal(Terminal):
         self.game = game
         return super().live_tech_choice(game,n,tier,available,source)
 
-    def ask(self, caption, options=None, default=None):
+    def ask(self, caption, options=None, default=None, *, context=None):
         # All S19 decisions are finite lists. Never invent a default.
         if not options:
             raise RuntimeError("Unsupported unbounded prompt")
         start = time.monotonic()
-        result = self.session.wait_choice(self.game, caption, list(options), self.feedback)
+        kwargs = {"context": context} if context is not None else {}
+        result = self.session.wait_choice(self.game, caption, list(options), self.feedback, **kwargs)
         self.feedback = ""
         self.inputs.append({"question": caption, "options": list(options), "input": str(result+1)})
-        self.timing.append({"question": caption, "elapsed_s": time.monotonic()-start, "source": "browser_unverified"})
+        if context is None:
+            self.timing.append({"question": caption, "elapsed_s": time.monotonic()-start,
+                                "source": "browser_unverified"})
+        else:
+            entry = self.session.record.inputs[-1]
+            self.timing.append({"question": caption, "elapsed_s": entry["choice_elapsed_s"],
+                                "source": entry["timing_source"]})
         return result
+
+class MixedBrowserTerminal(MixedDecisionRouter, BrowserTerminal):
+    def submit(self, game, method, *args, automatic=False, **kwargs):
+        previous = self.engine_parent
+        self.engine_parent = None if automatic else self.current_sequence
+        try:
+            return super().submit(game, method, *args, automatic=automatic, **kwargs)
+        finally:
+            self.engine_parent = previous
+
+
+class PolicyFailure(Exception):
+    """The mixed session reached a decision with no usable policy answer."""
+
 
 class Session:
     def __init__(self, seed=19001, record_dir=None, aliases=None):
@@ -423,13 +462,34 @@ class Session:
         self.prompt_since = None
         self.stop_requested = False
         self.stop_reason = None
+        self.policy_failure = None
         self.worker = None
         self.checkpoint = None
+        self.controllers = {n: Controller(n, n, "HUMAN", self.record.participants[n]["id"])
+                            for n in NAMES}
+        self.mode = "MANUAL"
+        self.draft = None
+        self.objectives = {}
+        self.policies = {}
+        self.generation = 0
+        self.ai_rejections = 0
+        self.vote_intent = None
+        self.event_source = None
 
-    def start(self):
+    def start(self, human_nations=None):
         with self.cv:
             if self.status != "menu":
                 return False
+            if human_nations is not None:
+                self.controllers, self.draft, draft_seed = mixed_setup(
+                    self.seed, human_nations, self.record.participants)
+                self.mode = "SINGLE_PLAYER" if len(human_nations) == 1 else "LOCAL_2H2AI"
+                self.policies = {n: BrowserPolicy(c) for n, c in self.controllers.items()
+                                 if c.controller_type == "AI"}
+                self.record.mixed_setup = dict(mode=self.mode, draft=self.draft,
+                                               operator_only_draft_seed=draft_seed,
+                                               controllers={n: asdict(c) for n, c in self.controllers.items()})
+            self.generation += 1
             self.status = "running"
             self.revision += 1
             self.worker = threading.Thread(target=self.run,daemon=True)
@@ -438,8 +498,12 @@ class Session:
 
     def _capture(self, game, kind):
         # Called exclusively by the engine thread when there is no mutation in flight.
-        return {"state": copy.deepcopy(game.snap()),
-                "events": copy.deepcopy(game.events), "kind": kind}
+        # S13B appends complete, immutable event records. S19 rollback replaces
+        # the entire event list, which invalidates the previous captured prefix.
+        prior = self.checkpoint["events"] if self.event_source is game.events and self.checkpoint else []
+        events = prior + copy.deepcopy(game.events[len(prior):])
+        self.event_source = game.events
+        return {"state": copy.deepcopy(game.snap()), "events": events, "kind": kind}
 
     def _save_record(self, outcome, checkpoint=None, reason=None, terminal=None):
         try:
@@ -461,12 +525,18 @@ class Session:
             self.revision += 1
             self.cv.notify_all()
 
+    def play(self, terminal):
+        if self.draft:
+            objectives = terminal.mixed_objectives(self.draft)
+            return terminal.run(seed=self.seed, draft=self.draft, objectives=objectives)
+        return terminal.run(seed=self.seed)
+
     def run(self):
         try:
-            terminal = BrowserTerminal(self)
+            terminal = (MixedBrowserTerminal if self.draft else BrowserTerminal)(self)
             with self.cv:
                 self.terminal = terminal
-            game = terminal.run(seed=self.seed)
+            game = self.play(terminal)
             # Final engine-owned checkpoint takes precedence over any subsequent
             # operator stop, because the terminal event already occurred.
             checkpoint=self._capture(game,"TERMINAL_ENGINE_BOUNDARY")
@@ -480,16 +550,21 @@ class Session:
                 self._finish("aborted","ABORTED",checkpoint=checkpoint,reason=self.stop_reason)
             else:
                 self._finish("blocked","BLOCKED",checkpoint=checkpoint,reason="unexpected nonterminal return")
+        except PolicyFailure as exc:
+            with self.cv:
+                failure = self._confirm_policy_failure(str(exc))
+                self._finish("blocked", "BLOCKED", checkpoint=self.checkpoint, reason=str(failure))
         except OperatorAbort:
             # Only engine thread accesses engine state; latest completed boundary
             # is immutable. Unfinished work is never represented as fully complete.
-            self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
+            if not self.draft:
+                self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
             self._finish("aborted","ABORTED",checkpoint=self.checkpoint,reason=self.stop_reason)
         except Exception:
             import traceback
             traceback.print_exc()
             with self.cv:
-                if self.stop_requested:
+                if self.stop_requested and not self.draft:
                     self.record.error("OPERATOR_ABORT",self.stop_reason or "operator requested stop")
                 self.record.error("ENGINE_OR_SERVER_FAILURE","Internal engine session stopped")
                 self._finish("blocked","BLOCKED",checkpoint=self.checkpoint,reason="engine or server error")
@@ -500,8 +575,11 @@ class Session:
                 return False
             if self.stop_requested:
                 return False
+            self.generation += 1
             self.stop_requested = True
             self.stop_reason = reason
+            if self.draft:
+                self.record.error("OPERATOR_ABORT", reason)
             self.status = "stopping"
             self.pending = None
             self.answer = None
@@ -527,11 +605,23 @@ class Session:
                 self.record.note_legal_followup(entry)
             if self.game is not None:
                 self.checkpoint=self._capture(self.game,"COMPLETED_ENGINE_SUBMIT_BOUNDARY")
+            if entry and entry.get("input_source") == "AI_POLICY":
+                self.ai_rejections = 0 if success else self.ai_rejections+1
+                if self.ai_rejections >= 2:
+                    raise self._confirm_policy_failure("Engine repeatedly rejected AI inputs", entry=entry)
 
-    def wait_choice(self, game, caption, options, feedback=""):
+    def continuation_pending(self, sequence):
         with self.cv:
-            if self.stop_requested:
-                raise OperatorAbort()
+            self.record.resolve_sequence(sequence, "ENGINE_CONTINUATION_PENDING",
+                                         role="INTERRUPTED_PARENT")
+
+    def objective_chosen(self, nation, goal):
+        with self.cv:
+            self.objectives[nation] = goal
+
+    def wait_choice(self, game, caption, options, feedback="", *, context=None):
+        with self.cv:
+            self._check_interrupt()
             previous_step=(self.checkpoint["events"][-1].get("step",0)
                            if self.checkpoint and self.checkpoint["events"] else 0)
             progressed=[e for e in game.events if e.get("step",0)>previous_step] if game else []
@@ -556,28 +646,137 @@ class Session:
             self.feedback = feedback
             self.revision += 1
             self.answer = None
-            actor,source,role=prompt_actor(game,caption)
+            if self.draft and context is None:
+                raise self._confirm_policy_failure("Mixed decision has no explicit owner")
+            if context is None:
+                actor, source, role = prompt_actor(game, caption)
+            else:
+                actor, source, role = context.owner, "DECISION_CONTEXT", "NATION"
             self.pending=dict(id=secrets.token_urlsafe(18),caption=caption,
                               options=options,actor=actor,actor_source=source,actor_role=role)
+            if context is not None:
+                controller = self.controllers[context.owner]
+                self.pending.update(controller=controller.controller_type, kind=context.kind,
+                                    engine_actor=context.engine_actor,
+                                    parent_sequence=context.parent_sequence,
+                                    generation=self.generation, revision=self.revision)
+                self.pending["agenda"] = context.agenda
+                if controller.controller_type == "AI":
+                    if context.kind in ("VOTE_BASE", "VOTE_EXTRA"):
+                        scope = (game.r, context.agenda, context.owner, context.parent_sequence)
+                        if self.vote_intent is None or self.vote_intent[0] != scope:
+                            raise self._confirm_policy_failure("AI ballot decision lost its parent")
+                        _, base, extra = self.vote_intent
+                        context = replace(context, planned_value=base if context.kind == "VOTE_BASE" else extra)
+                    if context.kind == "OIL_QUANTITY":
+                        parent = self.record.inputs[-1]
+                        if (parent["input_source"] != "AI_POLICY"
+                                or parent["sequence"] != context.parent_sequence
+                                or parent["decision_owner"] != context.owner):
+                            raise self._confirm_policy_failure("AI oil decision lost its parent")
+                        context = replace(context, planned_value=parent["planned_quantity"])
+                    observation = observe(game, context, options)
+                    self._launch_policy(self.pending, controller, observation)
             self.prompt_since=time.monotonic()
             self.cv.notify_all()
-            while self.answer is None and not self.stop_requested:
-                self.cv.wait()
-            if self.stop_requested:
-                raise OperatorAbort()
+            deadline = (self.prompt_since+AI_TIMEOUT_SECONDS
+                        if self.pending.get("controller") == "AI" else None)
+            while self.answer is None and not self.stop_requested and self.policy_failure is None:
+                remaining = None if deadline is None else deadline-time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    raise self._confirm_policy_failure("AI decision timed out")
+                self.cv.wait(remaining)
+            self._check_interrupt()
             answer=self.answer
             self.answer=None
             return answer
+
+    def _check_interrupt(self):
+        if self.policy_failure is not None:
+            raise self.policy_failure
+        if self.stop_requested:
+            raise OperatorAbort()
+
+    def _confirm_policy_failure(self, reason, *, entry=None):
+        # Called under the condition. Confirmation survives clearing the prompt/answer.
+        if self.policy_failure is None:
+            self.policy_failure = PolicyFailure(reason)
+            prompt_id = self.pending["id"] if self.pending else None
+            self.record.error("AI_POLICY_FAILURE", reason, prompt_id, entry=entry)
+        return self.policy_failure
+
+    def _launch_policy(self, prompt, controller, observation):
+        policy = self.policies[controller.nation_id]
+
+        def decide():
+            # Wait for the engine to publish the prompt and release the condition.
+            with self.cv:
+                if self.pending is not prompt or self.stop_requested:
+                    return
+            started = time.monotonic()
+            spend = None
+            try:
+                proposal = policy.propose(observation)
+                quantity = None
+                if observation.context.kind == "VOTE_SIDE":
+                    spend = policy.vote_spend(observation)
+                if isinstance(proposal, ChoiceProposal) and type(proposal.index) is int:
+                    if 0 <= proposal.index < len(observation.options):
+                        option = observation.options[proposal.index]
+                        if isinstance(option, str) and option.startswith("purchase oil"):
+                            quantity = BrowserPolicy.oil_quantity(
+                                observation, dict(observation.own),
+                                industry=observation.context.kind == "INDUSTRY")
+            except Exception:
+                proposal = None
+                quantity = None
+            self._accept_policy(prompt, controller, proposal, quantity, time.monotonic()-started, spend=spend)
+
+        threading.Thread(target=decide, daemon=True, name="s20-policy").start()
+
+    def _accept_policy(self, prompt, controller, proposal, quantity, elapsed, *, spend=None):
+        with self.cv:
+            if (self.status != "running" or self.stop_requested or self.pending is not prompt
+                    or prompt["revision"] != self.revision or prompt["generation"] != self.generation
+                    or prompt["actor"] != controller.nation_id
+                    or self.controllers.get(prompt["actor"]) != controller
+                    or controller.controller_type != "AI" or self.answer is not None
+                    or self.policy_failure is not None):
+                return False
+            if time.monotonic() >= self.prompt_since + AI_TIMEOUT_SECONDS:
+                self._confirm_policy_failure("AI decision timed out")
+            elif (not isinstance(proposal, ChoiceProposal)
+                  or proposal.policy_id != controller.policy_id
+                  or proposal.policy_version != controller.policy_version
+                  or not isinstance(proposal.explanation_code, str)
+                  or type(proposal.index) is not int or not 0 <= proposal.index < len(prompt["options"])):
+                self._confirm_policy_failure("AI policy returned no valid proposal")
+            else:
+                if prompt["kind"] == "VOTE_SIDE" and spend is not None:
+                    scope = (self.view["round"], prompt["agenda"], prompt["actor"],
+                             len(self.record.inputs)+1)
+                    self.vote_intent = (scope, *spend)
+                elif prompt["kind"] == "VOTE_EXTRA":
+                    self.vote_intent = None
+                self._commit_choice(prompt, proposal.index, "AI_POLICY", elapsed,
+                                    controller, proposal.explanation_code, quantity)
+            self.cv.notify_all()
+            return self.policy_failure is None
 
     def snapshot(self):
         with self.cv:
             return json.loads(json.dumps(dict(status=self.status,state=self.view,
                 choice=self.pending,token=self.token,revision=self.revision,feedback=self.feedback,
                 setup_catalog=setup_catalog(),
+                match=dict(mode=self.mode, draft=self.draft, controllers={
+                    n: c.controller_type for n, c in self.controllers.items()},
+                    objectives=self.objectives, initial_vp={
+                        n: (10 if self.objectives[n] in ("NO-01", "NO-02", "NO-03", "NO-04") else 0)
+                           + 2*i for i, n in enumerate(self.draft or ()) if n in self.objectives}),
                 record_status={"id":self.record.id,"saved":self.record.saved,
                                "save_failed":self.record.save_error is not None})))
 
-    def choose(self,request):
+    def choose(self,request, *, automation=False, http_receipt=False):
         with self.cv:
             if self.status!="running" or self.stop_requested:
                 self.record.error("POST_AFTER_STOP","No input accepted after stop")
@@ -586,21 +785,40 @@ class Session:
             if not p or request.get("id")!=p["id"]:
                 self.record.error("STALE_OR_DUPLICATE_PROMPT","Prompt is not current",request.get("id"))
                 return 409
+            controller = self.controllers.get(p.get("actor"))
+            if self.draft and (controller is None or controller.controller_type != "HUMAN"
+                               or type(request.get("revision")) is not int
+                               or type(request.get("generation")) is not int
+                               or request.get("revision") != self.revision
+                               or request.get("generation") != self.generation):
+                self.record.error("INPUT_OWNER_OR_VERSION_REJECT", "Human prompt is not current", p["id"])
+                return 409
             i=request.get("index")
             if type(i) is not int or not 0<=i<len(p["options"]):
                 self.record.error("INVALID_OPTION_INDEX","Option is not available",p["id"])
                 return 400
-            self.record.input(dict(p,round=self.view.get("round"),phase=self.view.get("phase")),
-                              i,time.monotonic()-(self.prompt_since or time.monotonic()),
-                              True,self.revision)
-            self.pending=None
-            self.revision+=1
-            self.feedback=""
-            self.answer=i
-            self.cv.notify_all()
+            self._commit_choice(p, i, "TEST_AUTOMATION" if automation else "HUMAN_UI",
+                                time.monotonic()-(self.prompt_since or time.monotonic()), controller,
+                                http_receipt=http_receipt or not automation)
             return 200
 
-def make_server(session, port=8765):
+    def _commit_choice(self, prompt, index, source, elapsed, controller, explanation=None,
+                       planned_quantity=None, *, http_receipt=False):
+        data = dict(prompt, round=self.view.get("round"), phase=self.view.get("phase"))
+        if self.draft:
+            data.update(input_source=source, participant_id=controller.participant_id,
+                        policy_id=controller.policy_id, policy_version=controller.policy_version,
+                        explanation_code=explanation, planned_quantity=planned_quantity)
+        self.record.input(data, index, elapsed, http_receipt, self.revision,
+                          mode={"HUMAN_UI": "browser_unverified", "AI_POLICY": "policy_monotonic",
+                                "TEST_AUTOMATION": "test_automation"}[source])
+        self.pending = None
+        self.revision += 1
+        self.feedback = ""
+        self.answer = index
+        self.cv.notify_all()
+
+def make_server(session, port=8765, *, test_automation=False):
     class Handler(BaseHTTPRequestHandler):
         def reply(self, code, data, mime="application/json"):
             if isinstance(data, dict):
@@ -651,9 +869,19 @@ def make_server(session, port=8765):
                 session.record.error("HTTP_BODY_REJECT","Malformed or oversized JSON request")
                 return self.reply(400,{})
             if self.path == "/api/start":
-                code = 200 if session.start() else 409
+                mode = data.get("mode", "MANUAL")
+                try:
+                    if mode == "SINGLE_PLAYER":
+                        code = 200 if session.start([data.get("nation")]) else 409
+                    elif mode == "MANUAL":
+                        code = 200 if session.start() else 409
+                    else:
+                        code = 400
+                except ValueError:
+                    code = 400
             elif self.path == "/api/choice":
-                code = session.choose(data)
+                code = (session.choose(data, automation=True, http_receipt=True)
+                        if test_automation else session.choose(data))
             else:
                 session.record.error("HTTP_UNKNOWN_ROUTE","Unsupported POST route")
                 code = 404

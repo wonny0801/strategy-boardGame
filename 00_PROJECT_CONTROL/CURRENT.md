@@ -1,3 +1,11 @@
+# CURRENT — 총감독 10 P00-02 초기 설정 결정 완료 (2026-12-08)
+
+- 기준 main `071c0830ac8c0d1febbb9003b9d5b6fa35aeb687`, 룰북 v0.3 blob `458bb8bb82b5149948851bcfdba0545366cb2f91`, 보호 PR #17 유지. P00-01 실무 요약 PASS(임포트/컴파일/GUI Play/렌더링); 기존 테스트 SKIP, Windows 빌드 NOT RUN, GUI 종료 코드 BLOCKED. 총감독 원격 무결성 PASS, 상세 로컬 실행 증거 독립 감사 대기.
+- SET-01~08 사용자 확정: [초기 설정](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md#p00-02--사용자-확정-초기-설정-2026-12-08), [UI 이미지 규약](../docs/UNITY_DEVELOPMENT/02_SCENE_UI.md), [공통 AI 개발 규약](../AGENTS.md). Mono 개발/출시 유지, Inspector 이미지 직접 지정 및 사용자 에셋 요청, Addressables 초기 미도입. 기존 룰북 수치 불변.
+- P00-02 설정 적용 및 실제 로컬 검증 미착수. 작업 브랜치에서 로컬 Codex가 적용 후 증거 제출, 총감독 독립 감사 및 사용자 승인 후 병합. P00-03 이후는 P00-02 종결 후 진행.
+
+---
+
 # CURRENT — 총감독 9 Unity 전환 및 P00 개발 방향 확정 (2026-12-08)
 
 - 사용자 승인으로 PR #34 병합 완료: main `73d0413cf13ead87430c3f7511d764efb56c17fb`. [최종 룰북 v0.3](../01_RULES/RULEBOOK_V0_3.md) blob `458bb8bb82b5149948851bcfdba0545366cb2f91`. STEP 11 기획 감사 종결. 실제 엔진/AI/UI/경쟁 밸런스 NOT RUN.

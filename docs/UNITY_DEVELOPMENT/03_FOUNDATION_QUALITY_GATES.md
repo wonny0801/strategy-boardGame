@@ -11,6 +11,40 @@
 - 프로젝트 설정, 입력 시스템, 해상도/스케일 정책, 색상/폰트/한국어 가독성, 씬 진입, 로그 경로, 버전 관리, 빌드 절차를 README에 기록. 현재 테스트는 직접 인게임 진입; 국가 선택/시드 등 시작 설정 방식은 UI 범위 확정 시 결정. 외부 서버/SDK는 이번 범위 아님.
 - 실제 개발은 사용자 Windows PC의 로컬 Codex 앱으로 진행(사용자 확정). Unity 프로젝트 경로, Editor 버전, 접근 권한 및 로컬 컴파일/테스트 실행 가능 여부 먼저 확인. 일반 ChatGPT 총감독은 실제 로컬 실행을 직접 확인했다고 주장하지 않고 제출된 증거와 GitHub 변경을 독립 감사한다. 접근 불가 시 소스 작성만 PASS로 보고하지 않는다.
 
+## P00-02 — 사용자 확정 초기 설정 (2026-12-08)
+
+상태: SET-01~08 사용자 결정 완료. 구현 및 로컬 실행 검증은 별도. 이 절은 위 초기 세팅 후보보다 우선한다. 룰북 변경 없음.
+
+| ID | 확정 사항 |
+|---|---|
+| SET-01 | Unity 6000.3.30f1 (2fdaaa454674), 기존 URP 17.3.0 및 Renderer2D 유지. 불필요한 후처리·조명 최소화. 실제 활성 파이프라인 검사. 버전 임의 변경 금지. |
+| SET-02 | uGUI 2.0.0 + TextMeshPro. 고정 UI Scene/Prefab 저장, Inspector 직접 편집. 한국어 글꼴 및 향후 다국어 고려. 이미지 규약은 02_SCENE_UI.md 참조. |
+| SET-03 | Input System 1.20.1 단독 사용, Active Input Handling=New, EventSystem/InputSystemUIInputModule. 마우스 중심, 레거시 혼용 금지. 모달 뒤 입력 차단, AI 중 상태 변경 입력 금지(정보 조회 허용), 중복 확정 방지. 단축키 후속. |
+| SET-04 | 필수 패키지 유지, 불필요한 직접 의존성 선별 제거. 아래 목록 및 검증 조건 적용. |
+| SET-05 | Windows Standalone x86-64, Mono를 개발과 정식 출시 모두 사용. .NET Standard 2.1, DirectX 11 우선. 개발 빌드/스크립트 디버깅은 필요한 검증에 사용, 출시용과 구분. IL2CPP 전환·호환성 시험 제외. Editor 코드 빌드 제외, 빌드 산출물 미커밋. |
+| SET-06 | Force Text, Visible Meta Files, GUID/.meta 보존, Inspector 직접 참조, Sprite (2D and UI), Prefab 재사용, ScriptableObject 정의/런타임 상태 분리. Addressables 현 단계 미도입, P00-09 및 정식 에셋 적용 시 측정 후 재검토. Git LFS 필요 시 별도 승인. |
+| SET-07 | 아래 프로젝트 공통 실행 설정 적용. 구체 UI 배치와 성능 합격 기준은 후속 단계 확정. |
+| SET-08 | 루트 AGENTS.md 단일 관리, 상세 규약과 룰북은 기존 정본 참조. 불필요한 문맥/로그 재열람 및 반복 검증 금지, 필수 검증 생략 금지. |
+
+### SET-04 패키지
+
+- 유지: com.unity.render-pipelines.universal 17.3.0, com.unity.2d.sprite 1.0.0, com.unity.ugui 2.0.0(TMP 포함 여부 로컬 확인), com.unity.inputsystem 1.20.1, com.unity.test-framework 1.6.0 및 필수 간접 의존성.
+- 제거 대상(실제 참조/의존성 확인 후): com.unity.2d.animation, com.unity.2d.aseprite, com.unity.2d.psdimporter, com.unity.2d.spriteshape, com.unity.2d.tilemap, com.unity.2d.tilemap.extras, com.unity.2d.tooling, com.unity.visualscripting, com.unity.multiplayer.center, com.unity.timeline. 필수 참조 또는 필요한 간접 의존성이 발견되면 유지하고 근거 보고.
+- 조건부: com.unity.collab-proxy(실제 Unity Version Control 사용 여부 확인), com.unity.ide.visualstudio, com.unity.ide.rider(실제 IDE 사용 여부 확인). 불명확하면 유지. 기본 내장 모듈 일괄 제거 금지.
+- manifest/lock 정합성 및 변경 diff, 패키지 해결, 실제 임포트·컴파일·Play 확인. 유지 패키지 버전 임의 업그레이드 금지. 새 패키지는 별도 검토.
+
+### SET-07 공통 설정
+
+- 기준 UI 1920×1080, 16:9, 최소 1280×720은 지원 후보. 기본 테두리 없는 전체 화면, 창 모드/해상도 변경/창 크기 조절 지원 방향. Canvas Scaler: Scale With Screen Size, Match Width Or Height, 초기 Match 0.5. 실제 Canvas 및 해상도별 가독성 검증은 P00-07. 비표준 비율 지원 범위는 그때 결정.
+- 초기 목표 60 FPS, VSync 기본 활성화, Run In Background 활성화. 실제 주사율/VSync와 FPS의 관계를 기록하며 60 FPS를 하드 보장하거나 성능 합격으로 간주하지 않음. FPS 옵션 후속. HDR/후처리/MSAA 기본 비활성화, Linear Color Space, GPU Instancing 필요 시 검토. 실제 URP 및 품질 설정의 적용 범위 확인.
+- Company Name/Product Name 기존값 유지, 버전 0.1.0, 기본 언어 한국어. 물리 기본 설정 유지, 규칙 계산은 물리/프레임과 분리.
+- 환경 설정은 PlayerPrefs 사용 가능, 게임 상태 저장에는 사용 금지. 개발 로그와 게임 기록 분리. 설정 화면/저장 코드/게임 UI 구현은 P00-02 범위 밖. 사용자 설정 지속 및 화면 변경 시 게임 상태 불변은 후속 구현 수용 조건.
+- 성능 합격 수치 및 타깃 사양은 P00-09 실제 측정 후 확정. 
+
+### P00-02 범위 및 완료 증거
+
+로컬 Codex는 승인된 설정만 적용하고 실제 패키지 해결/임포트/컴파일, SampleScene Play 및 렌더링, Windows x64 Mono 최소 독립 실행 빌드 및 실행을 검증한다. 후자는 환경/백엔드 검증을 위한 빈 프로젝트 빌드이며 게임 완성 검증이 아니다. 실행 불가 항목은 BLOCKED/NOT RUN 및 원인 기록. UI/Canvas/설정 화면/게임 규칙/asmdef/데이터 시스템은 후속 단계에서 구현한다. 실제 적용 설정 및 후속 적용 항목을 구분한다. 사용자 작업 및 GUID 보존, Git Ignore, 원격 HEAD/보호 PR 무결성 확인. P00-01 상세 로그가 있다면 함께 제출하고 재실행은 필요한 항목만 한다. 실제 적용 결과 및 독립 감사 후 사용자 승인 병합. 
+
 ## 측정 중심의 성능 원칙
 
 4인 턴제 게임에 필요한 정도의 구조를 선택한다. 메모리 절약과 프레임 성능은 구별하고, 처음부터 복잡한 최적화 시스템을 추가하지 않는다.

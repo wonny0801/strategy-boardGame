@@ -1,3 +1,30 @@
+# CURRENT — 총감독 9 Unity 전환 및 P00 개발 방향 확정 (2026-12-08)
+
+- 사용자 승인으로 PR #34 병합 완료: main `73d0413cf13ead87430c3f7511d764efb56c17fb`. [최종 룰북 v0.3](../01_RULES/RULEBOOK_V0_3.md) blob `458bb8bb82b5149948851bcfdba0545366cb2f91`. STEP 11 기획 감사 종결. 실제 엔진/AI/UI/경쟁 밸런스 NOT RUN.
+- 사용자 결정: Unity 6.3 LTS, Windows 로컬 Codex 앱에서 실제 개발 및 Unity 실행. 일반 ChatGPT 총감독은 작업 지시/독립 감사/승인 관리. 기존 저장소 유지. 정확한 Editor 패치와 로컬 프로젝트 경로, 접근 및 실행 가능 여부는 빈 프로젝트 생성 후 확인.
+- [Unity 개발 원칙](../docs/UNITY_DEVELOPMENT/README.md) 사용자 승인, PR #35 병합 대상. SOLID·책임 분리·확장성, 실제 Scene/Hierarchy/Prefab 편집, 데이터 분리, 측정 기반 최적화. 일반 행동 20칸 기본 표시/특수 메뉴 S01/S02/A04 3칸 분리 확정. 구체적 구조와 설정은 P00 검증 후 확정.
+- 다음: 사용자 빈 Unity 프로젝트 생성 후 경로/정확한 Editor 버전/템플릿/Git 상태 확인, STEP 12 총감독 10 인수인계. P00 초기 기반 및 최소 수직 슬라이스 검증에 집중, 전체 게임 구현은 기반 감사 이후. 기존 Python/S20 및 보호 PR #17 보존.
+
+---
+
+# CURRENT — 총감독 9 STEP 11 최종 감사 보완 완료 (2026-12-08)
+
+- 기준 main: 6b3baa5b023bc88d40be9158199f955e99f05859. PR #34의 동일 작업 브랜치에서 사용자 승인 AUD-01~06 전체 및 오해 소지 문구 14개를 [RULEBOOK v0.3](../01_RULES/RULEBOOK_V0_3.md)에 반영. 수치 표 11개, 기존 비용·보상·승리 조건 유지.
+- [최종 감사 보고서 §10](STEP11_FINAL_DESIGN_AUDIT_V0_3.md#10-사용자-승인-보완-및-재검증--2026-12-08)에 보완 결과와 독립 재검사 9,032건 실패 0 기록. 최초 감사 기록은 보존. 실제 엔진/저장·복원/AI/UI/Windows/멀티플레이/경쟁 밸런스 NOT RUN.
+- 판정: DESIGN AUDIT PASS / RULEBOOK CLARIFICATIONS COMPLETE / MERGE APPROVAL PENDING. v0.3 보완 blob 458bb8bb82b5149948851bcfdba0545366cb2f91. 보호 PR #17 및 기존 v0.2 원본 보존. 별도 승인 전 main 병합 금지.
+- 다음 업무: PR #34 사용자 승인·병합·main 무결성 검증 이후 STEP 12 개발 착수 직전 지시서 및 다음 총감독 인수인계 작성.
+
+---
+
+# CURRENT — 총감독 9 STEP 11 최종 기획 감사 (2026-12-08)
+
+- PR #33 사용자 승인 및 병합 완료: main 6b3baa5b023bc88d40be9158199f955e99f05859. [RULEBOOK v0.3](../01_RULES/RULEBOOK_V0_3.md) 기준. v0.2 및 보호 PR #17 보존.
+- [STEP 11 최종 기획 감사 보고서](STEP11_FINAL_DESIGN_AUDIT_V0_3.md): 원본 11개 수치 표 동일성, 독립 검사 100,733건 실패 0; 4인 단일 6R 참조 경로 및 별도 특수 사례 단언 3,135회 실패 0, 별도 대표 조건/복원 13건, 1R 군사 상한 부분집합 64건 검사. 실제 엔진/AI/UI/경쟁 밸런스 NOT RUN.
+- 판정: DESIGN AUDIT CONDITIONAL PASS / CLARIFICATIONS REQUIRED. AUD-01~06 좌석 순서, 1R 번호 선택, 투표 수정, 안건 기술 선택 초기화, 일꾼0 인수 차례 유지, 정수/동률/서문 명문화 권고. 사용자 승인 전 규칙 변경 없음. 비용·보상·시작 수치 변경 권고 없음.
+- 감사 보고서/CURRENT만 변경. 같은 감사 브랜치에서 승인된 명확화 반영 및 재검사 후 main 병합 별도 승인. STEP 12 개발 착수 지시 및 인수인계는 STEP 11 종결 후.
+
+---
+
 # CURRENT — 총감독 9 차기 플레이테스트 최종 룰북 v0.3 작성 (2026-12-08)
 
 - 통합 예외 PR #32 사용자 승인 및 병합 완료: main d7b573e2b6c9d4f04b9333447565ef15c6de21f0.

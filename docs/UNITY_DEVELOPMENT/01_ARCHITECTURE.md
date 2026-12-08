@@ -26,6 +26,51 @@
 
 Domain ← Application ← Presentation/AI. Infrastructure는 안쪽에서 정의한 계약을 구현한다. Composition은 조립할 구현들을 참조한다. 규칙 엔진은 UI, 실제 시간, 프레임, OS 입력 없이 테스트 가능해야 한다.
 
+## P00-03 — 구조 확정 (2026-12-08, 사용자 기술 결정 위임)
+
+이 절은 기존 계층 및 폴더 후보의 구체화이며 룰북/수치/UX 변경이 아니다. 아래 참조표는 직접 프로젝트 어셈블리 참조 허용 목록이자 초기 구현 목표다. 세부 클래스/API는 P00-04에서 설계한다.
+
+### STR-01/02 — 폴더 및 책임
+
+- Assets/_Game/을 자체 개발 루트로 사용. Scripts/{Domain,Application,AI,Presentation,Infrastructure,Composition,Editor}, Tests/{EditMode,PlayMode}에 실제 asmdef/코드 배치. Scenes, Prefabs, Data, Art, Audio, Fonts, Animations는 필요한 시점 생성. Data는 실제 SO 인스턴스, SO 클래스는 Infrastructure, 표시 전용 정의는 Presentation. 기존 Assets/Scenes/SampleScene.unity 및 Assets/Settings 이동 금지.
+- Assets/ThirdParty는 외부 에셋 필요 시 사용(공급자가 요구하는 경로 예외). 기능별 하위 폴더는 계층 내부에 필요할 때 추가. 폴더/파일 PascalCase, _Game 예외. 빈 폴더용 .gitkeep 대량 생성 금지.
+- Domain: 규칙 및 상태, Application: 명령/진행/공개 읽기 계약, AI: 후보 선택, Presentation: View/Presenter, Infrastructure: 외부 구현/Unity 데이터 변환, Composition: 조립만. 임의로 Core/Shared/Utils 전역 모듈 추가 금지. PresentationCatalog는 후속 P00-05/07에서 구성. 게임 규칙 권위는 v0.3.
+ 
+### STR-03 — 직접 asmdef 참조
+
+어셈블리명 및 rootNamespace는 StrategyBoardGame.{아래 이름}. 참조 화살표는 소비자에서 의존 대상으로 향한다.
+
+| 이름 | 직접 내부 참조 | No Engine References | 플랫폼 |
+|---|---|---|---|
+| Domain | 없음 | true | 전체 |
+| Application | Domain | true | 전체 |
+| AI | Application, Domain | true | 전체 |
+| Presentation | Application, Domain | false | 전체 |
+| Infrastructure | Application, Domain | false | 전체 |
+| Composition | Domain, Application, AI, Presentation, Infrastructure | false | 전체 |
+| Editor | Domain, Application, Presentation, Infrastructure | false | Editor only |
+| Tests.EditMode | Domain, Application, AI, Presentation, Infrastructure, Composition | false | Editor only / Test |
+| Tests.PlayMode | Domain, Application, AI, Presentation, Infrastructure, Composition | false | Test (일반 플랫폼) |
+
+AI/Presentation의 Domain 참조는 불변 값 타입·읽기 계약에 한정, 내부 상태 직접 쓰기/규칙 재계산 금지. P00-04에서 공개 API/가시성으로 보강한다. UnityEngine.UI/Unity.TextMeshPro/Unity.InputSystem 등 외부 asmdef 참조는 실제 사용 시 명시(현재 표에는 프로젝트 내부 참조만). 순수 C# 계층의 외부 Unity 및 UnityEditor 참조 금지. Composition으로 역참조 금지, 순환 금지. 전 계층 autoReferenced=false, allowUnsafeCode=false, 참조 GUID 방식 선호(실제 .meta와 대조); 프로젝트 asmdef 참조는 명시. 외부 DLL 자동 참조로 경계가 우회되지 않는지 실제 컴파일 그래프 및 참조 검사. asmdef만으로 public API의 읽기/쓰기 권한까지 강제된다고 간주하지 않는다.
+
+### STR-04/05 — Runtime / Editor / Tests
+
+- 6개 Runtime, 1개 Editor, 2개 Test 총 9개 asmdef. Runtime은 Editor/Tests 참조 금지, Editor API/UnityEditor 코드 금지. Editor asmdef는 includePlatforms Editor. 테스트는 설치된 Test Framework 1.6.0의 Unity 생성 방식과 호환되는 명시적 Test Assembly 설정 및 NUnit/TestRunner 참조 사용. 일반 Windows 빌드에 테스트/Editor DLL 미포함 검증. PlayMode 테스트는 Editor PlayMode로 실행하고 필요할 때만 테스트 플레이어 빌드.
+- P00-03에서는 실제 어셈블리 생성 확인을 위한 최소 구조용 타입 및 검사만 허용. 빈 asmdef가 DLL을 생성하지 않을 수 있으므로 필요한 최소 내부 marker 타입 1개씩(실제 기능 대체 아님)을 사용하고 향후 실코드가 생기면 제거. Editor 구조 검증 및 EditMode/PlayMode 테스트 각 1개 이상 실제 검증 조건 포함. 테스트가 단순 Assert.Pass 또는 상수 자기비교가 되지 않도록 한다. 테스트는 허용 참조/금지 참조/플랫폼 분리 및 실제 순수 C# DLL/Play 실행을 검증. 모든 레이어를 사용하는 가짜 게임 시스템 금지.
+
+### STR-06/07 — 네이밍 및 에셋
+
+- 네임스페이스 StrategyBoardGame.<계층>[.<기능>], 타입/공개 멤버 PascalCase, 매개변수/지역 camelCase, private 필드 _camelCase, MonoBehaviour/SO 공개 클래스명과 파일명 일치. 명확한 이름 사용, Manager/Helper/Utils 남용 금지. 런타임 상태와 정의/표시 자산 분리, 규칙 ID는 룰북 유지. 기존 파일 스타일 충돌 시 변경 범위 외 정리 금지.
+- Inspector 직접 참조 및 사용자 이미지 요청 계약 유지. Resources/StreamingAssets/Addressables/새 패키지 도입 안 함. 외부 에셋 라이선스와 출처 기록, GUID 보존. .meta와 asmdef를 추적하고 빌드·로그·테스트 결과 생성물은 제외.
+
+### STR-08 — 수용 조건
+
+- 실제 Unity 임포트/컴파일(9개 어셈블리의 실제 생성 및 Editor/Player 컴파일 그래프 확인), 모든 내부 직접 참조와 순환/금지 경계 자동 검사, Domain/Application/AI의 UnityEngine/UnityEditor 참조 금지 검사. Editor 및 Test 어셈블리의 일반 Player 제외 확인.
+- EditMode/PlayMode 각각 실제 테스트 실행, XML 결과 수/실패/스킵/명령/핵심 로그 제출. 테스트 0개는 PASS 불가. Windows x64 Mono 정상 빌드 및 플레이어 실행, Managed DLL 목록으로 Editor/Tests 미포함 검사(런타임 미사용 DLL 제거 가능성은 실제 그래프로 별도 판단). 기존 SampleScene 변경 없음. P00-02 최종 정리 후 빌드 미확인 사항도 이 빌드로 후속 기준 확보.
+- 기존 승인 설정/패키지/룰북/역사 자료/PR #17 보호. 신규 코드 파일/asmdef/.meta 및 필요한 테스트만 생성. P00-04 이후 게임 상태, 명령, SO 수치, UI, AI 정책, 서비스 구현 금지. 불필요한 추가 프레임워크/CI 금지.
+- 로컬 실행 결과 핵심 로그/명령/테스트 XML 발췌와 최종 HEAD의 일치 근거를 보고서 본문에 포함하거나 파일로 전달. 로컬 경로만 제출 금지. 기존 검사 재사용, 변경 영향 범위 검증 우선. 독립 감사 및 사용자 병합 승인 전 main 병합 금지.
+
 ## 규칙 데이터
 
 추천: Inspector에서 편집 가능한 ScriptableObject 정의 자산을 작성 원본으로 삼고, 시작 시 순수 C# 불변 RuleSet으로 변환/검증한다. JSON은 로그·스냅샷·재현용 내보내기 등으로 활용한다. 같은 수치의 JSON/SO 이중 수동 관리 금지. 필요 시 승인된 단일 작성 원본 방식으로 조정한다.

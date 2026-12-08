@@ -7,6 +7,9 @@
 - [Unity 개발 원칙](docs/UNITY_DEVELOPMENT/README.md), [초기 설정/검증](docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md), [아키텍처](docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md), [UI 계약](docs/UNITY_DEVELOPMENT/02_SCENE_UI.md), [Git 정책](docs/GITHUB_WORKFLOW_POLICY.md)을 작업 관련 범위에서 읽는다.
 - Unity 개발 영역은 08_UnityProject/. Unity 6000.3.30f1, URP 2D, uGUI/TMP, Input System, Windows x64 Mono(출시 포함). 승인 없이 버전·규칙·범위 변경 금지.
 
+## 의사결정 권한
+- 사용자 지시(2026-12-08): 기획 아닌 기술적 개발 결정은 총감독 위임. 총감독이 구현 방식/구조/테스트/작업 분할을 확정하고 실무자는 따른다. 기존 사용자 확정 제약, 게임 규칙·밸런스·핵심 UX·에셋, 유료 서비스 및 main 병합은 별도 사용자 승인 유지. 충돌 시 총감독에게 보고.
+
 ## 구현 계약
 - SOLID, 책임 및 asmdef 경계, 순수 C# Domain(향후 구성), UI/AI와 규칙 분리. 인간·AI 동일 명령/합법성 경로. 과도한 추상화, 전역 Singleton, 임시 기능 누적 금지.
 - 수치는 단일 정의 자산으로 Inspector 편집 가능하게 하고 런타임 상태와 분리. 차례 초기화/확정 및 공개 정보 경계 유지.
@@ -16,6 +19,6 @@
 
 ## 검증·Git·사용량
 - 최신 main, 작업 브랜치, 로컬 변경 및 보호 PR #17 확인. 작업별 독립 브랜치, 논리적 커밋, PR, 총감독 감사 및 사용자 승인 후 병합. main 직접 수정, force-push, 사용자 변경 삭제, 역사 자료 덮어쓰기 금지.
-- 실제 컴파일·관련 테스트·실행 증거 제출. PASS/FAIL/SKIP/BLOCKED/NOT RUN 구분. Unity 로그/빌드 등 생성물 및 비밀 미커밋. GitHub Actions는 승인된 필요 범위만 사용.
+- 실제 컴파일·관련 테스트·실행 증거 제출(핵심 로그/명령/결과 본문 포함 또는 파일 전달, 로컬 경로만으로 대체 금지). PASS/FAIL/SKIP/BLOCKED/NOT RUN 구분. Unity 로그/빌드 등 생성물 및 비밀 미커밋. GitHub Actions는 승인된 필요 범위만 사용.
 - 관련 파일만 선별 열람, 승인 설계 재설계 금지, 관련 로그 구간 우선, 최소 diff, 불필요한 반복 검사/리팩터링 금지. 사용량 절약을 이유로 필수 검증 생략 금지.
 - 작업 범위, 실제 명령·결과, 변경 파일, 기준/최종 SHA, PR, 미해결·차단 사유, 롤백 방법을 보고한다. 실행하지 않은 결과를 성공으로 보고하지 않는다.

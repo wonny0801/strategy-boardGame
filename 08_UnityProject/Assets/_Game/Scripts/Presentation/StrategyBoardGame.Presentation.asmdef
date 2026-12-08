@@ -1,0 +1,17 @@
+{
+  "name": "StrategyBoardGame.Presentation",
+  "rootNamespace": "StrategyBoardGame.Presentation",
+  "references": [
+    "GUID:caab3540efb34e9a9bf3f4f8cce3af74",
+    "GUID:1b52c8f7ce67466ab0d116654906c5b7"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

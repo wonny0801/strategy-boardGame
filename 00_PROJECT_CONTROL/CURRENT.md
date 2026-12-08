@@ -1,3 +1,13 @@
+# CURRENT — 총감독 10 P00-03 구조 구축 및 로컬 검증 완료 (2026-12-08)
+
+- PR #37 사용자 승인 병합 완료, 승인 main `200e36bb895291d99069b8d5131e8f269246778a`, 감사 HEAD `b94ed866154825cc626eb6aa847806f518a282ed`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/37#issuecomment-7506246355). P00-01/02 종결, Windows Mono 최소 빌드/플레이어 종료 코드 0, 빈 Scene DXGI 59.94/s. P00-01 GUI 종료 코드 BLOCKED 비차단, 정리 후 최종 HEAD Windows 재빌드 미확인 및 관리자 권한 경고 후속 기록. 룰북 v0.3/PR #17 보호.
+- 사용자 기술 결정 위임: 기획 아닌 개발 의사결정 총감독 담당. 기존 확정 제약 및 게임 기획, 유료 서비스, main 병합은 사용자 승인 유지. AGENTS.md 반영.
+- [Draft PR #38](https://github.com/wonny0801/strategy-boardGame/pull/38)에서 [구조 정본](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md) STR-01~08 구현 및 로컬 검증 PASS. Assets/_Game에 Runtime 6·Editor 1·Test 2 어셈블리, GUID 명시 참조, Domain/Application/AI 순수 C# 유지. Editor/일반 Player 컴파일 그래프, 순환 부재 및 금지 참조 확인.
+- 승인 Unity 6000.3.30f1 (2fdaaa454674) 임포트·컴파일 완료. EditMode XML 2/2 통과, PlayMode XML 1/1 통과, 실패 및 스킵 0. Windows x64 Mono 일반 빌드·플레이어 실행 모두 종료 코드 0, 실제 DX11 출력, Managed에 Runtime 6개와 Editor/Test 0개 확인.
+- P00-02 승인 설정·패키지와 SampleScene을 빌드 전후 대조했다. 최종 작업 트리와 Windows 빌드 입력 95개 SHA-256 일치. 기존 GUID·룰북 v0.3·Python/S20·보호 PR #17 보존. 작업 기준 HEAD `9e9f3e004417fb930e98aff99b267ede7518f802`. 총감독 독립 감사 및 사용자 병합 승인 대기. P00-04 미착수.
+
+---
+
 # CURRENT — 총감독 10 P00-02 초기 설정 적용 및 로컬 검증 완료 (2026-12-08)
 
 - 기준 main `071c0830ac8c0d1febbb9003b9d5b6fa35aeb687`, 룰북 v0.3 blob `458bb8bb82b5149948851bcfdba0545366cb2f91`, 보호 PR #17 유지. P00-01 실무 요약 PASS(임포트/컴파일/GUI Play/렌더링); 기존 테스트 SKIP, Windows 빌드 NOT RUN, GUI 종료 코드 BLOCKED. 총감독 원격 무결성 PASS, 상세 로컬 실행 증거 독립 감사 대기.

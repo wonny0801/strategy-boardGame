@@ -1,0 +1,29 @@
+{
+  "name": "StrategyBoardGame.Tests.EditMode",
+  "rootNamespace": "StrategyBoardGame.Tests.EditMode",
+  "references": [
+    "GUID:1b52c8f7ce67466ab0d116654906c5b7",
+    "GUID:caab3540efb34e9a9bf3f4f8cce3af74",
+    "GUID:f2fd1f7c889744109a79fbd6b3285ffa",
+    "GUID:e2b7e7a8ad704d8ca5db2162a1512254",
+    "GUID:b235299de0294dd5804939b0914386b4",
+    "GUID:9d1df709305342a49d2e1a06d0393440",
+    "GUID:27619889b8ba8c24980f49ee34dbb44a",
+    "GUID:0acc523941302664db1f4e527237feb3"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

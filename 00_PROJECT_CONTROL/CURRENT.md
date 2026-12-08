@@ -1,3 +1,13 @@
+# CURRENT — 총감독 10 P00-02 초기 설정 적용 및 로컬 검증 완료 (2026-12-08)
+
+- 기준 main `071c0830ac8c0d1febbb9003b9d5b6fa35aeb687`, 룰북 v0.3 blob `458bb8bb82b5149948851bcfdba0545366cb2f91`, 보호 PR #17 유지. P00-01 실무 요약 PASS(임포트/컴파일/GUI Play/렌더링); 기존 테스트 SKIP, Windows 빌드 NOT RUN, GUI 종료 코드 BLOCKED. 총감독 원격 무결성 PASS, 상세 로컬 실행 증거 독립 감사 대기.
+- SET-01~08 사용자 확정: [초기 설정](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md#p00-02--사용자-확정-초기-설정-2026-12-08), [UI 이미지 규약](../docs/UNITY_DEVELOPMENT/02_SCENE_UI.md), [공통 AI 개발 규약](../AGENTS.md). Mono 개발/출시 유지, Inspector 이미지 직접 지정 및 사용자 에셋 요청, Addressables 초기 미도입. 기존 룰북 수치 불변.
+- [Draft PR #37](https://github.com/wonny0801/strategy-boardGame/pull/37) 작업 기준 HEAD `9cb51779f84170f363375ae5923a8ae0a214b298`. SET-01~08 적용 및 로컬 검증 PASS. URP 2D·uGUI/TMP·Input System·Force Text/Visible Meta Files 유지. 직접 패키지 10개와 불필요해진 간접 패키지 1개 제거, manifest 42개·lock 및 실제 등록 54개 일치. IDE 2종과 Unity Version Control 연동은 사용 여부를 확인할 수 없어 유지.
+- Unity `6000.3.30f1 (2fdaaa454674)` 초기 임포트·컴파일, SampleScene GUI Play 진입·종료 및 URP 프레임 PASS. Windows x64 Mono 최소 빌드/실행 모두 종료 코드 0, 기본 DX11. 1920×1080 테두리 없는 전체 화면에서 DXGI Present 요청 723개, 12.0456초, 59.94 FPS, SyncInterval 1. 빈 템플릿 Scene 측정. 기존 테스트는 대상 부재로 SKIP.
+- 승인된 Player/Quality/URP 설정과 패키지 파일만 변경. 에셋 GUID, 승인 룰북, Python/S20 및 AGENTS.md 보존. 로컬 빌드·로그는 Git Ignore 경로에 보관. 총감독 독립 감사 및 사용자 병합 승인 대기. P00-03 미착수.
+
+---
+
 # CURRENT — 총감독 9 Unity 전환 및 P00 개발 방향 확정 (2026-12-08)
 
 - 사용자 승인으로 PR #34 병합 완료: main `73d0413cf13ead87430c3f7511d764efb56c17fb`. [최종 룰북 v0.3](../01_RULES/RULEBOOK_V0_3.md) blob `458bb8bb82b5149948851bcfdba0545366cb2f91`. STEP 11 기획 감사 종결. 실제 엔진/AI/UI/경쟁 밸런스 NOT RUN.

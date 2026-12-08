@@ -1,3 +1,12 @@
+# CURRENT — 총감독 9 Unity 전환 및 P00 개발 방향 확정 (2026-12-08)
+
+- 사용자 승인으로 PR #34 병합 완료: main `73d0413cf13ead87430c3f7511d764efb56c17fb`. [최종 룰북 v0.3](../01_RULES/RULEBOOK_V0_3.md) blob `458bb8bb82b5149948851bcfdba0545366cb2f91`. STEP 11 기획 감사 종결. 실제 엔진/AI/UI/경쟁 밸런스 NOT RUN.
+- 사용자 결정: Unity 6.3 LTS, Windows 로컬 Codex 앱에서 실제 개발 및 Unity 실행. 일반 ChatGPT 총감독은 작업 지시/독립 감사/승인 관리. 기존 저장소 유지. 정확한 Editor 패치와 로컬 프로젝트 경로, 접근 및 실행 가능 여부는 빈 프로젝트 생성 후 확인.
+- [Unity 개발 원칙](../docs/UNITY_DEVELOPMENT/README.md) 사용자 승인, PR #35 병합 대상. SOLID·책임 분리·확장성, 실제 Scene/Hierarchy/Prefab 편집, 데이터 분리, 측정 기반 최적화. 일반 행동 20칸 기본 표시/특수 메뉴 S01/S02/A04 3칸 분리 확정. 구체적 구조와 설정은 P00 검증 후 확정.
+- 다음: 사용자 빈 Unity 프로젝트 생성 후 경로/정확한 Editor 버전/템플릿/Git 상태 확인, STEP 12 총감독 10 인수인계. P00 초기 기반 및 최소 수직 슬라이스 검증에 집중, 전체 게임 구현은 기반 감사 이후. 기존 Python/S20 및 보호 PR #17 보존.
+
+---
+
 # CURRENT — 총감독 9 STEP 11 최종 감사 보완 완료 (2026-12-08)
 
 - 기준 main: 6b3baa5b023bc88d40be9158199f955e99f05859. PR #34의 동일 작업 브랜치에서 사용자 승인 AUD-01~06 전체 및 오해 소지 문구 14개를 [RULEBOOK v0.3](../01_RULES/RULEBOOK_V0_3.md)에 반영. 수치 표 11개, 기존 비용·보상·승리 조건 유지.

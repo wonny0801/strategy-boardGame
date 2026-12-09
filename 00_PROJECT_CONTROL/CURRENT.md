@@ -1,3 +1,11 @@
+# CURRENT — P00-07 구현 및 자동화 검증 완료 (2026-12-09)
+
+- Game.unity와 ActionSlot·PlayerProfile·PopupShell을 저장했다. 일반 20칸과 특수 메뉴 3칸, P00-06 명령 연결, 모달 입력 차단 및 Editor 수동 좌석 교대를 적용했다.
+- 승인 Unity 6000.3.30f1 임포트·컴파일 성공. 코드·씬 커밋 `22dc3a8fac8fbb8375bd0b6fb707fc35161ac811`에서 PlayMode 2/2, 최종 전체 EditMode 58/58, 실패·스킵 0. 초기 PlayMode에서 이벤트 중 Confirm 합법성 조회가 Busy로 거절되는 문제를 수정했다.
+- **USER VALIDATION PENDING**. 사용자 검증은 격리 복사본의 Assets/_Game/Scenes/Game.unity에서 진행하며 씬의 Game composition에 Editor Manual Seats가 활성화되어 있다. 임시 영문·ID UI를 사용한다. Windows 빌드·플레이어, 전체 해시·증거 ZIP은 NOT RUN. 총감독 최종 감사와 사용자 병합 승인 대기.
+
+---
+
 # CURRENT — P00-07 사용자 직접 검증 정책 적용 (2026-12-09)
 
 - 사용자 확정: 향후 전략 보드게임 Unity 구현은 Codex, 정적 감사·사용자용 상세 검증 방법/체크리스트는 총감독, 수동 Unity GUI/Inspector/해상도/실제 플레이는 사용자 직접 실행 후 결과 제출. 사용자는 Unity 약 6개월 학습, 기본 Editor 사용 및 코드 수정 가능. 필수 자동화 테스트는 Codex 유지. [정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/UI-07~08 반영.

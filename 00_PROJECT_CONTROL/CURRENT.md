@@ -1,3 +1,11 @@
+# CURRENT — P00-06 재개 및 검증 효율화 (2026-12-09)
+
+- 사용자 승인: Codex 사용량 절약, ChatGPT 총감독 정적 검증/독립 감사 및 Codex 구현·필수 위험 실행 검증 분리. [V0~V3 정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/STA-10 갱신. P00-06 V2, 관련 테스트 및 최종 전체 EditMode 1회, 일반 Windows 빌드/플레이어/전수 입력 해시/상세 ZIP 기본 이월. 핵심 규칙 위험 테스트 유지.
+- P00-06 실무가 사용량 한도로 중단되었다고 사용자 보고. 정책 변경 직전 원격 HEAD `57b61efb0cc2d3c9687f122bed06fd545d695e58` (설계 커밋), 원격 구현 커밋 없음. 로컬 파일/커밋/진행 상태 미확인. 재개 시 기존 복사본 작업 보존, fetch 후 최신 정책 커밋을 비파괴 통합. 기존 구현 삭제/재시작 금지. 의미 있는 단위마다 기존 Draft PR #41에 commit/push하고 검증 상태 기록.
+- 승인 main `0744b985a5e284073ceea4837109cb05894c9571`, 보호 PR #17 및 룰북 유지. 사용자 별도 승인 전 main 병합 금지.
+
+---
+
 # CURRENT — 총감독 10 P00-06 상태·차례 설계 확정 (2026-12-09)
 
 - PR #40 사용자 승인 병합 완료, 승인 main `0744b985a5e284073ceea4837109cb05894c9571`, 감사 HEAD `c729936b3771d02ce5adc248eec6643a1d64c328`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/40#issuecomment-7536755469). P00-05 종결, 48 SO/불변 RuleSet/해시, DAT-R1/R2, EditMode 35/35·PlayMode 1/1, Windows x64 Mono 빌드/실행 증거 확인. G03 데이터 범위만 PASS, 일반 권한 실행 NOT RUN 비차단.

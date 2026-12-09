@@ -1,3 +1,25 @@
+## P00-06 V2 실무 검증 완료 · 독립 감사 대기
+
+- 1R 순서 선택·준비, 일반 발전 21칸, 구매, C/B/W 및 Submit/Reset/Confirm, 연구 선택·연쇄, 관찰자 투영을 구현했다. 전원 일꾼 소진 차례 확정 후 안건 진입 경계에서 정지한다.
+- Unity 6000.3.30f1 실제 컴파일 및 체크포인트 EditMode A 7/7, B 9/9, C 6/6. 코드 커밋 3d1e0d5에서 구매 후보·한계 사례까지 포함한 최종 전체 EditMode 1회 58/58, 실패·스킵 0, 종료 코드 0.
+- V2에서 PlayMode·Windows 빌드/플레이어·Inspector 재검증·전체 입력 해시는 NOT RUN. [Draft PR #41](https://github.com/wonny0801/strategy-boardGame/pull/41) 총감독 독립 감사 및 사용자 병합 승인 대기. P00-07 미착수.
+
+# CURRENT — P00-06 재개 및 검증 효율화 (2026-12-09)
+
+- 사용자 승인: Codex 사용량 절약, ChatGPT 총감독 정적 검증/독립 감사 및 Codex 구현·필수 위험 실행 검증 분리. [V0~V3 정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/STA-10 갱신. P00-06 V2, 관련 테스트 및 최종 전체 EditMode 1회, 일반 Windows 빌드/플레이어/전수 입력 해시/상세 ZIP 기본 이월. 핵심 규칙 위험 테스트 유지.
+- P00-06 실무가 사용량 한도로 중단되었다고 사용자 보고. 정책 변경 직전 원격 HEAD `57b61efb0cc2d3c9687f122bed06fd545d695e58` (설계 커밋), 원격 구현 커밋 없음. 로컬 파일/커밋/진행 상태 미확인. 재개 시 기존 복사본 작업 보존, fetch 후 최신 정책 커밋을 비파괴 통합. 기존 구현 삭제/재시작 금지. 의미 있는 단위마다 기존 Draft PR #41에 commit/push하고 검증 상태 기록.
+- 승인 main `0744b985a5e284073ceea4837109cb05894c9571`, 보호 PR #17 및 룰북 유지. 사용자 별도 승인 전 main 병합 금지.
+
+---
+
+# CURRENT — 총감독 10 P00-06 상태·차례 설계 확정 (2026-12-09)
+
+- PR #40 사용자 승인 병합 완료, 승인 main `0744b985a5e284073ceea4837109cb05894c9571`, 감사 HEAD `c729936b3771d02ce5adc248eec6643a1d64c328`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/40#issuecomment-7536755469). P00-05 종결, 48 SO/불변 RuleSet/해시, DAT-R1/R2, EditMode 35/35·PlayMode 1/1, Windows x64 Mono 빌드/실행 증거 확인. G03 데이터 범위만 PASS, 일반 권한 실행 NOT RUN 비차단.
+- P00-06 STA-01~10 [구조 정본](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md) 확정. A 초기 상태·복사·준비, B 비용·행동·구매·명령·Reset/Confirm, C 연구 선택·연쇄·공개 정보. 1R 준비 및 21 비특수 행동 공통 처리와 안건 진입 경계까지만, 특수 발동 및 후속 전체 규칙/UI/AI 정책 미구현. 실무 구현 미착수.
+- 이전 로컬 설정 변경 보존 및 격리 검증 필수. 룰북 v0.3 및 보호 PR #17/Python/S20 보호, 신규 Actions 불필요.
+
+---
+
 # CURRENT — 총감독 10 P00-05-R1 독립 감사 보완 (2026-12-09)
 
 - DAT-R1은 A04의 일꾼 1기·무료 배치·Unlimited를 구조 검증한다. 골드 보상 수치 편집은 허용한다.

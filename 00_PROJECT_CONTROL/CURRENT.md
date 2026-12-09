@@ -1,3 +1,19 @@
+# CURRENT — 총감독 10 P00-05-R1 독립 감사 보완 (2026-12-09)
+
+- DAT-R1은 A04의 일꾼 1기·무료 배치·Unlimited를 구조 검증한다. 골드 보상 수치 편집은 허용한다.
+- DAT-R2는 T1-03 자연 지지율 감소 완화량이 기본 감소량 이하인지 검사한다. 같은 값과 유효한 밸런스 변경을 회귀 검증에 포함했다.
+- 승인 룰북과 기본 에셋은 감사 HEAD와 일치한다. 최신 실행 증거 및 감사 상태는 [Draft PR #40](https://github.com/wonny0801/strategy-boardGame/pull/40)에 기록한다. G03은 데이터 기반 범위이며 총감독 독립 감사 및 사용자 병합 승인 대기, P00-06 미착수.
+
+---
+
+# CURRENT — 총감독 10 P00-05 규칙 데이터 구현 및 실무 검증 (2026-12-09)
+
+- PR #39 사용자 승인 병합 완료, 승인 main `b76a4f695bae7cc78c896b7f815f336d8023eb1d`, 감사 HEAD `7d5342c8d522c79719f6372def8e36d3c3061528`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/39#issuecomment-7535943921). P00-04 설계 종결, 신규 Unity 실행 NOT RUN(문서 전용). P00-03 실행 증거 구조 기준 유지.
+- P00-05 DAT-01~08 총감독 기술 확정: [01_ARCHITECTURE.md](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md). SO 작성 원본 48개, 전체 v0.3 데이터·안정 ID·구조 검증·불변 RuleSet·정규화 해시, 실제 Inspector 수정 및 테스트/빌드 증거. 작성 자산 48개, 불변 RuleSet 및 구조 검사 구현. 승인 데이터 대조와 EditMode 23/23·PlayMode 1/1, Windows x64 Mono 일반 빌드와 플레이어 종료 코드 0을 확인했다. 실제 Inspector에서 임시 A02를 50G → 55G로 수정·저장·재임포트했고 기존 RuleSet과 승인 A02는 50G를 유지했다. G03은 데이터 기반 검증 범위다. [Draft PR #40](https://github.com/wonny0801/strategy-boardGame/pull/40)에서 실무 증거와 총감독 독립 감사 상태를 관리한다. P00-06 상태/명령/실제 효과 실행 선행 금지.
+- 사용자 로컬 ProjectSettings.asset과 EditorBuildSettings.asset을 보존하고 승인 Unity 입력을 격리 복사본에서 검증했다. 보호 PR #17 및 룰북/Python/S20 유지.
+
+---
+
 # CURRENT — 총감독 10 P00-04 핵심 아키텍처 실무 설계 검증 완료 (2026-12-09)
 
 - PR #38 사용자 승인 병합 완료, 승인 main `7e165e96950c19d27fe8726efe93b921f8c9d34a`, 감사 HEAD `c82b55677fb156cc6dcf3ff8aa1f23753f2874cc`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/38#issuecomment-7507126393). P00-03 종결, 9 asmdef, EditMode 2/2·PlayMode 1/1, Windows x64 Mono 일반 빌드/실행 종료 코드 0, Runtime DLL 6/Editor·Test 0, 입력 95개 실무 대조 및 핵심 7개 독립 해시 일치. P00-02 정리 상태의 후속 빌드 검증 해소. 관리자 권한 일반 실행 NOT RUN 비차단.

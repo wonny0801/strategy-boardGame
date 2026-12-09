@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e2743b0986596d139117ad75c03c4d, type: 3}
+  m_Name: P03
+  m_EditorClassIdentifier:
+  id: P03
+  displayName: 정치 활동
+  workers: 1
+  placementCost:
+    gold: 0
+    oil: 0
+    influence: 0
+  occupancy: 1
+  effects:
+  - kind: 5
+    amount: 10
+    target: 1
+    timing: 1
+  - kind: 6
+    amount: 1
+    target: 1
+    timing: 1
+  special:
+    kind: 0
+    fixedCost:
+      gold: 0
+      oil: 0
+      influence: 0
+    minimumMilitary: 0
+    condition: 0
+    payment: 0
+    effect:
+      kind: 0
+      amount: 0
+      target: 0
+      timing: 0

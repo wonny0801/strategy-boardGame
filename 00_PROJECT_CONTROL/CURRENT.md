@@ -1,3 +1,11 @@
+# CURRENT — P00-07-R1 진행 트랙 UI 보완
+
+- 사용자 직접 검증 UI-V01~10 PASS. Game.unity의 진행 영역에 연구 21칸과 산업 6칸을 저장했다. 연구 보상 위치는 RuleSet으로, 동시 점유 국가 표시는 읽기 스냅샷으로 바인딩한다.
+- V1 Unity 컴파일 성공, ProgressTracksTests EditMode 1/1. 변경된 트랙의 사용자 직접 검증 대기. 전체 회귀, Windows 빌드, 수동 GUI·화면 캡처·증거 ZIP은 NOT RUN.
+- 기존 검증 폴더의 Game.unity에도 트랙을 적용하고 사용자가 추가한 카메라를 보존했다. PR에는 트랙 변경을 반영했다. 총감독 감사 및 사용자 병합 승인 대기.
+
+---
+
 # CURRENT — P00-07 구현 및 자동화 검증 완료 (2026-12-09)
 
 - Game.unity와 ActionSlot·PlayerProfile·PopupShell을 저장했다. 일반 20칸과 특수 메뉴 3칸, P00-06 명령 연결, 모달 입력 차단 및 Editor 수동 좌석 교대를 적용했다.

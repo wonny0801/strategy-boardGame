@@ -10,7 +10,8 @@ namespace StrategyBoardGame.Presentation
 {
     public sealed class GameScreen : MonoBehaviour
     {
-        [SerializeField] private TMP_Text hud, exchange, tracks, status, purchaseLimit;
+        [SerializeField] private TMP_Text hud, exchange, status, purchaseLimit;
+        [SerializeField] private ProgressTracks progressTracks;
         [SerializeField] private TMP_Text[] profiles;
         [SerializeField] private ActionSlotView[] slots;
         [SerializeField] private GameObject normalBoard, specialBoard, overlay, orderPopup, purchasePopup, technologyPopup;
@@ -28,6 +29,7 @@ namespace StrategyBoardGame.Presentation
         public void Initialize(RuleSet definition)
         {
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
+            progressTracks.Initialize(rules);
             if (slots.Length != rules.Actions.Count || !slots.Select(slot => slot.ActionId).OrderBy(id => id)
                 .SequenceEqual(rules.Actions.Select(action => action.Id).OrderBy(id => id)))
                 throw new InvalidOperationException("Action slot references are incomplete or duplicated.");
@@ -158,10 +160,7 @@ namespace StrategyBoardGame.Presentation
             bool locked = state.Phase == MatchPhase.AgendaBoundary;
             status.text = locked ? "Agenda boundary · later stages unavailable" : active == null ? "Waiting for the active seat" : "";
             exchange.text = $"Exchange fund   {state.Fund} G\nOil   {rules.Exchange.OilPriceGold} G\nInfluence   {rules.Exchange.InfluencePriceGold} G";
-            tracks.text = $"Research  {rules.Bounds.MinimumResearch}–{rules.Bounds.MaximumResearch}\n" +
-                string.Join(" · ", rules.ResearchRewards.Select(reward => reward.Position)) + "\n\n" +
-                string.Join("\n", state.Seats.Select(p => $"{p.Id} | R {p.Research} / I {p.Industry}")) +
-                $"\n\nIndustry  {rules.Bounds.MinimumIndustry}–{rules.Bounds.MaximumIndustry}";
+            progressTracks.Render(state);
             for (int i = 0; i < profiles.Length; i++)
             {
                 var p = state.Seats[i];

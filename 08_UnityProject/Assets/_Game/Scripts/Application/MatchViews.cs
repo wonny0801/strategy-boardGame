@@ -74,6 +74,8 @@ namespace StrategyBoardGame.Application
         public long Turn { get; }
         public PublicSnapshot Preview { get; }
         public bool WorkerPlaced { get; }
+        public int MaximumOilPurchase { get; }
+        public int MaximumInfluencePurchase { get; }
         public Guid ChoiceId { get; }
         public IReadOnlyList<string> TechnologyChoices { get; }
         public IReadOnlyList<string> LegalSlots { get; }
@@ -89,6 +91,8 @@ namespace StrategyBoardGame.Application
         internal ActiveTurnView(Guid match, long turn, Guid token, GameState state, long publicVersion)
         {
             MatchId = match; Turn = turn; Token = token; WorkerPlaced = state.Placed;
+            MaximumOilPurchase = state.MaximumPurchase(true);
+            MaximumInfluencePurchase = state.MaximumPurchase(false);
             ChoiceId = state.ChoiceId;
             TechnologyChoices = Array.AsReadOnly(state.Candidates.Select(tile => tile.Id).ToArray());
             LegalSlots = Array.AsReadOnly(state.Rules.Actions.Where(action => Allowed(state, s => s.Place(action.Id)))

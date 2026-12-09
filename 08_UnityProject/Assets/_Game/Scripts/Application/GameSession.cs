@@ -113,6 +113,7 @@ namespace StrategyBoardGame.Application
                 working = next;
                 if (cmd.Move == Move.Confirm)
                 {
+                    pending.Add(cmd);
                     history.Add(pending.ToArray());
                     pending.Clear();
                     committed = next.Copy();

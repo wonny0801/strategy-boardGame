@@ -5,11 +5,24 @@ namespace StrategyBoardGame.Domain
 {
     internal sealed partial class GameState
     {
+        private int UnitPrice(bool oil) => oil ? Rules.Exchange.OilPriceGold : Rules.Exchange.InfluencePriceGold;
+        private long UnitContribution(int price) => (long)price * Rules.Exchange.FundPercent / 100;
+
+        internal int MaximumPurchase(bool oil)
+        {
+            if (Phase != MatchPhase.Development || ChoiceTier != 0) return 0;
+            var p = Players[Actor];
+            int price = UnitPrice(oil);
+            int limit = Math.Min(p.Gold / price, int.MaxValue - (oil ? p.Oil : p.Influence));
+            long contribution = UnitContribution(price);
+            return contribution == 0 ? limit : (int)Math.Min(limit, (int.MaxValue - Fund) / contribution);
+        }
+
         internal void Buy(bool oil, int count)
         {
             RequireDevelopment();
             if (count < 0) throw new InvalidOperationException("InvalidQuantity");
-            int price = oil ? Rules.Exchange.OilPriceGold : Rules.Exchange.InfluencePriceGold;
+            int price = UnitPrice(oil);
             var player = Players[Actor];
             long total = (long)price * count;
             if (total > player.Gold) throw new InvalidOperationException("InsufficientGold");
@@ -18,7 +31,7 @@ namespace StrategyBoardGame.Domain
                 player.Gold -= (int)total;
                 if (oil) player.Oil += count;
                 else player.Influence += count;
-                long contribution = (long)price * Rules.Exchange.FundPercent / 100;
+                long contribution = UnitContribution(price);
                 Fund += (int)(contribution * count);
             }
         }

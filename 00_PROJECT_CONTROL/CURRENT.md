@@ -1,3 +1,11 @@
+# CURRENT — 총감독 10 P00-06 상태·차례 설계 확정 (2026-12-09)
+
+- PR #40 사용자 승인 병합 완료, 승인 main `0744b985a5e284073ceea4837109cb05894c9571`, 감사 HEAD `c729936b3771d02ce5adc248eec6643a1d64c328`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/40#issuecomment-7536755469). P00-05 종결, 48 SO/불변 RuleSet/해시, DAT-R1/R2, EditMode 35/35·PlayMode 1/1, Windows x64 Mono 빌드/실행 증거 확인. G03 데이터 범위만 PASS, 일반 권한 실행 NOT RUN 비차단.
+- P00-06 STA-01~10 [구조 정본](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md) 확정. A 초기 상태·복사·준비, B 비용·행동·구매·명령·Reset/Confirm, C 연구 선택·연쇄·공개 정보. 1R 준비 및 21 비특수 행동 공통 처리와 안건 진입 경계까지만, 특수 발동 및 후속 전체 규칙/UI/AI 정책 미구현. 실무 구현 미착수.
+- 이전 로컬 설정 변경 보존 및 격리 검증 필수. 룰북 v0.3 및 보호 PR #17/Python/S20 보호, 신규 Actions 불필요.
+
+---
+
 # CURRENT — 총감독 10 P00-05-R1 독립 감사 보완 (2026-12-09)
 
 - DAT-R1은 A04의 일꾼 1기·무료 배치·Unlimited를 구조 검증한다. 골드 보상 수치 편집은 허용한다.

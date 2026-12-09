@@ -1,3 +1,11 @@
+# CURRENT — 총감독 10 P00-05 규칙 데이터 설계 확정 (2026-12-09)
+
+- PR #39 사용자 승인 병합 완료, 승인 main `b76a4f695bae7cc78c896b7f815f336d8023eb1d`, 감사 HEAD `7d5342c8d522c79719f6372def8e36d3c3061528`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/39#issuecomment-7535943921). P00-04 설계 종결, 신규 Unity 실행 NOT RUN(문서 전용). P00-03 실행 증거 구조 기준 유지.
+- P00-05 DAT-01~08 총감독 기술 확정: [01_ARCHITECTURE.md](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md). SO 작성 원본 48개, 전체 v0.3 데이터·안정 ID·구조 검증·불변 RuleSet·정규화 해시, 실제 Inspector 수정 및 테스트/빌드 증거. 구현 미착수. P00-06 상태/명령/실제 효과 실행 선행 금지.
+- 이전 실무 보고의 사용자 로컬 ProjectSettings.asset 변경 보존 및 격리 검증 필수. 원격 승인 설정은 변경 없음. 보호 PR #17 및 룰북/Python/S20 유지.
+
+---
+
 # CURRENT — 총감독 10 P00-04 핵심 아키텍처 실무 설계 검증 완료 (2026-12-09)
 
 - PR #38 사용자 승인 병합 완료, 승인 main `7e165e96950c19d27fe8726efe93b921f8c9d34a`, 감사 HEAD `c82b55677fb156cc6dcf3ff8aa1f23753f2874cc`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/38#issuecomment-7507126393). P00-03 종결, 9 asmdef, EditMode 2/2·PlayMode 1/1, Windows x64 Mono 일반 빌드/실행 종료 코드 0, Runtime DLL 6/Editor·Test 0, 입력 95개 실무 대조 및 핵심 7개 독립 해시 일치. P00-02 정리 상태의 후속 빌드 검증 해소. 관리자 권한 일반 실행 NOT RUN 비차단.

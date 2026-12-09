@@ -1,3 +1,11 @@
+# CURRENT — P00-08 로컬 테스트 자동화 구현 및 검증 완료
+
+- `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1`에서 Quick 및 Regression을 제공한다. 승인 Editor 확인, NUnit XML과 종료 코드 판정, 고유 TestResults 폴더, 재현 명령, Git 상태를 기록한다.
+- Windows PowerShell XML 판정 자체 검사 10/10. Unity 6000.3.30f1 Quick EditMode 1/1, Regression EditMode 59/59 및 PlayMode 2/2. 실패·스킵·미완료 0, Unity 종료 코드 모두 0. 구현 커밋 `228d6f428ff7ee5e3fc8387ea35e26b36ee0b98f`와 동일한 파일 트리의 격리 복사본에서 실행했다.
+- Windows 빌드·수동 GUI·Inspector·전수 해시·상세 ZIP은 NOT RUN. 이번 작업의 사용자 직접 검증은 해당 없음. [Draft PR #43](https://github.com/wonny0801/strategy-boardGame/pull/43) 총감독 독립 감사 및 사용자 병합 승인 대기.
+
+---
+
 # CURRENT — P00-08 테스트·디버깅 자동화 착수 (2026-12-09)
 
 - PR #42 사용자 승인 병합 완료, 승인 main `f541739f7873b375eaeedfcddc41bb0a9c567549`, 감사 HEAD `4fc0247f2226f67286a1096fafa1f2b6a58c53e5`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/42#issuecomment-7542605565). P00-07 종결(7/11), 사용자 14항목 PASS, V2 EditMode58/PlayMode2 및 R1 EditMode1 실무 보고 수용(원본 XML 직접 미열람), R1 전체 회귀 및 Windows NOT RUN 후속 이월.

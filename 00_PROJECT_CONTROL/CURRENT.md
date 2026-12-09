@@ -1,3 +1,7 @@
+## P00-06 V2 구현 중간 저장
+
+A 초기 상태·준비 7/7 및 B 차례·비용 9/9를 각 체크포인트에서 확인했다. C 연구 연쇄와 관찰자 투영 구현은 보존했으며, 관련 위험 테스트와 마지막 전체 EditMode를 진행한다.
+
 # CURRENT — P00-06 재개 및 검증 효율화 (2026-12-09)
 
 - 사용자 승인: Codex 사용량 절약, ChatGPT 총감독 정적 검증/독립 감사 및 Codex 구현·필수 위험 실행 검증 분리. [V0~V3 정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/STA-10 갱신. P00-06 V2, 관련 테스트 및 최종 전체 EditMode 1회, 일반 Windows 빌드/플레이어/전수 입력 해시/상세 ZIP 기본 이월. 핵심 규칙 위험 테스트 유지.

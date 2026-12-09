@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using StrategyBoardGame.Domain;
+
+namespace StrategyBoardGame.Application
+{
+    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology }
+    public readonly struct Command
+    {
+        public readonly Guid Match, Id, Token, Choice;
+        public readonly long Turn;
+        public readonly string Actor, Target;
+        public readonly Move Move;
+        public readonly int Amount;
+
+        public Command(Guid match, string actor, long turn, Guid token, Guid id, Move move,
+            int amount = 0, string target = null, Guid choice = default)
+        {
+            Match = match; Actor = actor; Turn = turn; Token = token; Id = id;
+            Move = move; Amount = amount; Target = target; Choice = choice;
+        }
+    }
+
+    // The composition root retains this owner and hands each controller only its bound port.
+    public sealed class GameSession
+    {
+        private GameState committed, baseline, working;
+        private readonly HashSet<Guid> accepted = new();
+        private readonly List<Command> pending = new();
+        private readonly List<Command[]> history = new();
+        private readonly ActorPort[] ports;
+        private Guid token = Guid.NewGuid();
+        private long revision;
+        private long turn = 1;
+        private bool busy;
+        private readonly int ownerThread = Environment.CurrentManagedThreadId;
+        public Guid MatchId { get; } = Guid.NewGuid();
+        public PublicSnapshot Public { get; private set; }
+
+        public GameSession(RuleSet rules, IEnumerable<string> seats, ulong seed)
+        {
+            committed = new GameState(rules, seats, seed);
+            baseline = committed.Copy();
+            working = baseline.Copy();
+            Public = new PublicSnapshot(committed, 0);
+            ports = committed.Players.Select((p, i) => new ActorPort(this, i)).ToArray();
+        }
+
+        public ActorPort BindSeat(int seat) => ports[seat];
+
+        public sealed class ActorPort
+        {
+            private readonly GameSession owner;
+            internal readonly int Seat;
+            internal ActorPort(GameSession owner, int seat) { this.owner = owner; Seat = seat; }
+            public PublicSnapshot Public => owner.Public;
+            public ActiveTurnView Active => owner.working.Actor == Seat
+                ? new ActiveTurnView(owner.MatchId, owner.turn, owner.token, owner.working, Public.Version) : null;
+            public string Submit(Command command) => owner.Process(this, command, true);
+            public string Check(Command command) => owner.Process(this, command, false);
+            public event Action PublicChanged;
+            public event Action PrivateChanged;
+            internal void Notify(bool published)
+            {
+                var signal = published ? PublicChanged : PrivateChanged;
+                if (signal == null) return;
+                foreach (Action listener in signal.GetInvocationList())
+                {
+                    try { listener(); }
+                    catch (Exception) { /* A failed display subscriber cannot undo a command. */ }
+                }
+            }
+        }
+
+        // Null denotes acceptance. IDs of successful zero purchases are consumed without a new token or signal.
+        private string Process(ActorPort port, Command cmd, bool submit)
+        {
+            if (Environment.CurrentManagedThreadId != ownerThread) return "WrongThread";
+            if (busy) return "Busy";
+            if (working.Actor < 0) return "AgendaNotImplemented";
+            if (working.Actor != port.Seat || cmd.Actor != working.Players[port.Seat].Id) return "WrongActor";
+            if (cmd.Match != MatchId || cmd.Turn != turn || cmd.Token != token) return "StaleCommand";
+            if (cmd.Id == Guid.Empty || accepted.Contains(cmd.Id)) return "InvalidCommandId";
+            busy = true;
+            try
+            {
+                if (cmd.Move != Move.ChooseTechnology && cmd.Choice != Guid.Empty)
+                    return "UnexpectedChoice";
+                var next = cmd.Move == Move.Reset ? baseline.Copy() : working.Copy();
+                switch (cmd.Move)
+                {
+                    case Move.SelectOrder: next.SelectOrder(cmd.Amount); break;
+                    case Move.Reset: break;
+                    case Move.Confirm: next.Confirm(); break;
+                    case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;
+                    case Move.Place: next.Place(cmd.Target); break;
+                    case Move.BuyOil:
+                    case Move.BuyInfluence:
+                        next.Buy(cmd.Move == Move.BuyOil, cmd.Amount);
+                        if (cmd.Amount == 0)
+                        {
+                            if (submit) accepted.Add(cmd.Id);
+                            return null;
+                        }
+                        break;
+                    default: throw new InvalidOperationException("UnsupportedCommand");
+                }
+                if (!submit) return null;
+                accepted.Add(cmd.Id);
+                revision++;
+                token = Guid.NewGuid();
+                working = next;
+                if (cmd.Move == Move.Confirm)
+                {
+                    history.Add(pending.ToArray());
+                    pending.Clear();
+                    committed = next.Copy();
+                    baseline = committed.Copy();
+                    turn++;
+                    Public = new PublicSnapshot(committed, Public.Version + 1);
+                    foreach (var observer in ports) observer.Notify(true);
+                }
+                else
+                {
+                    if (cmd.Move == Move.Reset) pending.Clear();
+                    else pending.Add(cmd);
+                    port.Notify(false);
+                }
+                return null;
+            }
+            catch (InvalidOperationException error) { return error.Message; }
+            catch (OverflowException) { return "ArithmeticOverflow"; }
+            finally { busy = false; }
+        }
+    }
+}

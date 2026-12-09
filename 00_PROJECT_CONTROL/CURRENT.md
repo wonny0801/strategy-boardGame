@@ -1,3 +1,35 @@
+# CURRENT — P00-07-R1 진행 트랙 UI 보완
+
+- 사용자 직접 검증 UI-V01~10 PASS. Game.unity의 진행 영역에 연구 21칸과 산업 6칸을 저장했다. 연구 보상 위치는 RuleSet으로, 동시 점유 국가 표시는 읽기 스냅샷으로 바인딩한다.
+- V1 Unity 컴파일 성공, ProgressTracksTests EditMode 1/1. 변경된 트랙의 사용자 직접 검증 대기. 전체 회귀, Windows 빌드, 수동 GUI·화면 캡처·증거 ZIP은 NOT RUN.
+- 기존 검증 폴더의 Game.unity에도 트랙을 적용하고 사용자가 추가한 카메라를 보존했다. PR에는 트랙 변경을 반영했다. 총감독 감사 및 사용자 병합 승인 대기.
+
+---
+
+# CURRENT — P00-07 구현 및 자동화 검증 완료 (2026-12-09)
+
+- Game.unity와 ActionSlot·PlayerProfile·PopupShell을 저장했다. 일반 20칸과 특수 메뉴 3칸, P00-06 명령 연결, 모달 입력 차단 및 Editor 수동 좌석 교대를 적용했다.
+- 승인 Unity 6000.3.30f1 임포트·컴파일 성공. 코드·씬 커밋 `22dc3a8fac8fbb8375bd0b6fb707fc35161ac811`에서 PlayMode 2/2, 최종 전체 EditMode 58/58, 실패·스킵 0. 초기 PlayMode에서 이벤트 중 Confirm 합법성 조회가 Busy로 거절되는 문제를 수정했다.
+- **USER VALIDATION PENDING**. 사용자 검증은 격리 복사본의 Assets/_Game/Scenes/Game.unity에서 진행하며 씬의 Game composition에 Editor Manual Seats가 활성화되어 있다. 임시 영문·ID UI를 사용한다. Windows 빌드·플레이어, 전체 해시·증거 ZIP은 NOT RUN. 총감독 최종 감사와 사용자 병합 승인 대기.
+
+---
+
+# CURRENT — P00-07 사용자 직접 검증 정책 적용 (2026-12-09)
+
+- 사용자 확정: 향후 전략 보드게임 Unity 구현은 Codex, 정적 감사·사용자용 상세 검증 방법/체크리스트는 총감독, 수동 Unity GUI/Inspector/해상도/실제 플레이는 사용자 직접 실행 후 결과 제출. 사용자는 Unity 약 6개월 학습, 기본 Editor 사용 및 코드 수정 가능. 필수 자동화 테스트는 Codex 유지. [정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/UI-07~08 반영.
+- P00-07 구현 미착수(사용자 보고 및 원격 설계 HEAD 확인). 기존 PR #42/브랜치/구현 범위 유지, V2 수동 검증 담당자만 변경. Codex 구현/자동화 결과 이후 총감독이 실제 구현 기반 검증 절차 제공. USER VALIDATION PENDING과 실제 테스트 PASS 구분. 사용자 직접 결과 전 병합 추천 금지.
+- 승인 main `00697ebe19bf52988be4c0d581c0675e4d9597bf`, 보호 PR #17/룰북/기존 코드 유지.
+
+---
+
+# CURRENT — 총감독 10 P00-07 UI 공통 기반 착수 (2026-12-09)
+
+- PR #41 사용자 승인 병합 완료, 승인 main `00697ebe19bf52988be4c0d581c0675e4d9597bf`, 감사 HEAD `47087fc9f0a73c94157dd37563556f6131cc0fcd`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/41#issuecomment-7541424279). P00-06 종결, EditMode 58/58 실무 보고 수용(원본 XML 직접 미열람). V2 PlayMode/Windows 등 NOT RUN 후속 이월. V0~V3 정책 main 반영.
+- P00-07 [UI-01~08](../docs/UNITY_DEVELOPMENT/02_SCENE_UI.md) 확정: 실제 편집 가능 Game.unity/Prefab, 일반20/특수3, P00-06 지원 명령/읽기 상태 연결, 모달 및 QA용 좌석 교대. 임시 레이아웃/기본 UI, 최종 UX·아트/AI/후속 규칙 미확정·미구현. V2 실제 UI 편집/Play 및 관련 테스트, 전체 EditMode 최종 1회. 구현 대기. 기본 실무 Sol Medium/Standard.
+- 사용자 로컬 변경 격리 및 보호, 룰북/보호 PR #17/Python/S20 유지. 신규 Actions 불필요.
+
+---
+
 ## P00-06 V2 실무 검증 완료 · 독립 감사 대기
 
 - 1R 순서 선택·준비, 일반 발전 21칸, 구매, C/B/W 및 Submit/Reset/Confirm, 연구 선택·연쇄, 관찰자 투영을 구현했다. 전원 일꾼 소진 차례 확정 후 안건 진입 경계에서 정지한다.

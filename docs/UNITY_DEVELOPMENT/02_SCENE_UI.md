@@ -79,3 +79,33 @@ Game.unity
 - UI는 uGUI + TextMeshPro로 확정. 고정 이미지의 Unity Image 컴포넌트 Source Image를 Inspector에서 지정/교체할 수 있어야 한다. 상태별 이미지 참조도 Inspector에서 지정한다. 위치·크기·색상·투명도 및 프리팹 편집 가능.
 - C# 코드로 이미지, Texture2D, Sprite 등 UI 에셋을 직접 생성하거나 사용자 지정 이미지를 자동 덮어쓰지 않는다. 필요한 이미지 에셋은 총감독을 통해 사용자에게 용도·권장 크기·파일 형식·수량을 명시하여 요청한다. 준비 전에는 빈 참조 또는 Unity 기본 UI 요소로 구조/기능을 검증한다. 임의 제작·대체 에셋 도입 금지.
 - Sprite (2D and UI) 임포트, 공용 원본 재사용, GUID 및 .meta 보존, 외부 에셋 출처/상업적 이용 라이선스 기록. 압축/Atlas는 실제 에셋 확인 후 검토. Addressables 초기 미도입. 규칙 ID와 표시 리소스 분리, 경로 하드코딩 금지.
+
+## P00-07 — 편집 가능한 UI 공통 기반 (2026-12-09)
+
+총감독 기술 결정 UI-01~08. 사용자 확정 일반20/특수메뉴3 분리 및 기존 씬/이미지 계약 유지. 아래 화면 위치와 기본 요소는 기술 검증용 임시 배치이며 최종 UX/아트/배치 승인이 아니다. P00-07은 P00-06 지원 기능에만 연결하고 P00-10 전체 통합/후속 P01~03 기능을 선행하지 않는다.
+
+### UI-01/02 — 실제 씬·프리팹 및 화면
+
+- Assets/_Game/Scenes/Game.unity 신규 저장 씬, Assets/_Game/Prefabs/UI/ 아래 재사용 ActionSlot, PlayerProfile, PopupShell 등 최소 프리팹. 고정 요소는 Edit Mode Hierarchy에 실제 저장. 기존 SampleScene/설정/빌드 씬 목록은 이번에 변경하지 않고 Editor에서 Game 씬을 직접 열어 검증. 초기 생성 Editor 도구가 필요하면 명시적 1회 실행, 기존 씬/프리팹 덮어쓰기 금지; 자동 생성 도구를 유지할 이유가 없으면 저장된 산출물만 유지.
+- uGUI + TMP, InputSystemUIInputModule 1개, EventSystem 1개. MainCanvas/PopupCanvas 분리 및 필요할 때만 Overlay. CanvasScaler Scale With Screen Size 1920×1080 Match0.5, 앵커/Pivot/레이아웃은 Inspector 편집 가능. 1280×720 및 1920×1080에서 핵심 UI 겹침/잘림 없음 검증. 2560×1440/비16:9 전체 보장은 후속 검토. 게임 전체 화면을 런타임 생성하거나 RectTransform/Source Image를 강제 설정하지 않는다.
+- 임시 기능 레이아웃: 네 모서리 프로필(확정/본인 임시 자원·지표, 일꾼, VP), 상단 라운드/단계/현재 국가/행동순서, 좌측 거래소(적립금 및 구매 진입), 중앙 행동판, 우측 연구(0~20 및 보상 위치 표시)/산업(0~5) 위치, 좌하단 메뉴 공간, 초기화/확정 및 짧은 상태 안내. 일반 패널 20개 실제 인스턴스, 특수 패널 S01/S02/A04 3개 실제 인스턴스, 일반 기본 표시. 같은 영역 전환, 숨긴 패널 raycast/입력 차단. 특수는 A04 실행 가능, S01/S02 미구현 표시/비활성. 23개 stable ID 정확히 한 번씩 연결. 비용/효과 수치 RuleSet 참조(문구/표시용 이름은 별도 Inspector 설정 가능), UI의 룰 계산·수치 하드코딩 금지. 점유/불가 상태를 색만으로 표현하지 않는다.
+- 기본 Unity UI 및 빈 Sprite 참조 사용. Image.Source Image/상태 이미지/폰트/색/크기/위치는 사용자 편집 가능. 코드 이미지/Texture/Sprite 생성 및 사용자 아트 자동 덮어쓰기 금지. 신규 외부 에셋 없음. 사용 가능한 기존 적법 폰트로 한글 표시, 한글 폰트 부재 시 가독성 있는 임시 영문/ID 사용 및 후속 요청 사유 보고(완성 한국어 UI 판정 금지). 필요 이미지 요청은 후속 총감독 경유.
+
+### UI-03/04 — 바인딩과 입력
+
+- Composition Bootstrapper가 Inspector의 기존 RulesetDefinition 참조로 RuleSet 생성, GameSession 조립 및 bound ActorPort 제공. Presentation은 GameSession 소유자나 BindSeat 권한을 갖지 않고 포트/불변 읽기 정보/필요 최소 표시 정의만 받는다. Domain/Application은 Unity 타입/UI 의존 금지. Presentation에서 RuleSet의 불변 정의를 표시용으로 읽거나 Composition이 투영; 같은 수치 별도 복제 금지. uGUI/TMP/InputSystem 외부 asmdef 참조는 실제 사용 시 최소 추가, 기존 내부 의존 그래프 유지.
+- View/Presenter는 표시/입력 변환만 담당. 안정 ID 및 직렬화 참조, 필수 참조/중복 누락 확인. PublicChanged/PrivateChanged 시 최신 본인 ActiveTurnView 한 번 조회 및 재사용, 본인 차례엔 Preview, 그 외 확정 Public. UI 전환에서 명령 제출 금지. Update에서 매 프레임 Active/합법 후보 조회 금지. 구독 해제/재바인딩/씬 종료, 명령 제출 중 재입력 가드. 실패 결과 표시, 중복 클릭은 실제 토큰/권한 검사와 UI 가드로 처리. Confirm 가능 여부는 엔진 Check 등 동일 명령 경로, UI에서 독립 규칙 계산 금지.
+- 실제 연결: 행동순서 선택(선택 후 Reset/Confirm), 21 지원 행동칸 배치, 원유/영향력 수량 구매, 차례 초기화·확정, 연구 기술 선택(허용 후보와 ChoiceId). 각 명령은 최신 바인딩 포트의 Match/Actor/Turn/Token 및 새 CommandId 사용. 기술 선택 중 다른 행동/구매/확정 잠금, Reset 접근은 유지(모달 내부 버튼 또는 허용된 제어). 기술 선택은 취소로 우회하지 않음. 구매 팝업은 열기/닫기 자체 무변경, 승인 수량만 Submit. 안건 진입 시 후속 미구현 안내 및 변경 입력 잠금, 정상 승리로 표시하지 않는다.
+- PopupShell 재사용, 실제 저장된 행동순서/구매/기술 선택 UI와 모달 차단. 선택 목록만 동적 길이 프리팹 사용 가능. 안건/산업/유지비/결과 등 미지원 팝업은 이번에 빈 기능을 대량 제작하지 않으며 후속 연장 위치만 확보. 사용자 최종 UI 기획 및 상세 메뉴는 후속.
+
+### UI-05/06 — 제한된 실행 및 권한
+
+- 실제 AI 정책은 범위 밖. Editor 기술 검증용으로 Composition에 명시적 QA 수동 좌석 교대 모드 허용(임시 4인 로컬 핫시트, 실제 사용자 게임 모드 결정 아님). QA 모드에서는 확정 후에만 현재 행동 주체의 bound port로 Presenter를 재바인딩, 이전 포트 이벤트 해제/선택 UI 초기화. 미확정 중 임의 좌석 변경 및 타국 임시 상태 표시 금지. 일반 모드에서는 고정된 본인 포트만 연결하고 다른 차례 읽기 전용. QA 모드는 Editor/테스트 전용으로 제한하거나 정식 빌드에서 비활성; 실제 AI를 가장하는 자동 패스/행동 생성 금지. 이 도구를 위해 GameSession 내부 상태를 수정/공개하지 않는다.
+- 모달 뒤 raycast/키보드 선택 차단, 비활성 패널에서 Submit 불가. UI에서 임의 상태 변경·별도 엔진·GameSession 공개 전역 인스턴스 금지. 초기 데이터/필수 참조 실패 시 설명 가능한 오류 표시 및 입력 잠금. P00-06의 엔진 버그 발견 시 총감독에게 보고하며 이번 UI 범위를 무단 확장하지 않는다.
+
+### UI-07/08 — V2 검증 및 완료
+
+- Codex 실제 Unity 컴파일 및 필수 자동화 테스트. Game 씬의 수동 Play/Inspector 조작 및 해상도 검증은 사용자 직접 실행 정책에 따라 총감독이 검증 지시서를 작성하고 사용자가 수행한다. 23칸 ID/참조/패널 전환 및 미표시 입력 차단, 메뉴 전환/팝업 열기·닫기 무변경, 실제 순서 선택→발전→구매/배치→Reset/Confirm, 필수 기술 선택/모달 뒤 차단 및 상대 차례 입력 잠금/안건 경계는 관련 대표 사례로 검증. 사용자가 실제 UI 버튼/참조를 통해 동작 확인(엔진 테스트만으로 대체 금지). 위험한 결합 부분에 최소 PlayMode 테스트, 기존 EditMode 최종 전체 1회(58개 유지), 기존 PlayMode 포함 관련 PlayMode 실행. 중복 테스트 대량 생성 금지.
+- 사용자 직접 실제 저장/편집: 격리 복제 씬 또는 프리팹 인스턴스에서 대표 행동칸 위치·크기·Image.Source Image(기본 Unity 제공 Sprite 또는 null↔기본값) 변경 후 저장→Play→종료→재열기에도 보존 확인. 사용자 편집 덮어쓰기 없음; 검증용 변화만 원복, 원본 사용자 파일 보호. 총감독은 실제 최종 HEAD의 Hierarchy/Inspector/QA 진입 방식에 맞춘 체크리스트와 기대값을 작성한다. 사용자는 대표 Game View(1920×1080/1280×720)와 편집 지속성 관측 결과, 실패 화면/Console 오류를 필요한 최소 범위로 제출. Codex의 수동 화면 조작/캡처는 NOT RUN(사용자 검증 대기). 사용자 검증 전 G04 종결 및 병합 추천 금지. 상세 ZIP/전수 해시/Windows 일반 빌드는 기본 NOT RUN, 후속 V3 이월. G04 UI 기반 범위만, 전체 G05/G06 및 실제 완성 게임 미종결.
+- 변경 허용: Scenes/Game.unity 및 관련 meta, Prefabs/UI, Presentation/Composition, 필요한 최소 Editor/테스트, 실제 사용 외부 asmdef 참조, 문서. 원래 Scene/설정/패키지/RuleSet 데이터·규칙 엔진 불변 기본. 실제 구현이 생긴 계층의 marker 제거 가능. 사용자 로컬 변경 보호/격리, 의미 있는 구현 단위별 commit/push, 최종 전체 회귀는 한 번. 독립 감사 및 사용자 승인 전 main 병합 금지. P00-08 선행 금지.
+

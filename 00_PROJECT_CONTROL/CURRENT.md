@@ -1,3 +1,11 @@
+# CURRENT — 총감독 10 P00-07 UI 공통 기반 착수 (2026-12-09)
+
+- PR #41 사용자 승인 병합 완료, 승인 main `00697ebe19bf52988be4c0d581c0675e4d9597bf`, 감사 HEAD `47087fc9f0a73c94157dd37563556f6131cc0fcd`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/41#issuecomment-7541424279). P00-06 종결, EditMode 58/58 실무 보고 수용(원본 XML 직접 미열람). V2 PlayMode/Windows 등 NOT RUN 후속 이월. V0~V3 정책 main 반영.
+- P00-07 [UI-01~08](../docs/UNITY_DEVELOPMENT/02_SCENE_UI.md) 확정: 실제 편집 가능 Game.unity/Prefab, 일반20/특수3, P00-06 지원 명령/읽기 상태 연결, 모달 및 QA용 좌석 교대. 임시 레이아웃/기본 UI, 최종 UX·아트/AI/후속 규칙 미확정·미구현. V2 실제 UI 편집/Play 및 관련 테스트, 전체 EditMode 최종 1회. 구현 대기. 기본 실무 Sol Medium/Standard.
+- 사용자 로컬 변경 격리 및 보호, 룰북/보호 PR #17/Python/S20 유지. 신규 Actions 불필요.
+
+---
+
 ## P00-06 V2 실무 검증 완료 · 독립 감사 대기
 
 - 1R 순서 선택·준비, 일반 발전 21칸, 구매, C/B/W 및 Submit/Reset/Confirm, 연구 선택·연쇄, 관찰자 투영을 구현했다. 전원 일꾼 소진 차례 확정 후 안건 진입 경계에서 정지한다.

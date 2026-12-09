@@ -1,3 +1,11 @@
+# CURRENT — P00-07 사용자 직접 검증 정책 적용 (2026-12-09)
+
+- 사용자 확정: 향후 전략 보드게임 Unity 구현은 Codex, 정적 감사·사용자용 상세 검증 방법/체크리스트는 총감독, 수동 Unity GUI/Inspector/해상도/실제 플레이는 사용자 직접 실행 후 결과 제출. 사용자는 Unity 약 6개월 학습, 기본 Editor 사용 및 코드 수정 가능. 필수 자동화 테스트는 Codex 유지. [정책](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) 및 AGENTS/UI-07~08 반영.
+- P00-07 구현 미착수(사용자 보고 및 원격 설계 HEAD 확인). 기존 PR #42/브랜치/구현 범위 유지, V2 수동 검증 담당자만 변경. Codex 구현/자동화 결과 이후 총감독이 실제 구현 기반 검증 절차 제공. USER VALIDATION PENDING과 실제 테스트 PASS 구분. 사용자 직접 결과 전 병합 추천 금지.
+- 승인 main `00697ebe19bf52988be4c0d581c0675e4d9597bf`, 보호 PR #17/룰북/기존 코드 유지.
+
+---
+
 # CURRENT — 총감독 10 P00-07 UI 공통 기반 착수 (2026-12-09)
 
 - PR #41 사용자 승인 병합 완료, 승인 main `00697ebe19bf52988be4c0d581c0675e4d9597bf`, 감사 HEAD `47087fc9f0a73c94157dd37563556f6131cc0fcd`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/41#issuecomment-7541424279). P00-06 종결, EditMode 58/58 실무 보고 수용(원본 XML 직접 미열람). V2 PlayMode/Windows 등 NOT RUN 후속 이월. V0~V3 정책 main 반영.

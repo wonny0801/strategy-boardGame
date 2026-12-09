@@ -180,6 +180,67 @@ namespace StrategyBoardGame.Tests.EditMode
             Assert.That(error.Message, Does.Contain(diagnostic));
         }
 
+        [TestCase(2, 0, 0, 0, Occupancy.Unlimited, ".Workers")]
+        [TestCase(1, 1, 0, 0, Occupancy.Unlimited, ".PlacementCost")]
+        [TestCase(1, 0, 1, 0, Occupancy.Unlimited, ".PlacementCost")]
+        [TestCase(1, 0, 0, 1, Occupancy.Unlimited, ".PlacementCost")]
+        [TestCase(1, 0, 0, 0, Occupancy.Exclusive, ".Occupancy")]
+        public void A04RequiresOneWorkerFreePlacementAndUnlimitedOccupancy(
+            int workers, int gold, int oil, int influence, Occupancy occupancy, string field)
+        {
+            var rules = LoadRules();
+            var actions = rules.Actions.Select(action => action.Id == "A04"
+                ? new ActionRule(action.Id, workers, new Cost(gold, oil, influence), occupancy, action.Effects, action.Special)
+                : action);
+            var error = Assert.Throws<RuleDataException>(() => Copy(rules, actions));
+            Assert.That(error.Message, Does.Contain("Actions[A04]" + field));
+        }
+
+        [Test]
+        public void A04GoldRewardRemainsEditable()
+        {
+            var rules = LoadRules();
+            var actions = rules.Actions.Select(action => action.Id == "A04"
+                ? CopyAction(action, effects: new[] { WithAmount(action.Effects.Single(), 24) })
+                : action);
+            Assert.That(FindAction(Copy(rules, actions), "A04").Effects.Single().Amount, Is.EqualTo(24));
+        }
+
+        [TestCase(10, 11, false)]
+        [TestCase(10, 10, true)]
+        [TestCase(10, 3, true)]
+        [TestCase(6, 4, true)]
+        [TestCase(2, 3, false)]
+        [TestCase(0, 0, true)]
+        public void T103ReductionCannotExceedTheConfiguredNaturalSupportLoss(int supportLoss, int reduction, bool valid)
+        {
+            var rules = LoadRules();
+            var politics = rules.Politics;
+            var editedPolitics = new PoliticsRules(politics.NormalSupportThreshold, politics.NonRiotSupportThreshold,
+                supportLoss, politics.SupportPerInfluence, politics.ChairVictoryPoints);
+            var editedTechnologies = rules.Technologies.Select(tile => tile.Id == "T1-03"
+                ? new TechnologyRule(tile.Id, tile.Tier, new[] { WithAmount(tile.Effects.Single(), reduction) })
+                : tile);
+
+            RuleSet Convert() => RuleSet.Create(rules.Id, rules.Version, rules.CountryCount, rules.Rounds,
+                rules.Starting, rules.Bounds, rules.Exchange, editedPolitics, rules.Military,
+                rules.FinalResearchVictoryPointsPerSpace, rules.ResearchRewards, rules.RankAwards,
+                rules.Actions, editedTechnologies, rules.Agendas, rules.Industries);
+
+            if (valid)
+            {
+                var edited = Convert();
+                Assert.That(edited.Politics.SupportLoss, Is.EqualTo(supportLoss));
+                Assert.That(edited.Technologies.Single(tile => tile.Id == "T1-03").Effects.Single().Amount, Is.EqualTo(reduction));
+            }
+            else
+            {
+                var error = Assert.Throws<RuleDataException>(() => Convert());
+                Assert.That(error.Message, Does.Contain("Technologies[T1-03].Effects[0].Amount"));
+                Assert.That(error.Message, Does.Contain("Politics.SupportLoss"));
+            }
+        }
+
         [Test]
         public void RuleSetOwnsNestedDataAndHashIsCanonical()
         {

@@ -170,6 +170,12 @@ namespace StrategyBoardGame.Domain
                 Require(action.Occupancy == occupancy, field + ".Occupancy", "Incorrect occupancy type.");
                 Require(action.Workers >= 1 && action.Workers <= 2, field + ".Workers", "Expected one or two workers.");
                 CheckCost(action.PlacementCost, field + ".PlacementCost");
+                // A04 must remain available with one worker and no resources.
+                if (action.Id == "A04")
+                {
+                    Require(action.Workers == 1, field + ".Workers", "A04 requires exactly one worker.");
+                    Require(action.PlacementCost.Equals(default(Cost)), field + ".PlacementCost", "A04 placement must be free.");
+                }
                 Require(action.PlacementCost.Oil == 0 && action.PlacementCost.Influence == 0,
                     field + ".PlacementCost", "Action placement uses workers and optional gold.");
                 CheckEffects(action.Effects, shape.Effects.Select(kind => Shape(kind)), field + ".Effects");
@@ -185,6 +191,10 @@ namespace StrategyBoardGame.Domain
                 string field = $"Technologies[{shape.Id}]";
                 Require(technology.Tier == shape.Tier, field + ".Tier", "Tier does not match the stable tile ID.");
                 CheckEffects(technology.Effects, new[] { Shape(shape.Kind, ActingCountry, shape.Timing) }, field + ".Effects");
+                if (shape.Id == "T1-03" && technology.Effects?.Count == 1 &&
+                    technology.Effects[0].Kind == ReduceNaturalSupportLoss)
+                    Require(technology.Effects[0].Amount <= rules.Politics.SupportLoss, field + ".Effects[0].Amount",
+                        "Natural support loss reduction cannot exceed Politics.SupportLoss.");
             }
 
             var agendas = CheckIds(rules.Agendas, agenda => agenda.Id, AgendaShapes.Select(shape => shape.Id), "Agendas");

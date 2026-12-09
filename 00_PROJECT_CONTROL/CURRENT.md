@@ -1,3 +1,11 @@
+# CURRENT — 총감독 10 P00-05-R1 독립 감사 보완 (2026-12-09)
+
+- DAT-R1은 A04의 일꾼 1기·무료 배치·Unlimited를 구조 검증한다. 골드 보상 수치 편집은 허용한다.
+- DAT-R2는 T1-03 자연 지지율 감소 완화량이 기본 감소량 이하인지 검사한다. 같은 값과 유효한 밸런스 변경을 회귀 검증에 포함했다.
+- 승인 룰북과 기본 에셋은 감사 HEAD와 일치한다. 최신 실행 증거 및 감사 상태는 [Draft PR #40](https://github.com/wonny0801/strategy-boardGame/pull/40)에 기록한다. G03은 데이터 기반 범위이며 총감독 독립 감사 및 사용자 병합 승인 대기, P00-06 미착수.
+
+---
+
 # CURRENT — 총감독 10 P00-05 규칙 데이터 구현 및 실무 검증 (2026-12-09)
 
 - PR #39 사용자 승인 병합 완료, 승인 main `b76a4f695bae7cc78c896b7f815f336d8023eb1d`, 감사 HEAD `7d5342c8d522c79719f6372def8e36d3c3061528`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/39#issuecomment-7535943921). P00-04 설계 종결, 신규 Unity 실행 NOT RUN(문서 전용). P00-03 실행 증거 구조 기준 유지.

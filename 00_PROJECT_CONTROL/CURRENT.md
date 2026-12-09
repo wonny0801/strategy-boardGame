@@ -1,3 +1,19 @@
+# CURRENT — P00-08 로컬 테스트 자동화 구현 및 검증 완료
+
+- `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1`에서 Quick 및 Regression을 제공한다. 승인 Editor 확인, NUnit XML과 종료 코드 판정, 고유 TestResults 폴더, 재현 명령, Git 상태를 기록한다.
+- Windows PowerShell XML 판정 자체 검사 10/10. Unity 6000.3.30f1 Quick EditMode 1/1, Regression EditMode 59/59 및 PlayMode 2/2. 실패·스킵·미완료 0, Unity 종료 코드 모두 0. 구현 커밋 `228d6f428ff7ee5e3fc8387ea35e26b36ee0b98f`와 동일한 파일 트리의 격리 복사본에서 실행했다.
+- Windows 빌드·수동 GUI·Inspector·전수 해시·상세 ZIP은 NOT RUN. 이번 작업의 사용자 직접 검증은 해당 없음. [Draft PR #43](https://github.com/wonny0801/strategy-boardGame/pull/43) 총감독 독립 감사 및 사용자 병합 승인 대기.
+
+---
+
+# CURRENT — P00-08 테스트·디버깅 자동화 착수 (2026-12-09)
+
+- PR #42 사용자 승인 병합 완료, 승인 main `f541739f7873b375eaeedfcddc41bb0a9c567549`, 감사 HEAD `4fc0247f2226f67286a1096fafa1f2b6a58c53e5`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/42#issuecomment-7542605565). P00-07 종결(7/11), 사용자 14항목 PASS, V2 EditMode58/PlayMode2 및 R1 EditMode1 실무 보고 수용(원본 XML 직접 미열람), R1 전체 회귀 및 Windows NOT RUN 후속 이월.
+- P00-08 [VAL-01~06](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): 단일 PowerShell 테스트 실행/집계/실패 진단/재현 기록. V2, Sol Medium/Standard. 사용자 지시에 따라 이번 한 번만 Codex 실행 검증으로 진행, 사용자 직접 검증 정책의 영구 변경 아님. Quick 및 Regression 실제 실행, 사용자 GUI 검증 불필요. 구현 대기.
+- 승인 엔진/씬/룰북/보호 PR #17/사용자 로컬 변경 보호, 신규 Actions 없음. 독립 감사 및 사용자 승인 전 main 병합 금지.
+
+---
+
 # CURRENT — P00-07-R1 진행 트랙 UI 보완
 
 - 사용자 직접 검증 UI-V01~10 PASS. Game.unity의 진행 영역에 연구 21칸과 산업 6칸을 저장했다. 연구 보상 위치는 RuleSet으로, 동시 점유 국가 표시는 읽기 스냅샷으로 바인딩한다.

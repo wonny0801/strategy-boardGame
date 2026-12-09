@@ -1,3 +1,10 @@
+# CURRENT — 총감독 10 P00-04 핵심 아키텍처 실무 설계 검증 완료 (2026-12-09)
+
+- PR #38 사용자 승인 병합 완료, 승인 main `7e165e96950c19d27fe8726efe93b921f8c9d34a`, 감사 HEAD `c82b55677fb156cc6dcf3ff8aa1f23753f2874cc`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/38#issuecomment-7507126393). P00-03 종결, 9 asmdef, EditMode 2/2·PlayMode 1/1, Windows x64 Mono 일반 빌드/실행 종료 코드 0, Runtime DLL 6/Editor·Test 0, 입력 95개 실무 대조 및 핵심 7개 독립 해시 일치. P00-02 정리 상태의 후속 빌드 검증 해소. 관리자 권한 일반 실행 NOT RUN 비차단.
+- P00-04 ARC-01~10 총감독 설계안 [01_ARCHITECTURE.md](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md)에 반영. 단일 명령 경계/차례 깊은 복사/효과 계속 위치/관찰자 투영/단계 상태기계/명시적 조립. 룰북 수치 및 UX 변경 없음. 룰북 §1~10, 실제 asmdef 9개 및 구조 테스트와 대조 완료. ARC-04 차례별 복원·확정 기대값, ARC-05 단계 전이, 비공개 입력의 갱신 범위 및 후속 EditMode 검증 책임을 보완했다. [Draft PR #39](https://github.com/wonny0801/strategy-boardGame/pull/39) 총감독 독립 감사 및 사용자 병합 승인 대기. 신규 컴파일·테스트·Windows 빌드·기능 실행 NOT RUN. P00-05 미착수.
+
+---
+
 # CURRENT — 총감독 10 P00-03 구조 구축 및 로컬 검증 완료 (2026-12-08)
 
 - PR #37 사용자 승인 병합 완료, 승인 main `200e36bb895291d99069b8d5131e8f269246778a`, 감사 HEAD `b94ed866154825cc626eb6aa847806f518a282ed`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/37#issuecomment-7506246355). P00-01/02 종결, Windows Mono 최소 빌드/플레이어 종료 코드 0, 빈 Scene DXGI 59.94/s. P00-01 GUI 종료 코드 BLOCKED 비차단, 정리 후 최종 HEAD Windows 재빌드 미확인 및 관리자 권한 경고 후속 기록. 룰북 v0.3/PR #17 보호.

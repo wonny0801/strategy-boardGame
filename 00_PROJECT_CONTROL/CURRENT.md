@@ -1,8 +1,8 @@
-# CURRENT — 총감독 10 P00-05 규칙 데이터 설계 확정 (2026-12-09)
+# CURRENT — 총감독 10 P00-05 규칙 데이터 구현 및 실무 검증 (2026-12-09)
 
 - PR #39 사용자 승인 병합 완료, 승인 main `b76a4f695bae7cc78c896b7f815f336d8023eb1d`, 감사 HEAD `7d5342c8d522c79719f6372def8e36d3c3061528`, 전체 tree 동일. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/39#issuecomment-7535943921). P00-04 설계 종결, 신규 Unity 실행 NOT RUN(문서 전용). P00-03 실행 증거 구조 기준 유지.
-- P00-05 DAT-01~08 총감독 기술 확정: [01_ARCHITECTURE.md](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md). SO 작성 원본 48개, 전체 v0.3 데이터·안정 ID·구조 검증·불변 RuleSet·정규화 해시, 실제 Inspector 수정 및 테스트/빌드 증거. 구현 미착수. P00-06 상태/명령/실제 효과 실행 선행 금지.
-- 이전 실무 보고의 사용자 로컬 ProjectSettings.asset 변경 보존 및 격리 검증 필수. 원격 승인 설정은 변경 없음. 보호 PR #17 및 룰북/Python/S20 유지.
+- P00-05 DAT-01~08 총감독 기술 확정: [01_ARCHITECTURE.md](../docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md). SO 작성 원본 48개, 전체 v0.3 데이터·안정 ID·구조 검증·불변 RuleSet·정규화 해시, 실제 Inspector 수정 및 테스트/빌드 증거. 작성 자산 48개, 불변 RuleSet 및 구조 검사 구현. 승인 데이터 대조와 EditMode 23/23·PlayMode 1/1, Windows x64 Mono 일반 빌드와 플레이어 종료 코드 0을 확인했다. 실제 Inspector에서 임시 A02를 50G → 55G로 수정·저장·재임포트했고 기존 RuleSet과 승인 A02는 50G를 유지했다. G03은 데이터 기반 검증 범위다. [Draft PR #40](https://github.com/wonny0801/strategy-boardGame/pull/40)에서 실무 증거와 총감독 독립 감사 상태를 관리한다. P00-06 상태/명령/실제 효과 실행 선행 금지.
+- 사용자 로컬 ProjectSettings.asset과 EditorBuildSettings.asset을 보존하고 승인 Unity 입력을 격리 복사본에서 검증했다. 보호 PR #17 및 룰북/Python/S20 유지.
 
 ---
 

@@ -23,7 +23,7 @@ namespace StrategyBoardGame.Presentation
         private GameSession.ActorPort port;
         private RuleSet rules;
         private ActiveTurnView active;
-        private bool purchaseOpen, submitting;
+        private bool purchaseOpen, submitting, refreshPending;
 
         public void Initialize(RuleSet definition)
         {
@@ -67,9 +67,9 @@ namespace StrategyBoardGame.Presentation
             purchaseOpen = false;
             status.text = "";
             if (port == null) return;
-            port.PublicChanged += Refresh;
-            port.PrivateChanged += Refresh;
-            Refresh();
+            port.PublicChanged += RequestRefresh;
+            port.PrivateChanged += RequestRefresh;
+            RequestRefresh();
         }
 
         public void Fail(string message)
@@ -83,11 +83,19 @@ namespace StrategyBoardGame.Presentation
         private void Unsubscribe()
         {
             if (port == null) return;
-            port.PublicChanged -= Refresh;
-            port.PrivateChanged -= Refresh;
+            port.PublicChanged -= RequestRefresh;
+            port.PrivateChanged -= RequestRefresh;
         }
 
         private void OnDestroy() => Unsubscribe();
+
+        private void RequestRefresh() => refreshPending = true;
+
+        // Session events are published while its command guard is still held.
+        private void LateUpdate()
+        {
+            if (refreshPending && !submitting) Refresh();
+        }
 
         private void ShowBoard(bool special)
         {
@@ -132,6 +140,7 @@ namespace StrategyBoardGame.Presentation
             try
             {
                 var error = port.Submit(Make(move, amount, target));
+                if (refreshPending) Refresh();
                 if (error == null) return;
                 status.text = error;
                 if (purchaseOpen) purchaseLimit.text = error;
@@ -141,6 +150,7 @@ namespace StrategyBoardGame.Presentation
 
         private void Refresh()
         {
+            refreshPending = false;
             active = port.Active;
             var state = active?.Preview ?? port.Public;
             hud.text = $"Round {state.Round}   |   {state.Phase}   |   Seat {state.Actor ?? "-"}\n" +

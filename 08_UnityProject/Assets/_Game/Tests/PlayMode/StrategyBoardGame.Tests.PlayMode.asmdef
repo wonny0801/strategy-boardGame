@@ -2,6 +2,7 @@
   "name": "StrategyBoardGame.Tests.PlayMode",
   "rootNamespace": "StrategyBoardGame.Tests.PlayMode",
   "references": [
+    "GUID:2bafac87e7f4b9b418d9448d219b01ab", "GUID:6055be8ebefd69e48b49212b09b47b2f",
     "GUID:1b52c8f7ce67466ab0d116654906c5b7",
     "GUID:caab3540efb34e9a9bf3f4f8cce3af74",
     "GUID:f2fd1f7c889744109a79fbd6b3285ffa",

@@ -10,7 +10,7 @@ namespace StrategyBoardGame.Domain
 
         internal int MaximumPurchase(bool oil)
         {
-            if (Phase != MatchPhase.Development || ChoiceTier != 0) return 0;
+            if (Phase != MatchPhase.Development || ChoiceTier != 0 || MilitaryVictoryPending) return 0;
             var p = Players[Actor];
             int price = UnitPrice(oil);
             int limit = Math.Min(p.Gold / price, int.MaxValue - (oil ? p.Oil : p.Influence));
@@ -41,7 +41,8 @@ namespace StrategyBoardGame.Domain
             RequireDevelopment();
             var action = Rules.Actions.FirstOrDefault(item => item.Id == id);
             if (action == null) throw new InvalidOperationException("UnknownSlot");
-            if (action.Occupancy == Occupancy.Reservation) throw new InvalidOperationException("SpecialNotImplemented");
+            if (action.Special.Kind == SpecialKind.ExchangeAcquisition && ExchangeOwner != null)
+                throw new InvalidOperationException("ExchangeClosed");
             if (Placed || Slots[id] != null) throw new InvalidOperationException("PlacementUnavailable");
             var p = Players[Actor];
             var cost = action.PlacementCost;
@@ -54,15 +55,19 @@ namespace StrategyBoardGame.Domain
             p.TemporaryWorkers -= temporary;
             p.AvailableBase -= action.Workers - temporary;
             Placed = true;
-            if (action.Occupancy == Occupancy.Exclusive) Slots[id] = p.Id;
-            PushEffects(action.Effects, true);
-            Resolve();
+            if (action.Occupancy != Occupancy.Unlimited) Slots[id] = p.Id;
+            if (action.Occupancy != Occupancy.Reservation)
+            {
+                PushEffects(action.Effects, true);
+                Resolve();
+            }
         }
 
         private void RequireDevelopment()
         {
             if (ChoiceTier != 0) throw new InvalidOperationException("TechnologyRequired");
             if (Phase != MatchPhase.Development) throw new InvalidOperationException("WrongPhase");
+            if (MilitaryVictoryPending) throw new InvalidOperationException("VictoryPending");
         }
 
         private void Apply(PlayerState p, Effect effect, bool fromSlot)

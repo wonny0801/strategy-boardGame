@@ -146,8 +146,7 @@ namespace StrategyBoardGame.Tests.EditMode
         {
             var p = Actor(Ready());
             var view = p.Active;
-            Assert.That(view.LegalSlots,Is.EquivalentTo(InitialStateTests.Rules.Actions
-                .Where(action => action.Occupancy != Occupancy.Reservation).Select(action => action.Id)));
+            Assert.That(view.LegalSlots,Is.EquivalentTo(InitialStateTests.Rules.Actions.Select(action => action.Id)));
             Assert.That((view.MaximumOilPurchase,view.MaximumInfluencePurchase),Is.EqualTo((3,2)));
             Assert.That(p.Check(Make(p,Move.BuyOil,view.MaximumOilPurchase)),Is.Null);
             Assert.That(p.Check(Make(p,Move.BuyOil,view.MaximumOilPurchase + 1)),Is.Not.Null);

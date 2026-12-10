@@ -5,7 +5,7 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
-    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology }
+    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial }
     public readonly struct Command
     {
         public readonly Guid Match, Id, Token, Choice;
@@ -78,10 +78,13 @@ namespace StrategyBoardGame.Application
         {
             if (Environment.CurrentManagedThreadId != ownerThread) return "WrongThread";
             if (busy) return "Busy";
+            if (working.Phase == MatchPhase.Ended) return "GameEnded";
             if (working.Actor < 0) return "AgendaNotImplemented";
             if (working.Actor != port.Seat || cmd.Actor != working.Players[port.Seat].Id) return "WrongActor";
             if (cmd.Match != MatchId || cmd.Turn != turn || cmd.Token != token) return "StaleCommand";
             if (cmd.Id == Guid.Empty || accepted.Contains(cmd.Id)) return "InvalidCommandId";
+            if (working.MilitaryVictoryPending && cmd.Move != Move.Reset && cmd.Move != Move.Confirm)
+                return "VictoryPending";
             busy = true;
             try
             {
@@ -95,6 +98,7 @@ namespace StrategyBoardGame.Application
                     case Move.Confirm: next.Confirm(); break;
                     case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;
                     case Move.Place: next.Place(cmd.Target); break;
+                    case Move.ActivateSpecial: next.ActivateSpecial(cmd.Target); break;
                     case Move.BuyOil:
                     case Move.BuyInfluence:
                         next.Buy(cmd.Move == Move.BuyOil, cmd.Amount);

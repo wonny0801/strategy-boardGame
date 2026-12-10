@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using StrategyBoardGame.Application;
+using StrategyBoardGame.Domain;
+using StrategyBoardGame.Infrastructure;
 using StrategyBoardGame.Presentation;
 using TMPro;
 using UnityEditor.SceneManagement;
@@ -48,7 +51,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             var free = slots.Single(slot => slot.ActionId == "A04");
             Assert.That(free.gameObject.activeInHierarchy, Is.True);
             Assert.That(slots.Single(slot => slot.ActionId == "R03").gameObject.activeInHierarchy, Is.False);
-            Assert.That(slots.Single(slot => slot.ActionId == "S01").Button.interactable, Is.False);
+            Assert.That(slots.Single(slot => slot.ActionId == "S01").Button.interactable, Is.True);
+            Assert.That(Find<Button>("Acquire exchange").interactable, Is.False);
             slots.Single(slot => slot.ActionId == "R03").Button.onClick.Invoke();
             Assert.That(Find<Button>("Confirm").interactable, Is.False);
             Click("Normal menu");
@@ -141,6 +145,114 @@ namespace StrategyBoardGame.Tests.PlayMode
         private static string[] ReadProfiles(GameScreen screen)
             => screen.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Summary")
                 .Select(label => label.text).ToArray();
+
+        [UnityTest]
+        public IEnumerator SavedSpecialActionsSeparateReservationAndExchangeActivation()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+
+            var screen = Find<GameScreen>("MainCanvas");
+            var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
+            var s01 = slots.Single(slot => slot.ActionId == "S01");
+            var acquire = Find<Button>("Acquire exchange");
+            var declare = Find<Button>("Declare war");
+            var exchange = Find<TMP_Text>("Fund and prices");
+            Click("Special menu");
+            Assert.That(declare.IsInteractable(), Is.False);
+            Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("Maintenance"));
+            PressSlot("S01", slots);
+            Assert.That(s01.Caption.text, Does.Contain("Occupied"));
+            Assert.That(acquire.IsInteractable(), Is.False);
+            Click("Confirm");
+            for (int stage = 0; stage < 2; stage++)
+            {
+                for (int seat = 0; seat < 3; seat++)
+                {
+                    PressSlot("A04", slots);
+                    Click("Confirm");
+                }
+                Click("Normal menu");
+                PressSlot(stage == 0 ? "A03" : "A02", slots);
+                Click("Special menu");
+                if (stage == 0) Click("Confirm");
+            }
+            Assert.That(acquire.IsInteractable(), Is.True);
+            Click("Acquire exchange");
+            Assert.That(s01.Caption.text, Does.Contain("Closed"));
+            Assert.That(exchange.text, Does.Not.Contain("None"));
+            Assert.That(acquire.IsInteractable(), Is.False);
+            Click("Reset");
+            Assert.That(exchange.text, Does.Contain("None"));
+            Assert.That(s01.Caption.text, Does.Contain("Occupied"));
+        }
+
+        [UnityTest]
+        public IEnumerator SavedSceneLocksPendingDeclarationAndShowsConfirmedRanking()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            var approved = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();
+            var starting = new StartingValues(500, 1, 50, 1, 50, 30, 0, 0, 0, 0, 12);
+            var rules = RuleSet.Create(approved.Id, approved.Version, approved.CountryCount, approved.Rounds,
+                starting, approved.Bounds, approved.Exchange, approved.Politics, approved.Military,
+                approved.FinalResearchVictoryPointsPerSpace, approved.ResearchRewards, approved.RankAwards,
+                approved.Actions, approved.Technologies, approved.Agendas, approved.Industries);
+            var session = new GameSession(rules, new[] { "A", "B", "C", "D" }, 19);
+            GameSession.ActorPort Current() => Enumerable.Range(0, 4).Select(session.BindSeat).Single(port => port.Active != null);
+            void Send(Move move, int amount = 0, string target = null)
+            {
+                var port = Current();
+                var view = port.Active;
+                Assert.That(port.Submit(new Command(view.MatchId, view.Preview.Actor, view.Turn, view.Token,
+                    System.Guid.NewGuid(), move, amount, target)), Is.Null);
+            }
+
+            for (var i = 1; i <= 4; i++)
+            {
+                Send(Move.SelectOrder, i);
+                Send(Move.Confirm);
+            }
+            var winner = Current();
+            foreach (var id in new[] { "S02", "M03", "M01", "M02" })
+            {
+                Send(Move.Place, target: id);
+                Send(Move.Confirm);
+                for (int i = 0; i < 3; i++)
+                {
+                    Send(Move.Place, target: "A04");
+                    Send(Move.Confirm);
+                }
+                Assert.That(Current(), Is.SameAs(winner));
+            }
+            Send(Move.Place, target: "C03");
+            Find<GameScreen>("MainCanvas").Bind(winner);
+            yield return null;
+
+            Click("Special menu");
+            var war = Find<Button>("Declare war");
+            Assert.That(war.GetComponentInChildren<TMP_Text>().text, Does.Contain("2 oil + 30 G"));
+            Click("Declare war");
+            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Victory pending"));
+            Assert.That(Find<Button>("Purchase").IsInteractable(), Is.False);
+            Assert.That(war.IsInteractable(), Is.False);
+            Assert.That(Find<Button>("Reset").IsInteractable(), Is.True);
+            Click("Confirm");
+            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Ended));
+            var result = Find<TMP_Text>("Military Result");
+            Assert.That(result.gameObject.activeInHierarchy, Is.True);
+            Assert.That(result.text, Does.Contain("1. " + session.Public.Result.Ranking[0]));
+            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+        }
 
         [UnityTest]
         public IEnumerator SavedSceneFitsSupportedAspectRatios()

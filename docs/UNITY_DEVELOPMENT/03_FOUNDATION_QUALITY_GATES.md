@@ -4,7 +4,7 @@
 
 ## 프로젝트 기반 세팅
 
-- Unity 6.3 LTS 계열 사용자 확정. 실제 설치한 정확한 패치와 패키지 호환 확인 후 ProjectVersion.txt에 고정. 임의 업그레이드 금지. 2D Windows PC, uGUI/TMP, 렌더 파이프라인은 필요한 기능 기준으로 결정; 불필요한 3D/후처리/패키지 추가 금지.
+- 현행 전환 기준은 Unity 6.7 LTS 6000.7.0f1 (ea2b73bb28cf)이다. P00-02 당시의 설정은 아래에 기록한다. 실제 설치한 정확한 패치와 패키지 호환 확인 후 ProjectVersion.txt에 고정. 임의 업그레이드 금지. 2D Windows PC, uGUI/TMP, 렌더 파이프라인은 필요한 기능 기준으로 결정; 불필요한 3D/후처리/패키지 추가 금지.
 - 기존 저장소에 독립 Unity 프로젝트 폴더(예: UnityProject/)를 두고 기존 Python/문서/과거 검증 원본과 구분. 경로명은 확정 전 후보.
 - Assets, Packages(manifest/lock), ProjectSettings, .meta 포함. Library/Temp/Obj/Logs/UserSettings/빌드 산출물/IDE 생성 파일/로컬 비밀은 제외; 실제 프로젝트 .gitignore 검토. Force Text 직렬화/메타 파일 보존. 파일 이동 시 Unity GUID 유지. 대형 바이너리 Git LFS는 필요성과 용량 정책 확인 후 도입.
 - 폴더 예: Assets/_Game/{Scenes,Prefabs,Art,Data,Scripts/{Domain,Application,AI,Presentation,Infrastructure,Composition},Editor,Tests/{EditMode,PlayMode}}. 외부 에셋/라이선스 분리. asmdef 의존성/테스트 경계를 실제 파일로 관리.
@@ -69,7 +69,7 @@ P00-01/02는 PR #37 병합으로 종결. P00-03 구조 및 수용 조건의 정�
 
 총감독 기술 결정 VAL-01~06. 사용자 지시: 이번 작업 한 번만 사용자 직접 검증 없이 Codex 구현 및 필수 실행 검증으로 진행. 이후 사용자 직접 검증 원칙 복귀. V2 등급, Sol Medium/Standard, 독립 감사 및 별도 사용자 병합 승인 유지.
 
-- VAL-01: `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1` 단일 재사용 PowerShell 진입점 및 같은 폴더 README. 필요할 경우 작은 XML 집계/자체 검사 helper만 분리. Windows PowerShell 5.1 호환 우선, 별도 패키지/설치/CI 불필요. 기본 프로젝트 경로는 스크립트 위치에서 결정, 다른 작업 복사본 경로 및 Unity.exe 명시 가능, 승인 Editor 6000.3.30f1 확인, 잘못된 경로/버전/플랫폼/인자 명시적 거절. 한글·공백 경로 지원. 기존 사용자 Editor/프로젝트 강제 종료/초기화 금지. 열린 프로젝트 또는 다른 실행과 충돌 시 안전하게 차단 또는 Unity의 실제 실패 보고. 검증용 격리 checkout 사용.
+- VAL-01: `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1` 단일 재사용 PowerShell 진입점 및 같은 폴더 README. 필요할 경우 작은 XML 집계/자체 검사 helper만 분리. Windows PowerShell 5.1 호환 우선, 별도 패키지/설치/CI 불필요. 기본 프로젝트 경로는 스크립트 위치에서 결정, 다른 작업 복사본 경로 및 Unity.exe 명시 가능, UPG-03에서 지정한 승인 Editor 6000.7.0f1 확인, 잘못된 경로/버전/플랫폼/인자 명시적 거절. 한글·공백 경로 지원. 기존 사용자 Editor/프로젝트 강제 종료/초기화 금지. 열린 프로젝트 또는 다른 실행과 충돌 시 안전하게 차단 또는 Unity의 실제 실패 보고. 검증용 격리 checkout 사용.
 - VAL-02: Quick(지정 EditMode 또는 PlayMode, 필터 선택 가능), Regression(EditMode 전체 후 PlayMode 전체 순차) 두 모드면 충분. Unity CLI batchmode 및 기존 검증된 Test Framework 명령 재사용. 테스트 완료 전 종료 유발 옵션 금지. 각 실행 고유 출력 디렉터리(기본 프로젝트의 gitignored TestResults/ 하위), XML·Editor 로그 분리, 이전 XML 재사용 금지. stdout은 간결한 결과 중심. 실제 process exit code를 보존하고 정해진 정상 완료를 확인; 타임아웃 등 실패 시 자기가 시작한 프로세스만 안전 종료 가능, 기존 프로세스 영향 금지. 외부 Windows 빌드 자동화/프로파일 수집은 P00-09/10 실제 필요 시 추가, 이번 범위 제외.
 - VAL-03: 실제 NUnit XML 집계(실행/통과/실패/스킵/기타), 종료 코드 및 로그 경로. 성공은 exit0 + 새 유효 XML + 1개 이상 실제 실행 + 실패/스킵/기타 미통과 0 + 성공 결과 및 카운트 일관성. 0개·누락·손상·비정상 종료·실패·스킵·미완료 결과를 PASS 금지. XML 파싱의 외부 엔티티/네트워크 조회 금지. 실패 시 실패 테스트명·짧은 메시지/관련 로그 일부만 표시, 전체 로그 자동 재출력 금지. 실패 원인 불명 시 원본 경로와 BLOCKED/FAIL 상태 제공. 전체 스크립트는 모든 요청 검증이 통과했을 때만 exit0.
 - VAL-04: 최소 구조화 결과 summary.json 또는 동등한 간단한 파일, 실행 일시, 프로젝트/Editor 버전, Git HEAD(가능한 경우)와 dirty 여부, 실행 명령/플랫폼/필터, 실제 결과 수/종료 코드, XML/로그 경로, 오류 요약. Git HEAD만으로 dirty 상태의 실제 입력 동일성 주장 금지. 생성물은 기존 TestResults ignore 활용, 외부 출력 경로 사용 시 미커밋 안내. 실패 원본 로그는 로컬 보존. 실제 명령 재현 방법과 진단 방법 README에 한 번 정리. 런타임 상태/숨은 덱/미확정 명령 등 외부 로그 노출, 공개 디버그 상태 변경 API, 새로운 런타임 로깅 프레임워크 금지. 디버깅은 현재 단계에서 테스트 실패 요약과 기존 Unity 로그/스택 추적 활용으로 제한.

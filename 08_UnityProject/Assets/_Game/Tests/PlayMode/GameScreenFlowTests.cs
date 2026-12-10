@@ -22,7 +22,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return operation;
             yield return null;
 
-            var screen = Object.FindFirstObjectByType<GameScreen>();
+            var screen = Object.FindObjectsByType<GameScreen>().Single();
             var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
             Assert.That(slots.Select(slot => slot.ActionId).Distinct().Count(), Is.EqualTo(23));
             Assert.That(slots.Count(slot => slot.transform.parent.name == "NormalBoard"), Is.EqualTo(20));
@@ -84,7 +84,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         private static T Find<T>(string name) where T : Component
-            => Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(item => item.name == name);
+            => Object.FindObjectsByType<T>(FindObjectsInactive.Include).Single(item => item.name == name);
 
         private static void Click(string name)
         {

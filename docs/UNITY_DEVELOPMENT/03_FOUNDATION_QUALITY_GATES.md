@@ -22,7 +22,7 @@
 | SET-03 | Input System 1.20.1 단독 사용, Active Input Handling=New, EventSystem/InputSystemUIInputModule. 마우스 중심, 레거시 혼용 금지. 모달 뒤 입력 차단, AI 중 상태 변경 입력 금지(정보 조회 허용), 중복 확정 방지. 단축키 후속. |
 | SET-04 | 필수 패키지 유지, 불필요한 직접 의존성 선별 제거. 아래 목록 및 검증 조건 적용. |
 | SET-05 | Windows Standalone x86-64, Mono를 개발과 정식 출시 모두 사용. .NET Standard 2.1, DirectX 11 우선. 개발 빌드/스크립트 디버깅은 필요한 검증에 사용, 출시용과 구분. IL2CPP 전환·호환성 시험 제외. Editor 코드 빌드 제외, 빌드 산출물 미커밋. |
-| SET-06 | Force Text, Visible Meta Files, GUID/.meta 보존, Inspector 직접 참조, Sprite (2D and UI), Prefab 재사용, ScriptableObject 정의/런타임 상태 분리. Addressables 현 단계 미도입, P00-09 및 정식 에셋 적용 시 측정 후 재검토. Git LFS 필요 시 별도 승인. |
+| SET-06 | Force Text, Visible Meta Files, GUID/.meta 보존, Inspector 직접 참조, Sprite (2D and UI), Prefab 재사용, ScriptableObject 정의/런타임 상태 분리. Addressables는 핵심 기능 통합 실측과 정식 에셋 적용 결과에 따라 재검토. Git LFS 필요 시 별도 승인. |
 | SET-07 | 아래 프로젝트 공통 실행 설정 적용. 구체 UI 배치와 성능 합격 기준은 후속 단계 확정. |
 | SET-08 | 루트 AGENTS.md 단일 관리, 상세 규약과 룰북은 기존 정본 참조. 불필요한 문맥/로그 재열람 및 반복 검증 금지, 필수 검증 생략 금지. |
 
@@ -70,7 +70,7 @@ P00-01/02는 PR #37 병합으로 종결. P00-03 구조 및 수용 조건의 정�
 총감독 기술 결정 VAL-01~06. 사용자 지시: 이번 작업 한 번만 사용자 직접 검증 없이 Codex 구현 및 필수 실행 검증으로 진행. 이후 사용자 직접 검증 원칙 복귀. V2 등급, Sol Medium/Standard, 독립 감사 및 별도 사용자 병합 승인 유지.
 
 - VAL-01: `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1` 단일 재사용 PowerShell 진입점 및 같은 폴더 README. 필요할 경우 작은 XML 집계/자체 검사 helper만 분리. Windows PowerShell 5.1 호환 우선, 별도 패키지/설치/CI 불필요. 기본 프로젝트 경로는 스크립트 위치에서 결정, 승인된 예외 작업 경로 및 Unity.exe 명시 가능, UPG-03에서 지정한 승인 Editor 6000.7.0f1 확인, 잘못된 경로/버전/플랫폼/인자 명시적 거절. 한글·공백 경로 지원. 기존 사용자 Editor/프로젝트 강제 종료/초기화 금지. 열린 프로젝트 또는 다른 실행과 충돌 시 안전하게 차단 또는 Unity의 실제 실패 보고. 검증 기본 경로와 Editor 잠금 처리는 P00-08U-R1 단일 작업 공간 정책을 따른다.
-- VAL-02: Quick(지정 EditMode 또는 PlayMode, 필터 선택 가능), Regression(EditMode 전체 후 PlayMode 전체 순차) 두 모드면 충분. Unity CLI batchmode 및 기존 검증된 Test Framework 명령 재사용. 테스트 완료 전 종료 유발 옵션 금지. 각 실행 고유 출력 디렉터리(기본 프로젝트의 gitignored TestResults/ 하위), XML·Editor 로그 분리, 이전 XML 재사용 금지. stdout은 간결한 결과 중심. 실제 process exit code를 보존하고 정해진 정상 완료를 확인; 타임아웃 등 실패 시 자기가 시작한 프로세스만 안전 종료 가능, 기존 프로세스 영향 금지. 외부 Windows 빌드 자동화/프로파일 수집은 P00-09/10 실제 필요 시 추가, 이번 범위 제외.
+- VAL-02: Quick(지정 EditMode 또는 PlayMode, 필터 선택 가능), Regression(EditMode 전체 후 PlayMode 전체 순차) 두 모드면 충분. Unity CLI batchmode 및 기존 검증된 Test Framework 명령 재사용. 테스트 완료 전 종료 유발 옵션 금지. 각 실행 고유 출력 디렉터리(기본 프로젝트의 gitignored TestResults/ 하위), XML·Editor 로그 분리, 이전 XML 재사용 금지. stdout은 간결한 결과 중심. 실제 process exit code를 보존하고 정해진 정상 완료를 확인; 타임아웃 등 실패 시 자기가 시작한 프로세스만 안전 종료 가능, 기존 프로세스 영향 금지. Windows 기능 빌드 자동화는 기능 검증 필요에 따라 검토하고, 성능 프로파일 수집은 핵심 기능 구현 후 통합 검증으로 이월.
 - VAL-03: 실제 NUnit XML 집계(실행/통과/실패/스킵/기타), 종료 코드 및 로그 경로. 성공은 exit0 + 새 유효 XML + 1개 이상 실제 실행 + 실패/스킵/기타 미통과 0 + 성공 결과 및 카운트 일관성. 0개·누락·손상·비정상 종료·실패·스킵·미완료 결과를 PASS 금지. XML 파싱의 외부 엔티티/네트워크 조회 금지. 실패 시 실패 테스트명·짧은 메시지/관련 로그 일부만 표시, 전체 로그 자동 재출력 금지. 실패 원인 불명 시 원본 경로와 BLOCKED/FAIL 상태 제공. 전체 스크립트는 모든 요청 검증이 통과했을 때만 exit0.
 - VAL-04: 최소 구조화 결과 summary.json 또는 동등한 간단한 파일, 실행 일시, 프로젝트/Editor 버전, Git HEAD(가능한 경우)와 dirty 여부, 실행 명령/플랫폼/필터, 실제 결과 수/종료 코드, XML/로그 경로, 오류 요약. Git HEAD만으로 dirty 상태의 실제 입력 동일성 주장 금지. 생성물은 기존 TestResults ignore 활용, 외부 출력 경로 사용 시 미커밋 안내. 실패 원본 로그는 로컬 보존. 실제 명령 재현 방법과 진단 방법 README에 한 번 정리. 런타임 상태/숨은 덱/미확정 명령 등 외부 로그 노출, 공개 디버그 상태 변경 API, 새로운 런타임 로깅 프레임워크 금지. 디버깅은 현재 단계에서 테스트 실패 요약과 기존 Unity 로그/스택 추적 활용으로 제한.
 - VAL-05: 집계/실패 판정은 작은 격리 fixture로 정상, 0개, 실패/스킵, 누락/손상 XML, 비정상 exit 등을 대표 검사. 실제 작성한 도구로 Quick 1회(예: ProgressTracksTests) 및 Regression 1회(기존 EditMode 59 + PlayMode 2 예상, 실제 수 확인) 실행. 중복 전체 회귀/빌드/GUI/화면 캡처/전수 해시/ZIP 금지. 기존 테스트 삭제/약화 금지. 핵심 결과와 실행 명령/최종 SHA/실패 원인만 짧게 보고. 실제 실패 판정 테스트는 가짜 결과를 실제 Unity 통과 증거로 사용하지 않음. 사용량/PC 종료로 중단 시 구현 단위별 commit/push, WIP 및 미완료 검증 기록.
@@ -78,7 +78,7 @@ P00-01/02는 PR #37 병합으로 종결. P00-03 구조 및 수용 조건의 정�
 
 ## P00-08U — Unity 6.7 LTS 전환 (2026-12-10)
 
-사용자 Unity 6.7 LTS 업그레이드 결정. 공식 2026-12-09 출시 6000.7.0f1을 전환 대상으로 지정. 기존 6000.3.30f1 기준의 종결 기록과 현재 main은 보존하고 별도 PR에서 전환한다. 독립 감사/사용자 직접 검증/사용자 명시적 병합 승인 후 새 버전을 정식 기준으로 확정. P00-09 선행 금지. V3 환경 변경의 필수 호환성 검증을 수행하되 성능 측정은 P00-09에서 수행. Sol Medium/Standard 기본.
+사용자 Unity 6.7 LTS 업그레이드 결정. 공식 2026-12-09 출시 6000.7.0f1을 전환 대상으로 지정. 기존 6000.3.30f1 기준의 종결 기록과 현재 main은 보존하고 별도 PR에서 전환한다. 독립 감사/사용자 직접 검증/사용자 명시적 병합 승인 후 새 버전을 정식 기준으로 확정. P00-09 선행 금지. V3 환경 변경의 필수 호환성 검증을 수행한다. 성능 측정은 개정 PERF-06에 따라 핵심 기능 구현 후 통합 검증으로 이월한다. Sol Medium/Standard 기본.
 
 - UPG-01 보호 및 기준: 실제 로컬 clone 경로를 확인하고 사용자 미커밋/미추적 변경·카메라·기존 Editor 설치를 보존. main 10b64e580350e2d242c7797ee425fb1583b0027b에서 만든 기존 전환 브랜치를 사용, clean worktree 등 격리. 임의 stash/reset/force push/프로세스 종료 금지. 설치된 6000.7.0f1 Unity.exe 및 실제 revision 확인. 미설치/라이선스 차단은 BLOCKED로 보고. 기존 6.3 설치 삭제 금지. 공식 릴리스 https://unity.com/kr/releases/editor/whats-new/6000.7.0f1 및 업그레이드 가이드 https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides 를 참조. 6.4→6.5→6.6→6.7 가이드의 관련 변경 검토, 중간 Editor 설치·실행은 직접 전환이 실패하거나 공식 요구가 있을 때만.
 - UPG-02 실제 전환: 대상 Editor를 사용한 실제 import/API updater(필요시) 및 compile, Unity가 작성한 ProjectVersion.txt/정확 revision과 호환 패키지 manifest/lock 반영. 파일 버전 문자열만 변경하여 전환 완료 선언 금지. 기존 URP 2D, Renderer2D, uGUI/TMP, Input System, Windows x64 Mono, API compatibility 및 승인 설정 유지. CoreCLR/IL2CPP/새 렌더 기술/Addressables/새 기능 도입 금지. 호환 가능한 최소 패키지 변경, Unity가 요구한 변경과 선택 변경 구분. 엔진 API 변경 대응만 허용, 규칙/수치/UX 변경 금지. 씬/프리팹/SO 및 GUID 보존, 필요 자동 직렬화 변경만 검토, 기존 에셋/사용자 변경 덮어쓰기 금지.
@@ -136,6 +136,19 @@ P00-06 재개부터 적용. 과거 종결 증거/기획/기술 구조는 유지�
 - PERF-06: 핵심 기능/AI/전체 라운드/정식 UI와 에셋의 구현 상태에 맞춰 후속 통합 성능 검증 계획을 기록한다. 대표 항목은 실제 Windows Player CPU/GPU 프레임 시간, GC/메모리, UI rebuild/드로우콜, AI 응답, 상태 복제 비용, 팝업 반복 및 전체 게임 종료/재시작. 실제 환경/해상도/빌드 조건을 기록하고 측정 후 목표 수치·최소 사양을 확정한다. 60FPS는 참고 목표. 구현 중 명백한 성능 문제가 발생하면 전체 기능 완료 전에도 해당 문제를 선별 검증할 수 있다. P00-10/11의 기능 통합 검증 자체는 유지하되 이월된 상세 성능 측정을 완료 조건으로 재도입하지 않는다.
 - PERF-07: 현행 개발 문서에 구조 점검 결과와 향후 성능 관리 원칙, 이월 항목을 남긴다. 기존 런타임/Scene/Prefab/SO/asmdef/패키지/설정/룰북/Python·S20/보호 PR #17 보존. 문서만 변경해도 범위 충족. 기존 PR #45에 commit/push, 정적 감사·별도 사용자 병합 승인. 신규 Actions 및 P00-10 선행 금지. 실제 성능 합격이나 G06 전체 종결 선언 금지.
 
+### P00-09 정적 구조 점검
+
+검토 입력은 `2a092b39f76cd532f71d2a250b095c60c33bf8c2`다. 현 구조를 유지하며 다음 비용과 수명 경계를 핵심 기능 통합 후 검증한다.
+
+| 영역 | 확인한 구조 | 후속 확인 후보 |
+|---|---|---|
+| UI 갱신과 프레임 | `GameScreen.Bind`가 좌석 포트의 공개·비공개 이벤트를 구독한다. 이벤트는 `refreshPending`만 설정하고, 명령 처리 후 또는 `LateUpdate`에서 갱신한다. 게임 스크립트의 유휴 프레임 처리는 이 플래그 검사에 한정된다. [GameScreen](../../08_UnityProject/Assets/_Game/Scripts/Presentation/GameScreen.cs) | 갱신마다 HUD·거래소·프로필·전체 슬롯을 다시 구성한다. `ProgressTracks.Render`도 각 칸에서 좌석을 다시 필터링해 문자열을 만든다. 변경 빈도가 높은 흐름에서 문자열 할당과 TMP/Canvas rebuild를 대조한다. [ProgressTracks](../../08_UnityProject/Assets/_Game/Scripts/Presentation/ProgressTracks.cs) |
+| 상태 복제와 합법성 | `GameState.Copy`는 플레이어와 가변 배열·컬렉션을 분리한다. `GameSession.Process`의 Check/Submit은 같은 검증·명령 경로를 호출하며, Check 결과는 확정 상태로 발행하지 않는다. Reset은 기준 상태 복제, Confirm은 공개 스냅샷 발행을 사용한다. [GameState](../../08_UnityProject/Assets/_Game/Scripts/Domain/GameState.cs) · [GameSession](../../08_UnityProject/Assets/_Game/Scripts/Application/GameSession.cs) | `ActiveTurnView`의 행동 및 순서 후보마다 상태를 복제해 실행 가능성을 확인한다. 해당 단계에서 불가능한 후보도 복제 후 예외로 판정할 수 있다. 순서 팝업이 보일 때는 한 번의 UI 갱신에서 Confirm 합법성 조회가 두 번 발생한다. 단계별 후보 수, 복제 횟수·할당, 중복 조회를 측정한다. [MatchViews](../../08_UnityProject/Assets/_Game/Scripts/Application/MatchViews.cs) · [GameScreen](../../08_UnityProject/Assets/_Game/Scripts/Presentation/GameScreen.cs) |
+| 객체·이벤트 수명 | `GameScreen`은 포트를 바꾸거나 파괴될 때 구독을 해제하고, `GameScreenBootstrap`도 파괴될 때 공개 이벤트 구독을 해제한다. 버튼 리스너는 씬 초기화 때 씬 소유 버튼에 연결한다. [GameScreen](../../08_UnityProject/Assets/_Game/Scripts/Presentation/GameScreen.cs) · [GameScreenBootstrap](../../08_UnityProject/Assets/_Game/Scripts/Composition/GameScreenBootstrap.cs) | 세션은 수락 ID와 확정 명령 이력을 보유한다. 장시간 세션과 경기 재시작에서 증가량 및 세션 해제를 확인한다. 화면 재초기화나 장수 객체를 도입하면 리스너 중복 등록과 해제 경로를 함께 검증한다. [GameSession](../../08_UnityProject/Assets/_Game/Scripts/Application/GameSession.cs) |
+| Canvas·Raycast | MainCanvas와 상위 정렬의 PopupCanvas에 GraphicRaycaster가 하나씩 있고, 입력 모듈은 하나다. 모달 차단 배경과 MainInput CanvasGroup이 모달 뒤 입력을 잠근다. 행동판·팝업의 Hierarchy와 Anchor는 씬에 저장한다. [Game 씬](../../08_UnityProject/Assets/_Game/Scenes/Game.unity) · [GameScreen](../../08_UnityProject/Assets/_Game/Scripts/Presentation/GameScreen.cs) | 유휴와 갱신, 행동판 전환, 모달 반복을 나눠 raycast 대상 수와 UI rebuild를 확인한다. 장식은 실제 입력 검증으로 확인해 Raycast Target을 정하고 모달 차단 경계는 유지한다. |
+| 에셋·리소스 | 씬의 Bootstrap은 Inspector의 룰셋을 직접 참조한다. `RulesetDefinition.CreateRuleSet`은 ScriptableObject 정의에서 순수 C# 룰셋을 생성한다. 고정 UI는 씬·프리팹 참조를 사용한다. [GameScreenBootstrap](../../08_UnityProject/Assets/_Game/Scripts/Composition/GameScreenBootstrap.cs) · [RulesetDefinition](../../08_UnityProject/Assets/_Game/Scripts/Infrastructure/RulesetDefinition.cs) | 정식 아트·폰트 도입 후 텍스처·폰트 아틀라스 크기, 중복 참조, 씬 재진입 후 리소스 수명을 확인한다. |
+| AI 확장 | Domain·Application·AI asmdef는 Unity 엔진 참조를 차단한다. 현 AI는 어셈블리 표식 단계이고, 명령 처리에는 세션 생성 스레드 검사와 차례·토큰 검증이 있다. [Domain](../../08_UnityProject/Assets/_Game/Scripts/Domain/StrategyBoardGame.Domain.asmdef) · [Application](../../08_UnityProject/Assets/_Game/Scripts/Application/StrategyBoardGame.Application.asmdef) · [AI](../../08_UnityProject/Assets/_Game/Scripts/AI/AssemblyMarker.cs) · [GameSession](../../08_UnityProject/Assets/_Game/Scripts/Application/GameSession.cs) | AI 후보 평가가 늘면 탐색 시간과 상태 복제 비용을 확인한다. 비동기 계산이 필요해지면 소유 스레드에서 허용된 불변 입력을 만들고, 취소·시간 예산을 적용한다. 결과는 같은 명령 경로로 제출하고 현재 경기·행위자·차례·토큰을 재검증한다. |
+
 ## 측정 중심의 성능 원칙
 
 4인 턴제 게임에 필요한 정도의 구조를 선택한다. 메모리 절약과 프레임 성능은 구별하고, 처음부터 복잡한 최적화 시스템을 추가하지 않는다.
@@ -146,14 +159,14 @@ P00-06 재개부터 적용. 과거 종결 증거/기획/기술 구조는 유지�
 | Canvas | 정적/동적/팝업 등 실제 갱신 빈도 기준 분할 검토. 무조건 개별 Canvas를 만들지 않음 |
 | Raycast | 장식 이미지/비상호작용 요소의 Raycast Target 제거, 불필요 GraphicRaycaster 제거 |
 | Layout | Anchor/RectTransform 기반, 깊은 Layout Group·ContentSizeFitter 반복 갱신 방지 |
-| 에셋 | 적절한 해상도/압축, 불필요 Read/Write·mipmap 등 용도별 검토, 중복 방지, 공용 Sprite Atlas/폰트/머티리얼 활용 |
+| 에셋 | 적절한 해상도/압축, 불필요 Read/Write·mipmap 등 용도별 검토, 중복 방지, 공용 폰트·머티리얼과 직접 참조 유지. Sprite Atlas 도입은 실측 근거가 생기면 검토 |
 | 동적 객체 | 빈번하게 생성/폐기되는 요소만 프로파일링 후 재사용/풀링. 고정 23칸은 두 행동판 패널(20+3)에 씬 저장, 메뉴 전환 시 표시 상태만 변경 |
 | GC | 매 프레임 LINQ/문자열/할당 등 핫패스 점검. 단발성 턴 계산은 가독성 우선 |
 | 상태/기록 | 스냅샷과 이벤트 로그의 크기/수명 관리. 턴 초기화에 필요한 상태 보존, 확정 로그를 매 프레임 복사하지 않음 |
 | AI | 실제 필요한 경우 시간 예산/취소/작업 분리. Unity API는 메인 스레드. 독립 계산 결과는 현재 차례/리비전 재검증 후 반영 |
-| 에셋 수명 | 씬/팝업 및 구독/비동기 자원 정리. Addressables 등은 규모/측정 필요성에 따라 도입 |
+| 에셋 수명 | 씬·세션별 구독과 비동기 작업의 소유자와 해제 시점 명시. 직접 참조를 기본으로 사용하며 Addressables·전역 캐시·신규 패키지는 실측과 규모를 근거로 검토 |
 
-P00-09에서는 아래 실측을 수행하지 않으며 핵심 기능 구현 완료 이후 통합 검증에 적용한다. Unity Profiler, Memory Profiler, Frame Debugger로 실제 Windows 빌드 또는 적절한 개발 빌드에서 CPU/GPU 프레임 시간, GC 할당, 메모리(관리/네이티브/텍스처), UI rebuild, 배치/드로우콜, AI 응답을 측정. 씬 첫 진입, 유휴, 액션 확정, 팝업 열기/닫기 반복, 초기화 반복, AI 차례, 6R 종료 및 재시작을 대표 시나리오로 삼는다. 테스트 PC 사양과 해상도 기록. 목표 FPS/메모리/응답 지연은 측정 및 타깃 사양 확정 후 수치화; 근거 없는 목표치나 최적화 완료 선언 금지.
+P00-09에서는 아래 실측을 수행하지 않으며 핵심 기능 구현 완료 이후 통합 검증에 적용한다. Unity Profiler, Memory Profiler, Frame Debugger로 실제 Windows 빌드 또는 적절한 개발 빌드에서 CPU/GPU 프레임 시간, GC 할당, 메모리(관리/네이티브/텍스처), UI rebuild, 배치/드로우콜, AI 응답을 측정. 씬 첫 진입, 유휴, 액션 확정, 팝업 열기/닫기 반복, 초기화 반복, AI 차례, 6R 종료 및 재시작을 대표 시나리오로 삼는다. 테스트 PC 사양, Unity·플레이어 빌드 설정, 해상도, 품질·프레임 제한 조건과 재현 시나리오를 기록한다. 목표 FPS/메모리/응답 지연은 측정 및 타깃 사양 확정 후 수치화; 근거 없는 목표치나 최적화 완료 선언 금지.
 
 ## 기반 단계 게이트 (P00 제안)
 

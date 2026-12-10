@@ -4,7 +4,7 @@ param(
     [ValidateSet('EditMode', 'PlayMode')][string]$Platform = 'EditMode',
     [ValidateNotNullOrEmpty()][string]$TestFilter,
     [ValidateNotNullOrEmpty()][string]$ProjectPath = (Join-Path $PSScriptRoot '../..'),
-    [ValidateNotNullOrEmpty()][string]$UnityPath = (Join-Path $env:ProgramFiles 'Unity/Hub/Editor/6000.3.30f1/Editor/Unity.exe'),
+    [ValidateNotNullOrEmpty()][string]$UnityPath = (Join-Path $env:ProgramFiles 'Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe'),
     [ValidateRange(1, 240)][int]$TimeoutMinutes = 45
 )
 
@@ -40,7 +40,7 @@ function Get-GitState([string]$Project) {
     return [pscustomobject]$state
 }
 
-$approvedVersion = '6000.3.30f1'
+$approvedVersion = '6000.7.0f1'
 if ($Mode -eq 'Regression' -and ($PSBoundParameters.ContainsKey('Platform') -or $PSBoundParameters.ContainsKey('TestFilter'))) {
     throw 'Regression runs both complete platforms. Use Platform and TestFilter with Quick.'
 }
@@ -86,7 +86,7 @@ try {
         throw "Editor version '$($summary.EditorVersion)' does not match $approvedVersion."
     }
     if (Test-Path -LiteralPath (Join-Path $project 'Temp/UnityLockfile')) {
-        throw 'The project has a Unity lock. Use a closed project or a separate checkout.'
+        throw 'The project has a Unity lock. Save your work, close Unity for this project, and retry.'
     }
 
     $platforms = if ($Mode -eq 'Regression') { @('EditMode', 'PlayMode') } else { @($Platform) }

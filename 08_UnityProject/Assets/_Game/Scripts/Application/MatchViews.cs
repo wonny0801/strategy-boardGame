@@ -36,6 +36,20 @@ namespace StrategyBoardGame.Application
         }
     }
 
+    public readonly struct ConfirmedVote
+    {
+        public string Country { get; }
+        public VoteSide Side { get; }
+        public int Amount { get; }
+
+        internal ConfirmedVote(string country, VoteSide side, int amount)
+        {
+            Country = country;
+            Side = side;
+            Amount = amount;
+        }
+    }
+
     public sealed class PublicSnapshot
     {
         public long Version { get; }
@@ -52,6 +66,14 @@ namespace StrategyBoardGame.Application
         public IReadOnlyList<string> Priority { get; }
         public IReadOnlyList<string> Order { get; }
         public IReadOnlyList<string> UnusedAgendaIds { get; }
+        public string AgendaId { get; }
+        public string Chair { get; }
+        public IReadOnlyList<string> VoteOrder { get; }
+        public IReadOnlyList<ConfirmedVote> Votes { get; }
+        public long YesVotes { get; }
+        public long NoVotes { get; }
+        public AgendaOutcome? AgendaOutcome { get; }
+        public int IndustryGoldDiscount { get; }
         public IReadOnlyDictionary<string,string> Slots { get; }
         public IReadOnlyDictionary<string,string> Tiles { get; }
         internal PublicSnapshot(GameState state, long version)
@@ -63,7 +85,19 @@ namespace StrategyBoardGame.Application
             Seats = Array.AsReadOnly(state.Players.Select(p => new PlayerView(p)).ToArray());
             Priority = Array.AsReadOnly(state.Priority.Select(i => state.Players[i].Id).ToArray());
             Order = Array.AsReadOnly(state.Order.Select(i => i < 0 ? null : state.Players[i].Id).ToArray());
-            UnusedAgendaIds = Array.AsReadOnly(state.Rules.Agendas.Select(card => card.Id).ToArray());
+            var used = state.Deck.Take(state.DeckPosition).ToHashSet();
+            UnusedAgendaIds = Array.AsReadOnly(state.Rules.Agendas.Where(card => !used.Contains(card.Id))
+                .Select(card => card.Id).ToArray());
+            AgendaId = state.Agenda?.Id;
+            Chair = state.Chair < 0 ? null : state.Players[state.Chair].Id;
+            VoteOrder = Array.AsReadOnly(Chair == null ? Array.Empty<string>() :
+                Enumerable.Range(0, state.Players.Length).Select(i => state.Players[state.VoteSeat(i)].Id).ToArray());
+            Votes = Array.AsReadOnly(state.Votes.Select(vote =>
+                new ConfirmedVote(state.Players[vote.Seat].Id, vote.Side, vote.Amount)).ToArray());
+            YesVotes = state.TotalVotes(VoteSide.Yes);
+            NoVotes = state.TotalVotes(VoteSide.No);
+            AgendaOutcome = state.Outcome;
+            IndustryGoldDiscount = state.IndustryGoldDiscount;
             Slots = new ReadOnlyDictionary<string,string>(new Dictionary<string,string>(state.Slots));
             Tiles = new ReadOnlyDictionary<string,string>(new Dictionary<string,string>(state.Tiles));
         }
@@ -80,6 +114,9 @@ namespace StrategyBoardGame.Application
         public string ExchangeActivationFailure { get; }
         public string DeclarationFailure { get; }
         public MilitaryMaintenance Maintenance { get; }
+        public bool CanUseExchange { get; }
+        public VoteSide? PendingVote { get; }
+        public int PendingVoteAmount { get; }
         public int MaximumOilPurchase { get; }
         public int MaximumInfluencePurchase { get; }
         public Guid ChoiceId { get; }
@@ -101,6 +138,9 @@ namespace StrategyBoardGame.Application
             ExchangeActivationFailure = state.SpecialFailure("S01", out _);
             DeclarationFailure = state.SpecialFailure("S02", out var maintenance);
             Maintenance = maintenance;
+            CanUseExchange = state.ExchangeOpen;
+            PendingVote = state.PendingVote;
+            PendingVoteAmount = state.PendingVoteAmount;
             MaximumOilPurchase = state.MaximumPurchase(true);
             MaximumInfluencePurchase = state.MaximumPurchase(false);
             ChoiceId = state.ChoiceId;

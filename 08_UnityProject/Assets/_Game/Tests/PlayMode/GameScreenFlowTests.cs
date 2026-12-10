@@ -350,6 +350,105 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator SavedAgendaControlsVoteResetAndConfirmMandatoryResearch()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();
+            var session = new GameSession(rules, new[] { "A", "B", "C", "D" }, 9);
+            GameSession.ActorPort Current() => Enumerable.Range(0, 4).Select(session.BindSeat)
+                .SingleOrDefault(port => port.Active != null);
+            void Send(Move move, int amount = 0, string target = null)
+            {
+                var port = Current();
+                var view = port.Active;
+                Assert.That(port.Submit(new Command(view.MatchId, view.Preview.Actor, view.Turn, view.Token,
+                    System.Guid.NewGuid(), move, amount, target)), Is.Null);
+            }
+
+            for (int order = 1; order <= 4; order++)
+            {
+                Send(Move.SelectOrder, order);
+                Send(Move.Confirm);
+            }
+            Send(Move.Place, target: "R03");
+            Send(Move.Confirm);
+            while (session.Public.Phase == MatchPhase.Development)
+            {
+                Send(Move.Place, target: "A04");
+                Send(Move.Confirm);
+            }
+
+            var screen = Find<GameScreen>("MainCanvas");
+            screen.Bind(Current());
+            void BindCurrent()
+            {
+                var port = Current();
+                if (port != null) screen.Bind(port);
+            }
+            session.BindSeat(0).PublicChanged += BindCurrent;
+            yield return null;
+
+            var summary = Find<TMP_Text>("Agenda Summary");
+            Assert.That(summary.text, Does.Contain("AG-04").And.Contain("Chair").And.Contain("+1 research"));
+            var purchase = Find<Button>("Purchase");
+            var mainInput = Find<CanvasGroup>("MainInput");
+            string agenda = summary.text;
+            Click("Purchase");
+            Assert.That(mainInput.blocksRaycasts, Is.False);
+            Click("Buy influence");
+            Click("Close exchange");
+            Click("Vote no");
+            var quantity = Find<TMP_InputField>("Vote quantity");
+            quantity.text = "3";
+            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("No 3"));
+            Assert.That(summary.text, Is.EqualTo(agenda));
+            Click("Reset");
+            Assert.That(quantity.text, Is.EqualTo("0"));
+            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Click("Vote yes");
+            quantity.text = "1";
+            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("Yes 1"));
+            Click("Confirm");
+            Assert.That(summary.text, Does.Contain("Yes 1"));
+
+            for (int i = 0; i < 3; i++)
+            {
+                Click("Vote no");
+                Click("Confirm");
+            }
+            Assert.That(summary.text, Does.Contain("Yes passed"));
+            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.AgendaResearch));
+            Assert.That(mainInput.blocksRaycasts, Is.False);
+            Assert.That(purchase.IsInteractable(), Is.False);
+            Assert.That(Find<Button>("Confirm mandatory research").IsInteractable(), Is.False);
+            var technology = Find<RectTransform>("Choose a technology");
+            void ChooseOilTile()
+            {
+                var choice = technology.GetComponentsInChildren<Button>().Single(button =>
+                    button.GetComponentInChildren<TMP_Text>().text.StartsWith("T1-02"));
+                Assert.That(choice.IsInteractable(), Is.True);
+                choice.onClick.Invoke();
+            }
+
+            ChooseOilTile();
+            Assert.That(session.Public.Tiles["T1-02"], Is.Null);
+            Click("Reset technology turn");
+            Assert.That(Find<Button>("Confirm mandatory research").IsInteractable(), Is.False);
+            ChooseOilTile();
+            Assert.That(mainInput.blocksRaycasts, Is.False);
+            Click("Confirm mandatory research");
+            Assert.That(session.Public.Tiles["T1-02"], Is.EqualTo(session.Public.Order[0]));
+            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Industry phase"));
+            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(mainInput.blocksRaycasts, Is.True);
+            session.BindSeat(0).PublicChanged -= BindCurrent;
+        }
+
         private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)
         {
             Assert.That(item.anchorMin, Is.EqualTo(min), item.name);

@@ -23,6 +23,10 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private Button[] orderOptions, tileOptions;
         [SerializeField] private TMP_Text[] orderCaptions, tileCaptions;
         [SerializeField] private TMP_InputField quantity;
+        [SerializeField] private GameObject agendaPanel;
+        [SerializeField] private TMP_Text agendaSummary, voteDraft, technologyTitle;
+        [SerializeField] private TMP_InputField voteQuantity;
+        [SerializeField] private Button voteYes, voteNo, researchConfirm;
         private GameSession.ActorPort port;
         private RuleSet rules;
         private ActiveTurnView active;
@@ -46,8 +50,16 @@ namespace StrategyBoardGame.Presentation
             purchaseClose.onClick.AddListener(() => ShowPurchase(false));
             foreach (var clear in new[] { reset, orderReset, technologyReset })
                 clear.onClick.AddListener(() => Submit(Move.Reset));
-            foreach (var save in new[] { confirm, orderConfirm })
+            foreach (var save in new[] { confirm, orderConfirm, researchConfirm })
                 save.onClick.AddListener(() => Submit(Move.Confirm));
+            voteYes.onClick.AddListener(() => SelectVote(Move.VoteYes));
+            voteNo.onClick.AddListener(() => SelectVote(Move.VoteNo));
+            voteQuantity.onValueChanged.AddListener(_ =>
+            {
+                if (active?.PendingVote is VoteSide side)
+                    SelectVote(side == VoteSide.Yes ? Move.VoteYes : Move.VoteNo);
+                else if (IsVoting) RenderVoteControls();
+            });
             buyOil.onClick.AddListener(() => Buy(Move.BuyOil));
             buyInfluence.onClick.AddListener(() => Buy(Move.BuyInfluence));
             for (int i = 0; i < orderOptions.Length; i++)
@@ -71,6 +83,7 @@ namespace StrategyBoardGame.Presentation
             Unsubscribe();
             port = next;
             purchaseOpen = false;
+            voteQuantity.SetTextWithoutNotify("0");
             status.text = "";
             if (port == null) return;
             port.PublicChanged += RequestRefresh;
@@ -105,18 +118,29 @@ namespace StrategyBoardGame.Presentation
 
         private void ShowBoard(bool special)
         {
-            if (overlay.activeSelf || port?.Public.Result != null || active?.MilitaryVictoryPending == true) return;
+            if (overlay.activeSelf || agendaPanel.activeSelf || port?.Public.Result != null || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
         }
 
         private void ShowPurchase(bool open)
         {
-            if (open && (active == null || overlay.activeSelf || active.MilitaryVictoryPending ||
-                active.Preview.Phase != MatchPhase.Development))
+            if (open && (overlay.activeSelf || active?.CanUseExchange != true))
                 return;
             purchaseOpen = open;
             RenderPopups();
+        }
+
+        private bool IsVoting => active?.Preview.Phase == MatchPhase.AgendaVoting;
+
+        private bool TryVoteAmount(out int amount) => int.TryParse(voteQuantity.text, out amount) &&
+            amount >= 0 && amount <= active.Preview.Seats.Single(player => player.Id == active.Preview.Actor).Influence;
+
+        private void SelectVote(Move move)
+        {
+            if (!IsVoting || overlay.activeSelf) return;
+            if (TryVoteAmount(out int amount)) Submit(move, amount);
+            else RenderVoteControls();
         }
 
         private void Buy(Move move)
@@ -137,6 +161,7 @@ namespace StrategyBoardGame.Presentation
         private void Submit(Move move, int amount = 0, string target = null)
         {
             if (active == null || submitting) return;
+            if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.Place)
             {
                 var slot = slots.FirstOrDefault(view => view.ActionId == target);
@@ -147,6 +172,8 @@ namespace StrategyBoardGame.Presentation
             try
             {
                 var error = port.Submit(Make(move, amount, target));
+                if (error == null && (move == Move.Reset || move == Move.Confirm) && IsVoting)
+                    voteQuantity.SetTextWithoutNotify("0");
                 if (refreshPending) Refresh();
                 if (error == null) return;
                 status.text = error;
@@ -162,12 +189,13 @@ namespace StrategyBoardGame.Presentation
             var state = active?.Preview ?? port.Public;
             hud.text = $"Round {state.Round}   |   {state.Phase}   |   Seat {state.Actor ?? "-"}\n" +
                 "Order   " + string.Join("  /  ", state.Order.Select(id => id ?? "-"));
-            bool locked = state.Phase == MatchPhase.AgendaBoundary;
+            bool showAgenda = state.AgendaId != null;
             bool pendingVictory = active?.MilitaryVictoryPending == true;
             var result = state.Result;
             status.text = result != null ? "Military victory confirmed"
                 : pendingVictory ? "Victory pending · Reset or Confirm"
-                : locked ? "Agenda boundary · later stages unavailable"
+                : state.Phase == MatchPhase.Industry ? $"Industry phase · first country {state.Actor}"
+                : state.Phase == MatchPhase.AgendaResearch ? $"Mandatory research · {state.Actor}"
                 : active == null ? "Waiting for the active seat" : "";
             exchange.text = $"Exchange owner   {state.ExchangeOwner ?? "None"}\nExchange fund   {state.Fund} G\n" +
                 $"Oil   {rules.Exchange.OilPriceGold} G   |   Influence   {rules.Exchange.InfluencePriceGold} G";
@@ -184,8 +212,15 @@ namespace StrategyBoardGame.Presentation
                         $"VP {player.VictoryPoints}   |   {ledger}";
                 }));
             }
-            normalTab.interactable = result == null && !pendingVictory;
-            specialTab.interactable = result == null && !pendingVictory;
+            normalTab.interactable = result == null && !pendingVictory && !showAgenda;
+            specialTab.interactable = normalTab.interactable;
+            agendaPanel.SetActive(showAgenda);
+            if (showAgenda)
+            {
+                normalBoard.SetActive(false);
+                specialBoard.SetActive(false);
+                RenderAgenda(state);
+            }
             RenderSpecialActions();
             progressTracks.Render(state);
             for (int i = 0; i < profiles.Length; i++)
@@ -211,10 +246,75 @@ namespace StrategyBoardGame.Presentation
                     $"Cost {cost.Gold} G / {cost.Oil} O / {cost.Influence} I\n{effect}\n{stateText}";
                 slot.Button.interactable = legal;
             }
-            exchangeOpen.interactable = active != null && state.Phase == MatchPhase.Development && !pendingVictory;
+            exchangeOpen.interactable = active?.CanUseExchange == true;
             reset.interactable = active != null;
-            confirm.interactable = active != null && port.Check(Make(Move.Confirm)) == null;
+            if (IsVoting) RenderVoteControls();
+            else confirm.interactable = active != null && state.Phase != MatchPhase.AgendaResearch &&
+                port.Check(Make(Move.Confirm)) == null;
             RenderPopups();
+        }
+
+        private void RenderAgenda(PublicSnapshot state)
+        {
+            var card = rules.Agendas.Single(item => item.Id == state.AgendaId);
+            var outcome = state.AgendaOutcome switch
+            {
+                AgendaOutcome.Yes => "Yes passed",
+                AgendaOutcome.No => "No passed",
+                AgendaOutcome.Void => "Void · tied vote",
+                _ => $"Voting · {state.Actor}"
+            };
+            agendaSummary.text = $"{card.Id}\nChair   {state.Chair}\n" +
+                $"Yes   {DescribeEffects(card.YesEffects)}\nNo   {DescribeEffects(card.NoEffects)}\n\n" +
+                "Vote order   " + string.Join("  /  ", state.VoteOrder) + "\n" +
+                string.Join("   |   ", state.Votes.Select(vote => $"{vote.Country}  {vote.Side} {vote.Amount}")) +
+                $"\nYes {state.YesVotes}   /   No {state.NoVotes}\n{outcome}";
+            if (state.IndustryGoldDiscount > 0)
+                agendaSummary.text += $"\nIndustry gold discount   {state.IndustryGoldDiscount} G";
+            voteDraft.gameObject.SetActive(IsVoting);
+            voteQuantity.gameObject.SetActive(IsVoting);
+            voteYes.gameObject.SetActive(IsVoting);
+            voteNo.gameObject.SetActive(IsVoting);
+        }
+
+        private void RenderVoteControls()
+        {
+            var influence = active.Preview.Seats.Single(player => player.Id == active.Preview.Actor).Influence;
+            bool valid = TryVoteAmount(out int amount);
+            voteYes.interactable = valid;
+            voteNo.interactable = valid;
+            confirm.interactable = valid && active.PendingVote.HasValue && amount == active.PendingVoteAmount;
+            voteDraft.text = !valid ? $"Enter whole votes from 0 to {influence}"
+                : !active.PendingVote.HasValue ? $"Influence available   {influence}   |   Choose Yes or No"
+                : $"Selected   {active.PendingVote} {active.PendingVoteAmount}   |   Influence left   {influence - active.PendingVoteAmount}";
+        }
+
+        private static string DescribeEffects(System.Collections.Generic.IReadOnlyList<Effect> effects)
+        {
+            if (effects.Count == 0) return "No effect";
+            return string.Join("  ·  ", effects.Select(effect =>
+            {
+                string target = effect.Target switch
+                {
+                    EffectTarget.AllCountries => "All countries",
+                    EffectTarget.Chair => "Chair",
+                    EffectTarget.YesVoters => "Yes voters",
+                    EffectTarget.NoVoters => "No voters",
+                    _ => effect.Target.ToString()
+                };
+                string change = effect.Kind switch
+                {
+                    EffectKind.Gold => $"+{effect.Amount} G",
+                    EffectKind.ForceGoldLoss => $"-{effect.Amount} G",
+                    EffectKind.Military => $"+{effect.Amount} military",
+                    EffectKind.ForceOilLoss => $"-{effect.Amount} oil",
+                    EffectKind.ResearchAdvance => $"+{effect.Amount} research",
+                    EffectKind.ForceSupportLoss => $"-{effect.Amount} support points",
+                    EffectKind.ReduceIndustryGoldCost => $"-{effect.Amount} G industry cost this round",
+                    _ => $"{effect.Kind} {effect.Amount}"
+                };
+                return $"{target}  {change}";
+            }));
         }
 
         private void RenderSpecialActions()
@@ -235,8 +335,10 @@ namespace StrategyBoardGame.Presentation
         private void RenderPopups()
         {
             bool order = active?.Preview.Phase == MatchPhase.OrderSelection;
-            bool technology = active != null && active.ChoiceId != Guid.Empty;
-            bool purchase = purchaseOpen && active != null && !active.MilitaryVictoryPending && !order && !technology;
+            bool mandatory = active?.Preview.Phase == MatchPhase.AgendaResearch;
+            bool technology = mandatory || (active != null && active.ChoiceId != Guid.Empty);
+            bool purchase = purchaseOpen && active?.CanUseExchange == true;
+            bool wasModal = overlay.activeSelf;
             bool modal = order || technology || purchase;
             orderPopup.SetActive(order);
             purchasePopup.SetActive(purchase);
@@ -244,7 +346,7 @@ namespace StrategyBoardGame.Presentation
             overlay.SetActive(modal);
             mainInput.interactable = !modal;
             mainInput.blocksRaycasts = !modal;
-            if (UnityEngine.EventSystems.EventSystem.current != null)
+            if (wasModal != modal && UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             if (order)
             {
@@ -263,6 +365,13 @@ namespace StrategyBoardGame.Presentation
                 buyInfluence.interactable = active.MaximumInfluencePurchase > 0;
             }
             if (technology)
+            {
+                researchConfirm.gameObject.SetActive(mandatory);
+                researchConfirm.interactable = mandatory && active.ChoiceId == Guid.Empty;
+                technologyTitle.text = mandatory
+                    ? $"Mandatory research · {active.Preview.Actor} · " +
+                        (active.ChoiceId == Guid.Empty ? "Confirm" : "Choose a technology")
+                    : "Choose a technology";
                 for (int i = 0; i < tileOptions.Length; i++)
                 {
                     bool visible = i < active.TechnologyChoices.Count;
@@ -272,6 +381,7 @@ namespace StrategyBoardGame.Presentation
                     tileCaptions[i].text = tile.Id + "  " +
                         string.Join(" · ",tile.Effects.Select(effect => $"{effect.Kind} {effect.Amount} ({effect.Timing})"));
                 }
+            }
         }
     }
 }

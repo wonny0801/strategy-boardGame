@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace StrategyBoardGame.Domain
 {
-    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended }
+    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended, AgendaVoting, AgendaResearch, Industry }
 
     internal sealed class PlayerState
     {
@@ -101,6 +101,7 @@ namespace StrategyBoardGame.Domain
             copy.Slots = new Dictionary<string,string>(Slots);
             copy.Tiles = new Dictionary<string,string>(Tiles);
             copy.Frames = new List<EffectFrame>(Frames);
+            copy.Votes = new List<(int Seat, VoteSide Side, int Amount)>(Votes);
             return copy;
         }
 
@@ -116,6 +117,8 @@ namespace StrategyBoardGame.Domain
 
         internal void Confirm()
         {
+            if (Phase == MatchPhase.AgendaVoting) { ConfirmVote(); return; }
+            if (Phase == MatchPhase.AgendaResearch) { ConfirmMandatoryResearch(); return; }
             if (Phase == MatchPhase.Development)
             {
                 if (ChoiceTier != 0) throw new InvalidOperationException("TechnologyRequired");

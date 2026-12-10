@@ -124,10 +124,12 @@ namespace StrategyBoardGame.Tests.EditMode
                 if (i == 19) Assert.That(Send(p,Move.BuyInfluence,1), Is.Null);
                 Assert.That(Send(p,Move.Confirm), Is.Null);
             }
-            Assert.That(s.Public.Phase, Is.EqualTo(MatchPhase.AgendaBoundary));
+            Assert.That(s.Public.Phase, Is.EqualTo(MatchPhase.AgendaVoting));
             Assert.That(s.Public.Fund, Is.EqualTo(65));
-            Assert.That(s.Public.Actor, Is.Null);
-            Assert.That(s.Public.Seats.All(p => p.VictoryPoints == 0 && p.AvailableWorkers == 0));
+            Assert.That(s.Public.Actor, Is.EqualTo(s.Public.VoteOrder[0]));
+            Assert.That(s.Public.Seats.Select(p => p.AvailableWorkers), Is.All.Zero);
+            Assert.That(s.Public.Seats.Sum(p => p.VictoryPoints), Is.EqualTo(5));
+            Assert.That(s.Public.AgendaId, Is.Not.Null);
         }
     }
 }

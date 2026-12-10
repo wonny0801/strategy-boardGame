@@ -120,12 +120,14 @@ namespace StrategyBoardGame.Application
         public int MaximumMaintenanceCoverage { get; }
         public bool CanUseExchange { get; }
         public IndustryAdvance Industry { get; }
+        public int? MaximumVoteAmount { get; }
         public VoteSide? PendingVote { get; }
         public int PendingVoteAmount { get; }
         public int MaximumOilPurchase { get; }
         public int MaximumInfluencePurchase { get; }
         public Guid ChoiceId { get; }
         public IReadOnlyList<string> TechnologyChoices { get; }
+        public IReadOnlyList<ActionRule> LegalPlacements { get; }
         public IReadOnlyList<string> LegalSlots { get; }
         public IReadOnlyList<int> OrderChoices { get; }
 
@@ -150,14 +152,16 @@ namespace StrategyBoardGame.Application
             }
             CanUseExchange = state.ExchangeOpen;
             if (state.Phase == MatchPhase.Industry) Industry = state.QuoteIndustryAdvance();
+            if (state.Phase == MatchPhase.AgendaVoting) MaximumVoteAmount = state.Players[state.Actor].Influence;
             PendingVote = state.PendingVote;
             PendingVoteAmount = state.PendingVoteAmount;
             MaximumOilPurchase = state.MaximumPurchase(true);
             MaximumInfluencePurchase = state.MaximumPurchase(false);
             ChoiceId = state.ChoiceId;
-            TechnologyChoices = Array.AsReadOnly(state.Candidates.Select(tile => tile.Id).ToArray());
-            LegalSlots = Array.AsReadOnly(state.Rules.Actions.Where(action => Allowed(state, s => s.Place(action.Id)))
-                .Select(action => action.Id).ToArray());
+            TechnologyChoices = Array.AsReadOnly(state.Candidates
+                .Where(tile => Allowed(state, s => s.Choose(tile.Id, ChoiceId))).Select(tile => tile.Id).ToArray());
+            LegalPlacements = Array.AsReadOnly(state.Rules.Actions.Where(action => Allowed(state, s => s.Place(action.Id))).ToArray());
+            LegalSlots = Array.AsReadOnly(LegalPlacements.Select(action => action.Id).ToArray());
             OrderChoices = Array.AsReadOnly(Enumerable.Range(1, state.Players.Length)
                 .Where(n => Allowed(state, s => s.SelectOrder(n))).ToArray());
             Preview = new PublicSnapshot(state, publicVersion);

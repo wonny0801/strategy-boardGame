@@ -8,14 +8,19 @@ namespace StrategyBoardGame.Domain
         private int UnitPrice(bool oil) => oil ? Rules.Exchange.OilPriceGold : Rules.Exchange.InfluencePriceGold;
         private long UnitContribution(int price) => (long)price * Rules.Exchange.FundPercent / 100;
 
+        private int LimitByFundCapacity(int quantity, int price)
+        {
+            long contribution = UnitContribution(price);
+            return contribution == 0 ? quantity : (int)Math.Min(quantity, (int.MaxValue - Fund) / contribution);
+        }
+
         internal int MaximumPurchase(bool oil)
         {
             if (Actor < 0 || !ExchangeOpen) return 0;
             var p = Players[Actor];
             int price = UnitPrice(oil);
             int limit = Math.Min(p.Gold / price, int.MaxValue - (oil ? p.Oil : p.Influence));
-            long contribution = UnitContribution(price);
-            return contribution == 0 ? limit : (int)Math.Min(limit, (int.MaxValue - Fund) / contribution);
+            return LimitByFundCapacity(limit, price);
         }
 
         internal bool ExchangeOpen => ChoiceTier == 0 && !MilitaryVictoryPending &&

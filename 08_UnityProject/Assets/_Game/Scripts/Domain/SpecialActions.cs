@@ -61,6 +61,7 @@ namespace StrategyBoardGame.Domain
             int oil = Math.Min(required, player.Oil);
             int price = Rules.Exchange.OilPriceGold;
             int maximum = Math.Min(required - oil, player.Gold / price);
+            if (Phase == MatchPhase.MilitaryMaintenance) maximum = LimitByFundCapacity(maximum, price);
             int covered = oilCoveredByGold ?? maximum;
             if (covered < 0 || covered > maximum)
                 throw new InvalidOperationException("InvalidMaintenancePayment");

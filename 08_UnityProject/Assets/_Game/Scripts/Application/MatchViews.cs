@@ -55,7 +55,7 @@ namespace StrategyBoardGame.Application
     public sealed class PublicSnapshot
     {
         public long Version { get; }
-        public int Round => 1;
+        public int Round { get; }
         public MatchPhase Phase { get; }
         public string Actor { get; }
         public int Fund { get; }
@@ -80,7 +80,7 @@ namespace StrategyBoardGame.Application
         public IReadOnlyDictionary<string,string> Tiles { get; }
         internal PublicSnapshot(GameState state, long version)
         {
-            Phase = state.Phase; Version = version; Fund = state.Fund;
+            Round = state.Round; Phase = state.Phase; Version = version; Fund = state.Fund;
             ExchangeOwner = state.ExchangeOwner; Result = state.Result;
             RulesId = state.Rules.Id; RulesVersion = state.Rules.Version; RulesHash = state.Rules.ContentHash;
             Actor = state.Actor < 0 ? null : state.Players[state.Actor].Id;
@@ -116,6 +116,8 @@ namespace StrategyBoardGame.Application
         public string ExchangeActivationFailure { get; }
         public string DeclarationFailure { get; }
         public MilitaryMaintenance Maintenance { get; }
+        public MilitaryMaintenance? SettlementPayment { get; }
+        public int MaximumMaintenanceCoverage { get; }
         public bool CanUseExchange { get; }
         public IndustryAdvance Industry { get; }
         public VoteSide? PendingVote { get; }
@@ -141,6 +143,11 @@ namespace StrategyBoardGame.Application
             ExchangeActivationFailure = state.SpecialFailure("S01", out _);
             DeclarationFailure = state.SpecialFailure("S02", out var maintenance);
             Maintenance = maintenance;
+            if (state.Phase == MatchPhase.MilitaryMaintenance)
+            {
+                SettlementPayment = state.QuoteMilitaryMaintenance(state.Actor, state.MaintenanceCoverage);
+                MaximumMaintenanceCoverage = state.QuoteMilitaryMaintenance(state.Actor).OilCoveredByGold;
+            }
             CanUseExchange = state.ExchangeOpen;
             if (state.Phase == MatchPhase.Industry) Industry = state.QuoteIndustryAdvance();
             PendingVote = state.PendingVote;

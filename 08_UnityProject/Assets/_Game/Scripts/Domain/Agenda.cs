@@ -30,8 +30,7 @@ namespace StrategyBoardGame.Domain
             int points = Rules.Politics.ChairVictoryPoints;
             checked
             {
-                _ = chair.Points.Values.Sum() + points;
-                chair.Points.Add("Chair", points);
+                AddVictoryPoints(chair, "Chair", points);
                 var diplomacy = Rules.Technologies.Single(tile => tile.Id == "T2-02").Effects.Single();
                 foreach (var player in Players)
                 {

@@ -159,7 +159,7 @@ namespace StrategyBoardGame.Tests.EditMode
         }
 
         [Test]
-        public void FourCountriesFollowRoundOrderAndEnterSettlementWithoutApplyingIt()
+        public void FourCountriesFollowRoundOrderAndFinishAutomaticSettlement()
         {
             var session = EnterIndustry();
             var before = session.Public;
@@ -180,17 +180,18 @@ namespace StrategyBoardGame.Tests.EditMode
                 Assert.That(Send(port, Move.Confirm), Is.Null);
             }
 
-            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.SettlementBoundary));
-            Assert.That(session.Public.Actor, Is.Null);
-            Assert.That(Enumerable.Range(0, 4).Select(session.BindSeat).Select(port => port.Active), Is.All.Null);
-            Assert.That(session.Public.Round, Is.EqualTo(1));
+            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.OrderSelection));
+            Assert.That(session.Public.Actor, Is.EqualTo(session.Public.Priority[0]));
+            Assert.That(Enumerable.Range(0, 4).Select(session.BindSeat).Count(port => port.Active != null), Is.EqualTo(1));
+            Assert.That(session.Public.Round, Is.EqualTo(2));
             Assert.That(session.Public.Fund, Is.EqualTo(before.Fund + 9));
             Assert.That(session.Public.Seats.Sum(player => player.VictoryPoints),
-                Is.EqualTo(before.Seats.Sum(player => player.VictoryPoints) + 9));
+                Is.EqualTo(before.Seats.Sum(player => player.VictoryPoints) + 9 + 8));
             foreach (var player in session.Public.Seats)
             {
                 var original = before.Seats.Single(seat => seat.Id == player.Id);
-                Assert.That(player.Support, Is.EqualTo(original.Support));
+                Assert.That(player.Support, Is.EqualTo(original.Support - 10));
+                Assert.That(player.IndustryAdvancedThisRound, Is.False);
                 Assert.That(player.Military, Is.EqualTo(original.Military));
                 Assert.That(player.Industry, Is.EqualTo(player.Id == order[0] ? 0 : 1));
             }

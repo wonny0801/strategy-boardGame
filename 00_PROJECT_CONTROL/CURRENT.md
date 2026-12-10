@@ -1,8 +1,12 @@
-# CURRENT — P00-08U Unity 6.7 LTS 전환 착수 (2026-12-10)
+# CURRENT — P00-08U Unity 6.7 LTS 로컬 전환 및 검증 (2026-12-10)
 
 - PR #43 종결: 승인 main `10b64e580350e2d242c7797ee425fb1583b0027b`, [병합 기록](https://github.com/wonny0801/strategy-boardGame/pull/43#issuecomment-7542883359). P00 8/11 완료. VAL 자동화 fixture10/Quick1/Regression59+2 실무 보고 수용. 사용자 직접 검증 일회 예외 종료.
-- 사용자 승인: Unity 6.7 LTS 전환. 대상 6000.7.0f1, 기존 6000.3.30f1 main 유지. 별도 P00-08U [UPG-01~06](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) V3 호환성 검증; Mono/URP2D/uGUI/TMP/Input System/기존 규칙 유지. 실무 구현 및 실제 새 Editor 검증 미착수. P00-09는 전환 종결 후 진행. 이번 전환은 기존 11개 P00 단계 진행률에 별도 추가하지 않는다.
+- 사용자 승인: Unity 6.7 LTS 전환. 대상 6000.7.0f1, 기존 6000.3.30f1 main 유지. 별도 P00-08U [UPG-01~06](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) V3 호환성 검증; Mono/URP2D/uGUI/TMP/Input System/기존 규칙 유지. P00-09는 전환 종결 후 진행. 이번 전환은 기존 11개 P00 단계 진행률에 별도 추가하지 않는다.
 - 사용자 로컬 clone·변경 보호, 총감독 정적 감사 및 사용자 직접 실행 검증 후 별도 병합 승인. 보호 PR #17/룰북/Python/S20 유지.
+- Unity 6000.7.0f1 (ea2b73bb28cf) 배치 임포트·컴파일 PASS. Editor 제공 URP 17.7.0, Input System 6.7.0, uGUI 2.7.0, Test Framework 1.9.0에 맞춰 의존성을 해석했다. 기존 PlayMode 테스트의 폐기 예정 검색 API를 교체했다.
+- `Invoke-UnityTests.ps1 -Mode Regression` 1회 PASS. 실행 시작 커밋 `aa6b87aecc4257426dbd68855426047354d1dd09`. EditMode 59/59, PlayMode 2/2, 실패·스킵·미완료 0, 종료 코드 0. 이 실행 중 Editor가 URP 에셋 직렬화를 완료했다.
+- `99f43ffa113d22bbf72b0ccfd9ce4f8efcdc4d98`에서 `BuildPipeline.BuildPlayer`로 `Assets/_Game/Scenes/Game.unity`의 Windows x64 Mono 빌드 1회 PASS. 오류·빌드 경고 0, Runtime DLL 6개, 프로젝트 Editor/Test DLL 0개, Visual C++ DLL 동봉 확인. 최종 Unity 추적 입력 288개는 빌드 직전 SHA-256과 일치한다.
+- 사용자 직접 Editor/Inspector/플레이 검증과 총감독 독립 감사 대기. Player에서 QA 수동 좌석 교대는 Editor 전용이다. 성능 측정은 P00-09에서 진행한다. [Draft PR #44](https://github.com/wonny0801/strategy-boardGame/pull/44).
 
 ---
 

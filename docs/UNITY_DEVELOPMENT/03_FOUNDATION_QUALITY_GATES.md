@@ -76,6 +76,17 @@ P00-01/02는 PR #37 병합으로 종결. P00-03 구조 및 수용 조건의 정�
 - VAL-05: 집계/실패 판정은 작은 격리 fixture로 정상, 0개, 실패/스킵, 누락/손상 XML, 비정상 exit 등을 대표 검사. 실제 작성한 도구로 Quick 1회(예: ProgressTracksTests) 및 Regression 1회(기존 EditMode 59 + PlayMode 2 예상, 실제 수 확인) 실행. 중복 전체 회귀/빌드/GUI/화면 캡처/전수 해시/ZIP 금지. 기존 테스트 삭제/약화 금지. 핵심 결과와 실행 명령/최종 SHA/실패 원인만 짧게 보고. 실제 실패 판정 테스트는 가짜 결과를 실제 Unity 통과 증거로 사용하지 않음. 사용량/PC 종료로 중단 시 구현 단위별 commit/push, WIP 및 미완료 검증 기록.
 - VAL-06: 변경 범위는 위 Tools/Validation 및 필요 최소 ignore/개발 문서/CURRENT. 게임 코드/Scene/Prefab/SO/asmdef/ProjectSettings/Packages/룰북/Python·S20 보존. 이번 작업에는 수동 GUI 검증 자체가 필요하지 않으므로 사용자 검증 대기 없음. Codex의 실제 자동 실행 결과 및 총감독 정적 감사로 수용 판단, 전체 G06 종결 아님. P00-09 선행 및 main 병합 금지.
 
+## P00-08U — Unity 6.7 LTS 전환 (2026-12-10)
+
+사용자 Unity 6.7 LTS 업그레이드 결정. 공식 2026-12-09 출시 6000.7.0f1을 전환 대상으로 지정. 기존 6000.3.30f1 기준의 종결 기록과 현재 main은 보존하고 별도 PR에서 전환한다. 독립 감사/사용자 직접 검증/사용자 명시적 병합 승인 후 새 버전을 정식 기준으로 확정. P00-09 선행 금지. V3 환경 변경의 필수 호환성 검증을 수행하되 성능 측정은 P00-09에서 수행. Sol Medium/Standard 기본.
+
+- UPG-01 보호 및 기준: 실제 로컬 clone 경로를 확인하고 사용자 미커밋/미추적 변경·카메라·기존 Editor 설치를 보존. main 10b64e580350e2d242c7797ee425fb1583b0027b에서 만든 기존 전환 브랜치를 사용, clean worktree 등 격리. 임의 stash/reset/force push/프로세스 종료 금지. 설치된 6000.7.0f1 Unity.exe 및 실제 revision 확인. 미설치/라이선스 차단은 BLOCKED로 보고. 기존 6.3 설치 삭제 금지. 공식 릴리스 https://unity.com/kr/releases/editor/whats-new/6000.7.0f1 및 업그레이드 가이드 https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides 를 참조. 6.4→6.5→6.6→6.7 가이드의 관련 변경 검토, 중간 Editor 설치·실행은 직접 전환이 실패하거나 공식 요구가 있을 때만.
+- UPG-02 실제 전환: 대상 Editor를 사용한 실제 import/API updater(필요시) 및 compile, Unity가 작성한 ProjectVersion.txt/정확 revision과 호환 패키지 manifest/lock 반영. 파일 버전 문자열만 변경하여 전환 완료 선언 금지. 기존 URP 2D, Renderer2D, uGUI/TMP, Input System, Windows x64 Mono, API compatibility 및 승인 설정 유지. CoreCLR/IL2CPP/새 렌더 기술/Addressables/새 기능 도입 금지. 호환 가능한 최소 패키지 변경, Unity가 요구한 변경과 선택 변경 구분. 엔진 API 변경 대응만 허용, 규칙/수치/UX 변경 금지. 씬/프리팹/SO 및 GUID 보존, 필요 자동 직렬화 변경만 검토, 기존 에셋/사용자 변경 덮어쓰기 금지.
+- UPG-03 실행 도구 및 문서: VAL 실행기의 기존 승인 버전/기본 Unity.exe 경로를 대상 버전에 맞추고 기존 엄격한 버전 검사 유지. README 및 현행 AGENTS/개발 지침의 활성 버전 기준을 일치시킨다. 종결된 이전 실행 기록을 소급 수정하지 않는다. 필요한 Unity/패키지 자동 변경만 포함하며 관련 없는 정리 작업 금지.
+- UPG-04 필수 실행: 6000.7.0f1에서 실제 import/compile, 기존 Invoke-UnityTests.ps1 Regression 1회(EditMode 59/PlayMode 2 기준, 삭제·약화 금지), 실제 Windows x64 Mono 빌드 1회(Game.unity 명시, SampleScene 빈 빌드 대체 불가). 기존 Build Profile/씬 목록은 불필요한 영구 변경 금지, 필요시 격리된 임시 빌드 진입점 사용. 실제 빌드 산출물/로그 및 Runtime/Editor/Test 경계 확인. 빌드/로그 미커밋. 기존 테스트 실패 시 관련 원인만 수정 후 필요한 재실행. 현재 QA 수동 좌석 교대는 Editor 전용, Player에 자동으로 활성화하지 않으며 정상 플레이어의 현재 기능 제한 명시. 성능 개선·전체 게임 완성 검증은 범위 밖.
+- UPG-05 사용자 검증 및 감사: Codex는 수동 GUI 검증/캡처/상세 체크리스트 작성하지 않는다. 실제 실행 가능한 빌드 경로, 검증 프로젝트 경로, Editor와 빌드 버전, 검증 대상 HEAD 및 실제 자동화 요약/실패 경고를 제공한다. 총감독이 소스/설정/패키지/씬/에셋 무결성 감사 후 사용자에게 6.7 Editor Game 씬의 초기 진입·팝업·배치·초기화·확정·트랙/Inspector 대표 확인 및 실제 Windows Player 실행 검증을 안내. 사용자 결과 수용 전 종결/병합 추천 금지. 최종 테스트/빌드 대상의 실제 추적 입력 SHA-256 또는 동등한 바이트 일치 증거 자동 수집, 상세 정상 로그 분석 반복 금지. 관련 핵심 증거/summary 및 빌드 로그 발췌 제공, 원본 로컬 보관. 미실시 항목 NOT RUN/BLOCKED, 기존 6.3 증거를 6.7 실제 실행 증거로 사용 금지.
+- UPG-06 작업 경계: 의미 있는 단위별 commit/push(실제 전환 직후 중간 저장), 기존 Draft PR 갱신, 사용자 승인 전 main 병합 금지. 롤백은 6.3 승인 main/기존 설치 및 별도 clone을 사용, 6.7 변환 프로젝트를 6.3으로 덮어 열지 않음. 보호 PR #17, 룰북 v0.3, Python/S20 보존. 신규 Actions/패키지 무분별한 갱신/다른 기능 선행 금지.
+
 ## Unity 검증 효율화 정책 — 사용자 승인 (2026-12-09)
 
 P00-06 재개부터 적용. 과거 종결 증거/기획/기술 구조는 유지한다. 이 절은 이전 작업 지시·STA-10 등에서 요구한 검증의 빈도, 증거 형식, 반복 빌드 조건보다 우선한다. 실제 실행이 필요한 핵심 규칙의 합격 기준은 낮추지 않는다. 후속 총감독이 작업마다 위험 등급 및 예외를 지정한다.

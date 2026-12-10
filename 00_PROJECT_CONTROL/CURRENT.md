@@ -1,3 +1,11 @@
+# CURRENT — P00-08U Unity 6.7 LTS 전환 착수 (2026-12-10)
+
+- PR #43 종결: 승인 main `10b64e580350e2d242c7797ee425fb1583b0027b`, [병합 기록](https://github.com/wonny0801/strategy-boardGame/pull/43#issuecomment-7542883359). P00 8/11 완료. VAL 자동화 fixture10/Quick1/Regression59+2 실무 보고 수용. 사용자 직접 검증 일회 예외 종료.
+- 사용자 승인: Unity 6.7 LTS 전환. 대상 6000.7.0f1, 기존 6000.3.30f1 main 유지. 별도 P00-08U [UPG-01~06](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md) V3 호환성 검증; Mono/URP2D/uGUI/TMP/Input System/기존 규칙 유지. 실무 구현 및 실제 새 Editor 검증 미착수. P00-09는 전환 종결 후 진행. 이번 전환은 기존 11개 P00 단계 진행률에 별도 추가하지 않는다.
+- 사용자 로컬 clone·변경 보호, 총감독 정적 감사 및 사용자 직접 실행 검증 후 별도 병합 승인. 보호 PR #17/룰북/Python/S20 유지.
+
+---
+
 # CURRENT — P00-08 로컬 테스트 자동화 구현 및 검증 완료
 
 - `08_UnityProject/Tools/Validation/Invoke-UnityTests.ps1`에서 Quick 및 Regression을 제공한다. 승인 Editor 확인, NUnit XML과 종료 코드 판정, 고유 TestResults 폴더, 재현 명령, Git 상태를 기록한다.

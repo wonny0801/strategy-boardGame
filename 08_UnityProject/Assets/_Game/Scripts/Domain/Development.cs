@@ -10,7 +10,7 @@ namespace StrategyBoardGame.Domain
 
         internal int MaximumPurchase(bool oil)
         {
-            if (Phase != MatchPhase.Development || ChoiceTier != 0 || MilitaryVictoryPending) return 0;
+            if (Actor < 0 || !ExchangeOpen) return 0;
             var p = Players[Actor];
             int price = UnitPrice(oil);
             int limit = Math.Min(p.Gold / price, int.MaxValue - (oil ? p.Oil : p.Influence));
@@ -18,9 +18,12 @@ namespace StrategyBoardGame.Domain
             return contribution == 0 ? limit : (int)Math.Min(limit, (int.MaxValue - Fund) / contribution);
         }
 
+        internal bool ExchangeOpen => ChoiceTier == 0 && !MilitaryVictoryPending &&
+            (Phase == MatchPhase.Development || Phase == MatchPhase.AgendaVoting);
+
         internal void Buy(bool oil, int count)
         {
-            RequireDevelopment();
+            if (!ExchangeOpen) RequireDevelopment();
             if (count < 0) throw new InvalidOperationException("InvalidQuantity");
             int price = UnitPrice(oil);
             var player = Players[Actor];

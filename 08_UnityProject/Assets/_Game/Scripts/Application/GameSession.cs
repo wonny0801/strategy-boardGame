@@ -5,7 +5,7 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
-    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial }
+    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial, VoteYes, VoteNo }
     public readonly struct Command
     {
         public readonly Guid Match, Id, Token, Choice;
@@ -55,7 +55,7 @@ namespace StrategyBoardGame.Application
             internal readonly int Seat;
             internal ActorPort(GameSession owner, int seat) { this.owner = owner; Seat = seat; }
             public PublicSnapshot Public => owner.Public;
-            public ActiveTurnView Active => owner.working.Actor == Seat
+            public ActiveTurnView Active => owner.working.Actor == Seat && owner.working.Phase != MatchPhase.Industry
                 ? new ActiveTurnView(owner.MatchId, owner.turn, owner.token, owner.working, Public.Version) : null;
             public string Submit(Command command) => owner.Process(this, command, true);
             public string Check(Command command) => owner.Process(this, command, false);
@@ -79,7 +79,8 @@ namespace StrategyBoardGame.Application
             if (Environment.CurrentManagedThreadId != ownerThread) return "WrongThread";
             if (busy) return "Busy";
             if (working.Phase == MatchPhase.Ended) return "GameEnded";
-            if (working.Actor < 0) return "AgendaNotImplemented";
+            if (working.Phase == MatchPhase.Industry) return "IndustryNotImplemented";
+            if (working.Actor < 0) return "NoActiveTurn";
             if (working.Actor != port.Seat || cmd.Actor != working.Players[port.Seat].Id) return "WrongActor";
             if (cmd.Match != MatchId || cmd.Turn != turn || cmd.Token != token) return "StaleCommand";
             if (cmd.Id == Guid.Empty || accepted.Contains(cmd.Id)) return "InvalidCommandId";
@@ -94,8 +95,12 @@ namespace StrategyBoardGame.Application
                 switch (cmd.Move)
                 {
                     case Move.SelectOrder: next.SelectOrder(cmd.Amount); break;
-                    case Move.Reset: break;
+                    case Move.Reset:
+                        next.BeginMandatoryResearch();
+                        break;
                     case Move.Confirm: next.Confirm(); break;
+                    case Move.VoteYes: next.SelectVote(VoteSide.Yes, cmd.Amount); break;
+                    case Move.VoteNo: next.SelectVote(VoteSide.No, cmd.Amount); break;
                     case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;
                     case Move.Place: next.Place(cmd.Target); break;
                     case Move.ActivateSpecial: next.ActivateSpecial(cmd.Target); break;
@@ -110,11 +115,27 @@ namespace StrategyBoardGame.Application
                         break;
                     default: throw new InvalidOperationException("UnsupportedCommand");
                 }
+                GameState nextWorking = next;
+                PublicSnapshot nextPublic = null;
+                if (cmd.Move == Move.Confirm)
+                {
+                    next.StartAgenda();
+                    while (next.Phase == MatchPhase.AgendaResearch)
+                    {
+                        nextWorking = next.Copy();
+                        nextWorking.BeginMandatoryResearch();
+                        if (nextWorking.ChoiceTier != 0) break;
+                        nextWorking.Confirm();
+                        next = nextWorking;
+                    }
+                    if (next.Phase != MatchPhase.AgendaResearch) nextWorking = next;
+                    nextPublic = new PublicSnapshot(next, Public.Version + 1);
+                }
                 if (!submit) return null;
                 accepted.Add(cmd.Id);
                 revision++;
                 token = Guid.NewGuid();
-                working = next;
+                working = nextWorking;
                 if (cmd.Move == Move.Confirm)
                 {
                     pending.Add(cmd);
@@ -123,7 +144,7 @@ namespace StrategyBoardGame.Application
                     committed = next.Copy();
                     baseline = committed.Copy();
                     turn++;
-                    Public = new PublicSnapshot(committed, Public.Version + 1);
+                    Public = nextPublic;
                     foreach (var observer in ports) observer.Notify(true);
                 }
                 else

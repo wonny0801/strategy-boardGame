@@ -148,6 +148,8 @@ namespace StrategyBoardGame.Application
         public string DeclarationFailure { get; }
         public MilitaryMaintenance Maintenance { get; }
         public MilitaryMaintenance? SettlementPayment { get; }
+        // Maximum affordable coverage from the visible resources and technology in Preview.
+        public IReadOnlyDictionary<string, MilitaryMaintenance> MaintenanceByCountry { get; }
         public int MaximumMaintenanceCoverage { get; }
         public bool CanUseExchange { get; }
         public IndustryAdvance Industry { get; }
@@ -176,6 +178,9 @@ namespace StrategyBoardGame.Application
             ExchangeActivationFailure = state.SpecialFailure("S01", out _);
             DeclarationFailure = state.SpecialFailure("S02", out var maintenance);
             Maintenance = maintenance;
+            MaintenanceByCountry = new ReadOnlyDictionary<string, MilitaryMaintenance>(state.Players
+                .Select((player, index) => (player.Id, Quote: state.QuoteMilitaryMaintenance(index)))
+                .ToDictionary(entry => entry.Id, entry => entry.Quote));
             if (state.Phase == MatchPhase.MilitaryMaintenance)
             {
                 SettlementPayment = state.QuoteMilitaryMaintenance(state.Actor, state.MaintenanceCoverage);

@@ -139,6 +139,12 @@ namespace StrategyBoardGame.Domain
         public int MaintenanceInterval { get; }
         public int ExemptIntervals { get; }
 
+        public int RequiredOil(int military, int discount)
+        {
+            long brackets = ((long)military + MaintenanceInterval - 1) / MaintenanceInterval;
+            return (int)System.Math.Max(0, brackets - ExemptIntervals - discount);
+        }
+
         public MilitaryRules(int maintenanceInterval, int exemptIntervals)
         {
             MaintenanceInterval = maintenanceInterval;

@@ -1,3 +1,11 @@
+# CURRENT — P00-10 최소 수직 슬라이스 착수 (2026-12-10)
+
+- PR #45 종결: 승인 main `2117788a12f48ca786f5165051d41e80d09f72f8`, 감사 HEAD `2ae974be0fde3c93d828cac534c6c8b7056f30e1`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/45#issuecomment-7572306676). P00 9/11 완료. V0 성능 고려 구조 설계, 실제 성능 검증 기능 구현 후 이월.
+- P00-10 [SLICE-01~07](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): V3 최소 기능 통합, 기존 데이터/엔진/UI 및 증거 재사용, 필요한 씬 재진입 검사와 기본 Game 빌드 진입·테스트용 fixed localSeat C만 보완. 기존 Editor Manual Seats 유지, 실제 AI 및 전체 게임 후속. Regression/Windows Mono 1회, 사용자 대표 실행 검증. 상세 성능 이월. 구현 미착수.
+- 기존 공유 clone 및 사용자 변경 보호, 별도 Worktree 승인 필요. 보호 PR #17/룰북 유지. 독립 감사/사용자 승인 전 main 병합 금지.
+
+---
+
 # CURRENT — P00-09 성능 고려 구조 설계 및 정적 점검 (2026-12-10)
 
 - PR #44 종결: 승인 main `cbf97996b0564ceb3a4be848f5c2d593e3fef743`, 감사 HEAD `fdfdb536ceff76fb11cc79f022582c40bf22f485`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/44#issuecomment-7571914544). Unity 6000.7.0f1 전환, 단일 로컬 clone 및 반응형 UI 적용. R2 실행 요약 59 EditMode/3 PlayMode/Windows 빌드, 사용자 7개 해상도 및 기능/Inspector/Player 검증 수용. 원본 XML/바이너리 직접 미열람. P00 8/11 종결.

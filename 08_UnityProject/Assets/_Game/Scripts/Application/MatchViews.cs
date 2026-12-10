@@ -105,12 +105,43 @@ namespace StrategyBoardGame.Application
         }
     }
 
+    public sealed class TurnPosition
+    {
+        public PlayerView Player { get; }
+        public int Fund { get; }
+        public string ExchangeOwner { get; }
+        public bool MilitaryVictoryPending { get; }
+        public MilitaryMaintenance Maintenance { get; }
+        public MilitaryMaintenance? SettlementPayment { get; }
+        public IReadOnlyDictionary<string, long> DeclarationMilitaryShortfalls { get; }
+        public IReadOnlyList<string> OwnedTechnologies { get; }
+        public IReadOnlyList<string> PendingTechnologies { get; }
+
+        internal TurnPosition(GameState state)
+        {
+            Player = new PlayerView(state.Players[state.Actor]);
+            Fund = state.Fund;
+            ExchangeOwner = state.ExchangeOwner;
+            MilitaryVictoryPending = state.MilitaryVictoryPending;
+            Maintenance = state.QuoteMilitaryMaintenance(state.Actor);
+            if (state.Phase == MatchPhase.MilitaryMaintenance)
+                SettlementPayment = state.QuoteMilitaryMaintenance(state.Actor, state.MaintenanceCoverage);
+            DeclarationMilitaryShortfalls = new ReadOnlyDictionary<string, long>(state.Players
+                .Select((player, index) => (player.Id, Shortfall: state.DeclarationMilitaryShortfall(index)))
+                .ToDictionary(entry => entry.Id, entry => entry.Shortfall));
+            OwnedTechnologies = Array.AsReadOnly(state.Tiles.Where(tile => tile.Value == Player.Id)
+                .Select(tile => tile.Key).ToArray());
+            PendingTechnologies = Array.AsReadOnly(state.Candidates.Select(tile => tile.Id).ToArray());
+        }
+    }
+
     public sealed class ActiveTurnView
     {
         public Guid MatchId { get; }
         public Guid Token { get; }
         public long Turn { get; }
         public PublicSnapshot Preview { get; }
+        public TurnPosition Position { get; }
         public bool WorkerPlaced { get; }
         public bool MilitaryVictoryPending { get; }
         public string ExchangeActivationFailure { get; }
@@ -165,6 +196,7 @@ namespace StrategyBoardGame.Application
             OrderChoices = Array.AsReadOnly(Enumerable.Range(1, state.Players.Length)
                 .Where(n => Allowed(state, s => s.SelectOrder(n))).ToArray());
             Preview = new PublicSnapshot(state, publicVersion);
+            Position = new TurnPosition(state);
         }
     }
 }

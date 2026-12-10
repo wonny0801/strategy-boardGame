@@ -153,6 +153,14 @@ namespace StrategyBoardGame.Domain
         public int FirstPlace { get; }
         public int SecondPlace { get; }
 
+        public int SharedPoints(int ahead, int tied)
+        {
+            if (ahead < 0 || tied < 1) throw new System.ArgumentOutOfRangeException();
+            long points = (ahead == 0 ? (long)FirstPlace : 0) +
+                (ahead <= 1 && ahead + (long)tied > 1 ? SecondPlace : 0);
+            return (int)(points / tied);
+        }
+
         public RankAward(int firstRound, int lastRound, int firstPlace, int secondPlace)
         {
             FirstRound = firstRound;

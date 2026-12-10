@@ -55,6 +55,9 @@ namespace StrategyBoardGame.Application
             internal readonly int Seat;
             internal ActorPort(GameSession owner, int seat) { this.owner = owner; Seat = seat; }
             public PublicSnapshot Public => owner.Public;
+            public RuleSet Rules => owner.working.Rules;
+            public TurnPosition Project(ActiveTurnView view, params Command[] commands) =>
+                owner.Project(this, view, commands);
             public ActiveTurnView Active => owner.working.Actor == Seat
                 ? new ActiveTurnView(owner.MatchId, owner.turn, owner.token, owner.working, Public.Version) : null;
             public string Submit(Command command) => owner.Process(this, command, true);
@@ -73,6 +76,57 @@ namespace StrategyBoardGame.Application
             }
         }
 
+        // Project commands within the active turn only. Confirm and Reset can cross an
+        // information boundary or restore a private baseline and are execution-only.
+        private TurnPosition Project(ActorPort port, ActiveTurnView view, Command[] commands)
+        {
+            if (Environment.CurrentManagedThreadId != ownerThread || busy ||
+                view == null || commands == null || working.Actor != port.Seat ||
+                view.MatchId != MatchId || view.Turn != turn || view.Token != token)
+                return null;
+
+            var next = working.Copy();
+            var projectedIds = new HashSet<Guid>();
+            try
+            {
+                foreach (var command in commands)
+                {
+                    if (command.Match != MatchId || command.Actor != view.Preview.Actor ||
+                        command.Token != token || command.Turn != turn || command.Id == Guid.Empty ||
+                        accepted.Contains(command.Id) || !projectedIds.Add(command.Id) || command.Move == Move.Confirm ||
+                        command.Move == Move.Reset || next.MilitaryVictoryPending)
+                        return null;
+                    ApplyMove(next, command);
+                }
+                return new TurnPosition(next);
+            }
+            catch (InvalidOperationException) { return null; }
+            catch (OverflowException) { return null; }
+        }
+
+        private static void ApplyMove(GameState next, Command cmd)
+        {
+            if (cmd.Move != Move.ChooseTechnology && cmd.Choice != Guid.Empty)
+                throw new InvalidOperationException("UnexpectedChoice");
+            switch (cmd.Move)
+            {
+                case Move.SelectOrder: next.SelectOrder(cmd.Amount); break;
+                case Move.Reset: next.BeginMandatoryResearch(); break;
+                case Move.Confirm: next.Confirm(); break;
+                case Move.AdvanceIndustry: next.AdvanceIndustry(); break;
+                case Move.PassIndustry: next.PassIndustry(); break;
+                case Move.SelectMaintenanceCoverage: next.SelectMaintenanceCoverage(cmd.Amount); break;
+                case Move.VoteYes: next.SelectVote(VoteSide.Yes, cmd.Amount); break;
+                case Move.VoteNo: next.SelectVote(VoteSide.No, cmd.Amount); break;
+                case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;
+                case Move.Place: next.Place(cmd.Target); break;
+                case Move.ActivateSpecial: next.ActivateSpecial(cmd.Target); break;
+                case Move.BuyOil:
+                case Move.BuyInfluence: next.Buy(cmd.Move == Move.BuyOil, cmd.Amount); break;
+                default: throw new InvalidOperationException("UnsupportedCommand");
+            }
+        }
+
         // Null denotes acceptance. IDs of successful zero purchases are consumed without a new token or signal.
         private string Process(ActorPort port, Command cmd, bool submit)
         {
@@ -88,34 +142,12 @@ namespace StrategyBoardGame.Application
             busy = true;
             try
             {
-                if (cmd.Move != Move.ChooseTechnology && cmd.Choice != Guid.Empty)
-                    return "UnexpectedChoice";
                 var next = cmd.Move == Move.Reset ? baseline.Copy() : working.Copy();
-                switch (cmd.Move)
+                ApplyMove(next, cmd);
+                if ((cmd.Move is Move.BuyOil or Move.BuyInfluence) && cmd.Amount == 0)
                 {
-                    case Move.SelectOrder: next.SelectOrder(cmd.Amount); break;
-                    case Move.Reset:
-                        next.BeginMandatoryResearch();
-                        break;
-                    case Move.Confirm: next.Confirm(); break;
-                    case Move.AdvanceIndustry: next.AdvanceIndustry(); break;
-                    case Move.PassIndustry: next.PassIndustry(); break;
-                    case Move.SelectMaintenanceCoverage: next.SelectMaintenanceCoverage(cmd.Amount); break;
-                    case Move.VoteYes: next.SelectVote(VoteSide.Yes, cmd.Amount); break;
-                    case Move.VoteNo: next.SelectVote(VoteSide.No, cmd.Amount); break;
-                    case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;
-                    case Move.Place: next.Place(cmd.Target); break;
-                    case Move.ActivateSpecial: next.ActivateSpecial(cmd.Target); break;
-                    case Move.BuyOil:
-                    case Move.BuyInfluence:
-                        next.Buy(cmd.Move == Move.BuyOil, cmd.Amount);
-                        if (cmd.Amount == 0)
-                        {
-                            if (submit) accepted.Add(cmd.Id);
-                            return null;
-                        }
-                        break;
-                    default: throw new InvalidOperationException("UnsupportedCommand");
+                    if (submit) accepted.Add(cmd.Id);
+                    return null;
                 }
                 GameState nextWorking = next;
                 PublicSnapshot nextPublic = null;

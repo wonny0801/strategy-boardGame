@@ -88,6 +88,16 @@ namespace StrategyBoardGame.Domain
             Fund = nextFund;
         }
 
+        private long RivalMilitary(int seat) => Players.Where((player, index) => index != seat)
+            .Sum(player => (long)player.Military);
+
+        internal long DeclarationMilitaryShortfall(int seat)
+        {
+            var rule = Rules.Actions.Single(action => action.Special.Kind == SpecialKind.WorldWarDeclaration);
+            return Math.Max(0, Math.Max(rule.Special.MinimumMilitary, RivalMilitary(seat) + 1)
+                - Players[seat].Military);
+        }
+
         internal string SpecialFailure(string id, out MilitaryMaintenance maintenance)
         {
             maintenance = default;
@@ -114,7 +124,7 @@ namespace StrategyBoardGame.Domain
 
             if (player.Military < action.Special.MinimumMilitary)
                 return $"Requires {action.Special.MinimumMilitary} military";
-            if (player.Military <= Players.Where(other => other != player).Sum(other => (long)other.Military))
+            if (player.Military <= RivalMilitary(Actor))
                 return "Military must exceed all rivals combined";
             if (!maintenance.IsFullyPaid) return "Full maintenance required";
             return (long)Fund + maintenance.FundAdded > int.MaxValue ? "ArithmeticOverflow" : null;

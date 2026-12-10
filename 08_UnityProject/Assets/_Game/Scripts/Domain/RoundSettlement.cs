@@ -68,9 +68,7 @@ namespace StrategyBoardGame.Domain
             foreach (var group in groups)
             {
                 int count = group.Count();
-                long points = (position == 0 ? (long)award.FirstPlace : 0) +
-                    (position <= 1 && position + count > 1 ? award.SecondPlace : 0);
-                int share = (int)(points / count);
+                int share = award.SharedPoints(position, count);
                 if (share > 0)
                 {
                     foreach (var player in group)

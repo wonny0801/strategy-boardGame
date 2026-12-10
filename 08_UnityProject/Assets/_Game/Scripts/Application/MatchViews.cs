@@ -18,6 +18,7 @@ namespace StrategyBoardGame.Application
         public int Military { get; }
         public int Research { get; }
         public int Industry { get; }
+        public bool IndustryAdvancedThisRound { get; }
         public int BaseWorkers { get; }
         public int TemporaryWorkers { get; }
         public int AvailableWorkers { get; }
@@ -29,6 +30,7 @@ namespace StrategyBoardGame.Application
             Id = p.Id; Gold = p.Gold; Oil = p.Oil; GoldProduction = p.GoldProduction;
             OilProduction = p.OilProduction; Support = p.Support; Influence = p.Influence;
             Military = p.Military; Research = p.Research; Industry = p.Industry;
+            IndustryAdvancedThisRound = p.IndustryAdvancedThisRound;
             BaseWorkers = p.BaseWorkers; TemporaryWorkers = p.TemporaryWorkers; AvailableWorkers = p.Workers;
             VictoryPointsBySource = new ReadOnlyDictionary<string,int>(new Dictionary<string,int>(p.Points));
             VictoryPoints = p.Points.Values.Sum();
@@ -115,6 +117,7 @@ namespace StrategyBoardGame.Application
         public string DeclarationFailure { get; }
         public MilitaryMaintenance Maintenance { get; }
         public bool CanUseExchange { get; }
+        public IndustryAdvance Industry { get; }
         public VoteSide? PendingVote { get; }
         public int PendingVoteAmount { get; }
         public int MaximumOilPurchase { get; }
@@ -139,6 +142,7 @@ namespace StrategyBoardGame.Application
             DeclarationFailure = state.SpecialFailure("S02", out var maintenance);
             Maintenance = maintenance;
             CanUseExchange = state.ExchangeOpen;
+            if (state.Phase == MatchPhase.Industry) Industry = state.QuoteIndustryAdvance();
             PendingVote = state.PendingVote;
             PendingVoteAmount = state.PendingVoteAmount;
             MaximumOilPurchase = state.MaximumPurchase(true);

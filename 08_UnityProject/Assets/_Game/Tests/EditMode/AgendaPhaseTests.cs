@@ -235,7 +235,11 @@ namespace StrategyBoardGame.Tests.EditMode
         {
             Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Industry));
             Assert.That(session.Public.Actor, Is.EqualTo(session.Public.Order[0]));
-            Assert.That(Enumerable.Range(0, 4).Select(session.BindSeat).Select(port => port.Active), Is.All.Null);
+            var activeViews = Enumerable.Range(0, 4).Select(session.BindSeat).Select(port => port.Active)
+                .Where(view => view != null).ToArray();
+            Assert.That(activeViews, Has.Length.EqualTo(1));
+            Assert.That(activeViews[0].Preview.Actor, Is.EqualTo(session.Public.Order[0]));
+            Assert.That(Send(Actor(session), Move.Confirm), Is.EqualTo("IndustryDecisionRequired"));
         }
     }
 }

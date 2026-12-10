@@ -449,6 +449,89 @@ namespace StrategyBoardGame.Tests.PlayMode
             session.BindSeat(0).PublicChanged -= BindCurrent;
         }
 
+        [UnityTest]
+        public IEnumerator SavedIndustryControlsAdvancePassResetAndReachSettlement()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+
+            var screen = Find<GameScreen>("MainCanvas");
+            var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
+            Click("Special menu");
+            for (int i = 0; i < 20; i++)
+            {
+                PressSlot("A04", slots);
+                Click("Confirm");
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                Click("Vote no");
+                Click("Confirm");
+            }
+
+            var summary = Find<TMP_Text>("Industry Summary");
+            var hud = Find<TMP_Text>("HUD");
+            var confirm = Find<Button>("Confirm");
+            var purchase = Find<Button>("Purchase");
+            var advance = Find<Button>("Advance industry");
+            var mainInput = Find<CanvasGroup>("MainInput");
+            var stageOne = Find<RectTransform>("Industry 1").GetComponentsInChildren<TMP_Text>()
+                .Single(label => label.gameObject.name == "Seats");
+            string first = hud.text.Split('\n')[0].Split(' ').Last();
+            Assert.That(summary.text, Does.Contain("Industry turn · " + first).And.Contain("Current stage   0")
+                .And.Contain("Next stage   1").And.Contain("Base cost   35 G").And.Contain("Final cost   35 G")
+                .And.Contain("3 VP").And.Contain("Advancement available"));
+            Assert.That(confirm.IsInteractable(), Is.False);
+            Assert.That(Find<Button>("Special menu").IsInteractable(), Is.False);
+
+            Click("Purchase");
+            Assert.That(mainInput.blocksRaycasts, Is.False);
+            Assert.That(advance.IsInteractable(), Is.False);
+            advance.onClick.Invoke();
+            Assert.That(stageOne.text, Is.Empty);
+            Click("Buy oil");
+            Click("Close exchange");
+            Click("Advance industry");
+            Assert.That(summary.text, Does.Contain("Advancement complete"));
+            Assert.That(stageOne.text, Is.EqualTo(first));
+            Assert.That(advance.IsInteractable(), Is.False);
+            Assert.That(purchase.IsInteractable(), Is.True);
+            Click("Reset");
+            Assert.That(stageOne.text, Is.Empty);
+            Assert.That(confirm.IsInteractable(), Is.False);
+            Click("Advance industry");
+            Click("Confirm");
+            Assert.That(stageOne.text, Is.EqualTo(first));
+
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(summary.text, Does.Not.Contain("Industry turn · " + first));
+                Click("Pass industry");
+                Assert.That(summary.text, Does.Contain("Pass selected"));
+                Assert.That(advance.IsInteractable(), Is.False);
+                if (i == 0)
+                {
+                    Click("Purchase");
+                    Click("Buy influence");
+                    Click("Close exchange");
+                }
+                Click("Confirm");
+            }
+
+            Assert.That(summary.gameObject.activeInHierarchy, Is.False);
+            Assert.That(hud.text, Does.Contain("SettlementBoundary"));
+            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Round settlement reached"));
+            Assert.That(confirm.IsInteractable(), Is.False);
+            Assert.That(purchase.IsInteractable(), Is.False);
+        }
+
         private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)
         {
             Assert.That(item.anchorMin, Is.EqualTo(min), item.name);

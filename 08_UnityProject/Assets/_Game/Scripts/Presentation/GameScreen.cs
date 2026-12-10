@@ -27,6 +27,9 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private TMP_Text agendaSummary, voteDraft, technologyTitle;
         [SerializeField] private TMP_InputField voteQuantity;
         [SerializeField] private Button voteYes, voteNo, researchConfirm;
+        [SerializeField] private GameObject industryPanel;
+        [SerializeField] private TMP_Text industrySummary;
+        [SerializeField] private Button advanceIndustry, passIndustry;
         private GameSession.ActorPort port;
         private RuleSet rules;
         private ActiveTurnView active;
@@ -52,6 +55,8 @@ namespace StrategyBoardGame.Presentation
                 clear.onClick.AddListener(() => Submit(Move.Reset));
             foreach (var save in new[] { confirm, orderConfirm, researchConfirm })
                 save.onClick.AddListener(() => Submit(Move.Confirm));
+            advanceIndustry.onClick.AddListener(() => SelectIndustry(Move.AdvanceIndustry));
+            passIndustry.onClick.AddListener(() => SelectIndustry(Move.PassIndustry));
             voteYes.onClick.AddListener(() => SelectVote(Move.VoteYes));
             voteNo.onClick.AddListener(() => SelectVote(Move.VoteNo));
             voteQuantity.onValueChanged.AddListener(_ =>
@@ -118,7 +123,7 @@ namespace StrategyBoardGame.Presentation
 
         private void ShowBoard(bool special)
         {
-            if (overlay.activeSelf || agendaPanel.activeSelf || port?.Public.Result != null || active?.MilitaryVictoryPending == true) return;
+            if (overlay.activeSelf || port?.Public.AgendaId != null || port?.Public.Result != null || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
         }
@@ -141,6 +146,11 @@ namespace StrategyBoardGame.Presentation
             if (!IsVoting || overlay.activeSelf) return;
             if (TryVoteAmount(out int amount)) Submit(move, amount);
             else RenderVoteControls();
+        }
+
+        private void SelectIndustry(Move move)
+        {
+            if (!overlay.activeSelf && active?.Industry != null) Submit(move);
         }
 
         private void Buy(Move move)
@@ -189,12 +199,15 @@ namespace StrategyBoardGame.Presentation
             var state = active?.Preview ?? port.Public;
             hud.text = $"Round {state.Round}   |   {state.Phase}   |   Seat {state.Actor ?? "-"}\n" +
                 "Order   " + string.Join("  /  ", state.Order.Select(id => id ?? "-"));
-            bool showAgenda = state.AgendaId != null;
+            bool showAgenda = state.Phase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch;
+            bool showIndustry = state.Phase == MatchPhase.Industry;
+            bool settlement = state.Phase == MatchPhase.SettlementBoundary;
             bool pendingVictory = active?.MilitaryVictoryPending == true;
             var result = state.Result;
             status.text = result != null ? "Military victory confirmed"
                 : pendingVictory ? "Victory pending · Reset or Confirm"
-                : state.Phase == MatchPhase.Industry ? $"Industry phase · first country {state.Actor}"
+                : settlement ? "Round settlement reached"
+                : showIndustry ? $"Industry phase · {state.Actor}"
                 : state.Phase == MatchPhase.AgendaResearch ? $"Mandatory research · {state.Actor}"
                 : active == null ? "Waiting for the active seat" : "";
             exchange.text = $"Exchange owner   {state.ExchangeOwner ?? "None"}\nExchange fund   {state.Fund} G\n" +
@@ -212,15 +225,18 @@ namespace StrategyBoardGame.Presentation
                         $"VP {player.VictoryPoints}   |   {ledger}";
                 }));
             }
-            normalTab.interactable = result == null && !pendingVictory && !showAgenda;
+            bool showPhasePanel = showAgenda || showIndustry || settlement;
+            normalTab.interactable = result == null && !pendingVictory && !showPhasePanel;
             specialTab.interactable = normalTab.interactable;
             agendaPanel.SetActive(showAgenda);
-            if (showAgenda)
+            industryPanel.SetActive(showIndustry);
+            if (showPhasePanel)
             {
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
-                RenderAgenda(state);
             }
+            if (showAgenda) RenderAgenda(state);
+            if (showIndustry) RenderIndustry(state);
             RenderSpecialActions();
             progressTracks.Render(state);
             for (int i = 0; i < profiles.Length; i++)
@@ -252,6 +268,36 @@ namespace StrategyBoardGame.Presentation
             else confirm.interactable = active != null && state.Phase != MatchPhase.AgendaResearch &&
                 port.Check(Make(Move.Confirm)) == null;
             RenderPopups();
+        }
+
+        private void RenderIndustry(PublicSnapshot state)
+        {
+            var advance = active?.Industry;
+            advanceIndustry.interactable = advance != null && advance.AdvanceFailure == null;
+            passIndustry.interactable = advance?.CanPass == true;
+            int stage = state.Seats.Single(player => player.Id == state.Actor).Industry;
+            industrySummary.text = $"Industry turn · {state.Actor}\nCurrent stage   {stage}";
+            if (advance == null) return;
+
+            if (advance.NextStage is int nextStage)
+            {
+                var basic = advance.BaseCost;
+                var final = advance.FinalCost;
+                industrySummary.text += $"   |   Next stage   {nextStage}\n\n" +
+                    $"Base cost   {basic.Gold} G / {basic.Oil} O / {basic.Influence} I\n" +
+                    $"Final cost   {final.Gold} G / {final.Oil} O / {final.Influence} I\n" +
+                    $"Reward   +{advance.GoldProductionReward} G production / +{advance.OilProductionReward} O production / +{advance.VictoryPointsReward} VP";
+            }
+
+            industrySummary.text += "\n\n" + (advance.AdvanceFailure switch
+            {
+                null => "Advancement available",
+                "IndustryAlreadyAdvanced" => "Advancement complete",
+                "IndustryPassed" => "Pass selected",
+                "IndustryMaximum" => "Maximum stage reached",
+                "InsufficientResources" => "Insufficient resources",
+                _ => "Advancement unavailable"
+            });
         }
 
         private void RenderAgenda(PublicSnapshot state)

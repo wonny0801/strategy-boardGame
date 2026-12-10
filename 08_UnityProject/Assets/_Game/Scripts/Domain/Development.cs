@@ -19,7 +19,7 @@ namespace StrategyBoardGame.Domain
         }
 
         internal bool ExchangeOpen => ChoiceTier == 0 && !MilitaryVictoryPending &&
-            (Phase == MatchPhase.Development || Phase == MatchPhase.AgendaVoting);
+            (Phase is MatchPhase.Development or MatchPhase.AgendaVoting or MatchPhase.Industry);
 
         internal void Buy(bool oil, int count)
         {

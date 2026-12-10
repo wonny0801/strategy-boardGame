@@ -5,7 +5,7 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
-    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial, VoteYes, VoteNo }
+    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial, VoteYes, VoteNo, AdvanceIndustry, PassIndustry }
     public readonly struct Command
     {
         public readonly Guid Match, Id, Token, Choice;
@@ -55,7 +55,7 @@ namespace StrategyBoardGame.Application
             internal readonly int Seat;
             internal ActorPort(GameSession owner, int seat) { this.owner = owner; Seat = seat; }
             public PublicSnapshot Public => owner.Public;
-            public ActiveTurnView Active => owner.working.Actor == Seat && owner.working.Phase != MatchPhase.Industry
+            public ActiveTurnView Active => owner.working.Actor == Seat
                 ? new ActiveTurnView(owner.MatchId, owner.turn, owner.token, owner.working, Public.Version) : null;
             public string Submit(Command command) => owner.Process(this, command, true);
             public string Check(Command command) => owner.Process(this, command, false);
@@ -79,7 +79,6 @@ namespace StrategyBoardGame.Application
             if (Environment.CurrentManagedThreadId != ownerThread) return "WrongThread";
             if (busy) return "Busy";
             if (working.Phase == MatchPhase.Ended) return "GameEnded";
-            if (working.Phase == MatchPhase.Industry) return "IndustryNotImplemented";
             if (working.Actor < 0) return "NoActiveTurn";
             if (working.Actor != port.Seat || cmd.Actor != working.Players[port.Seat].Id) return "WrongActor";
             if (cmd.Match != MatchId || cmd.Turn != turn || cmd.Token != token) return "StaleCommand";
@@ -99,6 +98,8 @@ namespace StrategyBoardGame.Application
                         next.BeginMandatoryResearch();
                         break;
                     case Move.Confirm: next.Confirm(); break;
+                    case Move.AdvanceIndustry: next.AdvanceIndustry(); break;
+                    case Move.PassIndustry: next.PassIndustry(); break;
                     case Move.VoteYes: next.SelectVote(VoteSide.Yes, cmd.Amount); break;
                     case Move.VoteNo: next.SelectVote(VoteSide.No, cmd.Amount); break;
                     case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;

@@ -8,13 +8,14 @@ using System.Runtime.CompilerServices;
 
 namespace StrategyBoardGame.Domain
 {
-    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended, AgendaVoting, AgendaResearch, Industry }
+    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended, AgendaVoting, AgendaResearch, Industry, SettlementBoundary }
 
     internal sealed class PlayerState
     {
         internal string Id;
         internal int Gold, Oil, Influence, GoldProduction, OilProduction, Support, Military, Research, Industry;
         internal int BaseWorkers, AvailableBase, TemporaryWorkers;
+        internal bool IndustryAdvancedThisRound;
         internal int Workers => checked(AvailableBase + TemporaryWorkers);
         internal Dictionary<string, int> Points = new();
         internal HashSet<int> Claimed = new();
@@ -119,6 +120,7 @@ namespace StrategyBoardGame.Domain
         {
             if (Phase == MatchPhase.AgendaVoting) { ConfirmVote(); return; }
             if (Phase == MatchPhase.AgendaResearch) { ConfirmMandatoryResearch(); return; }
+            if (Phase == MatchPhase.Industry) { ConfirmIndustry(); return; }
             if (Phase == MatchPhase.Development)
             {
                 if (ChoiceTier != 0) throw new InvalidOperationException("TechnologyRequired");

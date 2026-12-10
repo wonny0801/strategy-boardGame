@@ -85,6 +85,64 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ReenteringBuiltInGameSceneStartsFreshSession()
+        {
+            const string gamePath = "Assets/_Game/Scenes/Game.unity";
+            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Is.EqualTo(gamePath));
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            yield return null;
+
+            var previousScene = SceneManager.GetActiveScene();
+            var previousScreen = Find<GameScreen>("MainCanvas");
+            var initialHud = Find<TMP_Text>("HUD").text;
+            var initialProfiles = ReadProfiles(previousScreen);
+            Assert.That(initialHud, Does.Contain("OrderSelection"));
+            Assert.That(initialProfiles.Length, Is.EqualTo(4));
+            Assert.That(Find<Image>("Modal blocker").gameObject.activeInHierarchy, Is.True);
+
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+
+            Assert.That(Find<TMP_Text>("HUD").text, Does.Contain("Development"));
+            var beforePurchase = ReadProfiles(previousScreen);
+            Click("Purchase");
+            Click("Buy oil");
+            Click("Close exchange");
+            Assert.That(ReadProfiles(previousScreen), Is.Not.EqualTo(beforePurchase));
+
+            var transition = SceneManager.CreateScene("P00-10 Scene Reentry");
+            Assert.That(SceneManager.SetActiveScene(transition), Is.True);
+            yield return SceneManager.UnloadSceneAsync(previousScene);
+            Assert.That(previousScene.isLoaded, Is.False);
+            Assert.That(previousScreen == null, Is.True);
+
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            yield return null;
+
+            var screen = Find<GameScreen>("MainCanvas");
+            var hud = Find<TMP_Text>("HUD");
+            Assert.That(hud.text, Is.EqualTo(initialHud));
+            Assert.That(ReadProfiles(screen), Is.EqualTo(initialProfiles));
+            Assert.That(Find<Image>("Modal blocker").gameObject.activeInHierarchy, Is.True);
+
+            Click("Order 1");
+            Assert.That(hud.text, Is.Not.EqualTo(initialHud));
+            Click("Reset order");
+            Assert.That(hud.text, Is.EqualTo(initialHud));
+            Click("Order 1");
+            Click("Confirm order");
+            Assert.That(Find<Button>("Order 1").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("Order 2").IsInteractable(), Is.True);
+        }
+
+        private static string[] ReadProfiles(GameScreen screen)
+            => screen.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Summary")
+                .Select(label => label.text).ToArray();
+
+        [UnityTest]
         public IEnumerator SavedSceneFitsSupportedAspectRatios()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",

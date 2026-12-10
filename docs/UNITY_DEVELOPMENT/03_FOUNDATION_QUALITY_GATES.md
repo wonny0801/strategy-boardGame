@@ -124,6 +124,18 @@ P00-06 재개부터 적용. 과거 종결 증거/기획/기술 구조는 유지�
 - V3의 실제 성능/빌드/통합 게이트는 생략하지 않고 필요한 수행 주체를 총감독이 정한다. CLI 자동화 테스트는 사용자 수동 검증으로 대체하지 않는다. 필요하면 사용자에게 자동화 실행 명령을 안내하되 실제 결과 제출 필수. 별도 사용자 승인 없이 룰/밸런스/UX/에셋 변경 금지.
 - 실무 완료 보고에 검증 대상 HEAD 및 실제 로컬 작업 복사본 경로, Unity 버전, 씬 경로·QA 진입 조건/설정 필드와 알려진 제한을 간략히 제공(사용자 검증 지시서는 총감독이 실제 PR 확인 후 작성). 사용자에게 기존 사용자 파일을 삭제/초기화/덮어쓰도록 요구하지 않는다.
 
+## P00-09 — 성능 측정 기반 및 관리 (2026-12-10)
+
+총감독 기술 결정 PERF-01~07. V3, Unity 6000.7.0f1 (ea2b73bb28cf), 공유 로컬 clone, 반응형 UI 및 Mono/URP2D 유지. 목적은 현재 최소 기능의 재현 가능한 기준선 확보 및 측정 근거가 있는 개선이며 최종 게임 성능 보장 아님. P00-10 선행 금지.
+
+- PERF-01: AGENTS 및 단일 작업 공간 정책 우선. 기존 clone에서 사용자 변경 보호, Editor 정상 종료 요청, 별도 Worktree/프로젝트 복사본은 사용자 승인 없이는 금지. 실제 검증 대상 HEAD/dirty/Editor/OS/CPU/GPU/RAM/해상도/주사율/품질/VSync/그래픽 API/빌드 종류/Profiler 조건 기록. 개인식별 정보 불필요. 사용자 GUI 검증은 총감독 지시서로 사용자가 수행.
+- PERF-02: 기존 GameScreen.Refresh/ProgressTracks.Render 및 GameSession.Active/Check의 합법성 계산/상태 복제, 텍스트/Canvas rebuild/레이캐스트/이벤트 구독/에셋 수명을 관련 범위에서 검토. 매 프레임 규칙 계산 여부와 유휴 갱신 확인. 측정 없는 리팩터링 금지, 기존 LateUpdate 플래그 확인 자체를 문제로 간주하지 않음. 순수 C# 계층 Unity 의존성 추가 금지. 필요한 경우 Presentation/Composition에만 소수의 ProfilerMarker(Refresh/명령 경로 등), 실제 구간 측정, 매 프레임 로그/새 런타임 관리 시스템 금지. 기존 Unity Profiler 기본 기능 우선, 새 패키지 불필요.
+- PERF-03: 현행 Game.unity의 Windows x64 Mono Development Build 1회(Profiler 연결 가능, Deep Profiling/Script Debugging 기본 off). 기존 일반 Windows 빌드는 입력 동일 시 재사용, 신규 일반 빌드 반복 금지. Game.unity 명시, 기존 씬 목록/설정 영구 변경 금지, 기존 임시 빌드 방식 재사용 가능. 사용자에게 실제 실행파일 경로/Profiler 연결 조건 제공. Editor Manual Seats는 Editor 전용 유지; Player에서 타국 차례 대기 시 유휴/첫 진입/화면 측정만 수행. 플레이어에서 AI/전 국가 행동/6R/재시작 등 미구현 기능을 가짜 진행시키지 않음. 실제 동적 기능은 Editor QA 수동 좌석 교대로 측정하고 Editor와 Player 성능 구분.
+- PERF-04: 사용자 직접 측정 시나리오: Player 첫 진입/안정 유휴/해상도·창 변경, Editor Game 씬 첫 진입/안정 유휴, 행동순서 확정→발전→구매 팝업 열기·닫기 반복→A02 또는 R01 배치/Reset 반복→Confirm 및 국가 교대→필수 기술 선택 팝업(가능한 범위). 동일 해상도·조건(기준 1920×1080, 1280×720 대표), 안정화 이후 유휴 10초 이상, 상호작용 5~10회 대표 관측. Unity Profiler CPU/GPU(지원 시) frame time, GC Alloc/GC 발생, 메모리 사용량과 반복 전후 추세, UI/Canvas rebuild 및 batches/draw calls, 명령 처리 지연/refresh 호출 구간 확인. FPS 및 ms, 측정 프레임 수/대표값과 가능한 p95·최대값 또는 관측 범위 기록(미측정 통계 생성 금지), VSync/Editor·Development overhead 명시. GPU/특정 카운터 미지원은 NOT RUN/BLOCKED, 이유 기록; 가능한 CPU/메모리 측정 대체. 사용자용 상세 조작 체크리스트는 총감독 담당. 60FPS/16.7ms는 참고 목표, 최종 최소 사양/전체 게임 성능 기준 아님.
+- PERF-05: 측정 결과 확인 전 Addressables·Sprite Atlas·풀링·Canvas 추가 분할·전역 캐시·대규모 상태 모델 변경 도입 금지. 현재 직접 참조 유지 권고, 실제 정식 에셋 수명/용량/로딩 문제 발생 시 재검토. 병목 발견 시 총감독이 결과를 검토해 같은 PR의 국소 보완을 지시하고 변경 전후 동일 조건 비교. 근거 없는 절감률/성능 PASS 금지. 코드 수정 없는 경우 성능 기준선/관리 지침만 남겨도 단계 범위 충족(실제 측정 필수). AI/6R/정식 아트 포함 성능은 후속 단계 이월.
+- PERF-06: 기존 VAL 도구 우선. 런타임/테스트/씬 입력 변경 시 실제 compile 및 관련 테스트, 최종 Regression 1회(59 EditMode+3 PlayMode 이상), 실제 변경 영향에 맞는 Windows 빌드/실행. 코드 미변경 및 기존 실행 입력 동일성 근거 확인 시 이전 PR44의 Regression/일반 빌드 재사용. 신규 Development Build는 실제 1회, 관련 소스 입력 및 전체 빌드 파일 목록/크기/SHA256 매니페스트 생성(실행파일 단독 해시로 전체 빌드 동일 주장 금지), 기존 입력 대조와 실제 종료 코드/빌드 요약 기록. 큰 로그/Profiler 캡처/빌드/비밀 미커밋, TestResults/ProfilerCaptures/Builds 활용. 원본 로컬 보관 및 최소 증거 제출. 실행하지 않은 성능 결과는 USER VALIDATION PENDING. 전체 G06 종결 아님.
+- PERF-07: 측정 조건/기준선 및 개선 우선순위는 관련 개발 문서에 기록하고, 필요 최소 코드/테스트/문서만 변경. 기존 게임 룰/데이터/Scene/Prefab/배치/asmdef/패키지/설정 보존 원칙. 기술적 성능 변경도 규칙·공개 정보 경계·Inspector 편집 계약 유지. 의미 있는 단위 commit/push, 기존 Draft PR, 총감독 감사·사용자 실제 측정 결과 검토·별도 사용자 병합 승인. 보호 PR #17/룰북/Python·S20 보존, 신규 Actions 금지.
+
 ## 측정 중심의 성능 원칙
 
 4인 턴제 게임에 필요한 정도의 구조를 선택한다. 메모리 절약과 프레임 성능은 구별하고, 처음부터 복잡한 최적화 시스템을 추가하지 않는다.

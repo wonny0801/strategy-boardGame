@@ -10192,7 +10192,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: StrategyBoardGame.Composition::StrategyBoardGame.Composition.GameScreenBootstrap
   ruleset: {fileID: 11400000, guid: c0a8bdab7f18ca5281f48370084b8cd9, type: 2}
   screen: {fileID: 1087205279}
-  editorManualSeats: 1
+  editorManualSeats: 0
   localSeat: 0
   seed: 19
 --- !u!4 &1010154924

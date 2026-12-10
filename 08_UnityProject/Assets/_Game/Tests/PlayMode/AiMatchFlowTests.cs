@@ -1,0 +1,480 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using StrategyBoardGame.AI;
+using StrategyBoardGame.Application;
+using StrategyBoardGame.Composition;
+using StrategyBoardGame.Domain;
+using StrategyBoardGame.Infrastructure;
+using StrategyBoardGame.Presentation;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+using static StrategyBoardGame.Tests.PlayMode.GameScreenFlowTests;
+
+namespace StrategyBoardGame.Tests.PlayMode
+{
+    public sealed class AiMatchFlowTests
+    {
+        private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        [UnityTest]
+        public IEnumerator SavedSceneCompletesSixRoundsWithThreeAiSeatsAndStartsFreshOnReentry()
+        {
+            yield return LoadGame();
+            var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+            var session = GetField<GameSession>(bootstrap, "session");
+            var screen = Named<GameScreen>("MainCanvas");
+            var human = session.BindSeat(0);
+            var rules = AssetDatabase.LoadAssetAtPath<RulesetDefinition>("Assets/_Game/Data/Rules/Ruleset-v0.3.asset");
+            Assert.That(session.Public.RulesHash, Is.EqualTo(rules.CreateRuleSet().ContentHash));
+            Assert.That(Runners(bootstrap).Keys, Is.EquivalentTo(new[] { "B", "C", "D" }));
+            Assert.That(session.Public.Priority.First(), Is.EqualTo("C"));
+            Assert.That((session.Public.Version, session.Public.Actor), Is.EqualTo((1L, "A")));
+            Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("Your turn").And.Contain("A"));
+
+            yield return null;
+            Assert.That(session.Public.Version, Is.EqualTo(1L), "AI must stop at the human");
+            var observed = new List<PublicSnapshot> { session.Public };
+            human.PublicChanged += Observe;
+            void Observe() => observed.Add(session.Public);
+
+            Click("Order " + human.Active.OrderChoices.First());
+            Click("Confirm order");
+            var afterHuman = session.Public;
+            Assert.That(afterHuman.Actor, Is.EqualTo("B"));
+            Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI turn").And.Contain("In progress"));
+            foreach (string name in new[] { "Confirm", "Reset", "Purchase", "Buy oil", "Buy influence",
+                "Order 1", "Confirm order", "Reset order", "Choice 1", "Vote yes", "Vote no",
+                "Confirm mandatory research", "Advance industry", "Pass industry", "More gold coverage" })
+            {
+                var button = Named<Button>(name);
+                Assert.That(button.isActiveAndEnabled && button.IsInteractable(), Is.False, name);
+                button.onClick.Invoke();
+            }
+            Assert.That(human.Active, Is.Null);
+            Assert.That(session.Public, Is.SameAs(afterHuman));
+
+            for (int frame = 0; session.Public.Result == null; frame++)
+            {
+                Assert.That(frame, Is.LessThan(600), $"Match stalled: {Named<TMP_Text>("Status").text}");
+                Assert.That(Named<TMP_Text>("Status").text, Does.Not.Contain("AI error"));
+                if (session.Public.Actor == "A") PlayHumanTurn(human);
+                var version = session.Public.Version;
+                yield return null;
+                Assert.That(session.Public.Version - version, Is.InRange(0L, 1L));
+                Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
+            }
+
+            var final = session.Public;
+            Assert.That((final.Round, final.Result.Kind), Is.EqualTo((6, VictoryKind.Normal)));
+            Assert.That(observed.Select(state => state.Round).Distinct(), Is.EqualTo(Enumerable.Range(1, 6)));
+            var aiTurns = observed.Take(observed.Count - 1).Where(state => state.Actor != "A");
+            Assert.That(aiTurns.Select(state => state.Phase), Is.SupersetOf(new[] { MatchPhase.OrderSelection,
+                MatchPhase.Development, MatchPhase.AgendaVoting, MatchPhase.Industry }));
+            Assert.That(observed.Select(state => state.AgendaId).Where(id => id != null).Distinct().Count(), Is.EqualTo(6));
+            yield return AssertEndStaysCommitted(session, "Normal victory");
+            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Round 6").And.Contain("Ended"));
+            TestContext.WriteLine($"Approved seed 19: round {final.Round}, {final.Version} turns, " +
+                $"winner {final.Result.Winner}, ranking {string.Join("/", final.Result.Ranking)}");
+            human.PublicChanged -= Observe;
+
+            yield return LoadGame();
+            var next = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
+            Assert.That(next.MatchId, Is.Not.EqualTo(session.MatchId));
+            Assert.That((next.Public.Round, next.Public.Version, next.Public.Actor), Is.EqualTo((1, 1L, "A")));
+            Assert.That(session.Public, Is.SameAs(final));
+        }
+
+        [UnityTest]
+        public IEnumerator ConsecutiveTurnsForTheSameAiRunInSeparateFrames()
+        {
+            yield return LoadGame(bootstrap => SetBootstrapField(bootstrap, "seed", 2));
+            var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+            var session = GetField<GameSession>(bootstrap, "session");
+            bootstrap.enabled = false;
+            for (int order = 2; order <= 4; order++)
+            {
+                var actor = ActingPort(session);
+                Send(actor, Move.SelectOrder, order);
+                Send(actor, Move.Confirm);
+            }
+            Assert.That((session.Public.Phase, session.Public.Actor), Is.EqualTo((MatchPhase.OrderSelection, "D")));
+            var steps = new List<(int Frame, MatchPhase Phase, string Actor, long Version)>();
+            session.BindSeat(0).PublicChanged += () =>
+            {
+                var state = session.Public;
+                steps.Add((Time.frameCount, state.Phase, state.Actor, state.Version));
+            };
+
+            bootstrap.enabled = true;
+            for (int frame = 0; steps.Count < 2; frame++)
+            {
+                Assert.That(frame, Is.LessThan(10));
+                yield return null;
+            }
+            Assert.That((steps[0].Phase, steps[0].Actor, steps[0].Version),
+                Is.EqualTo((MatchPhase.Development, "D", 4L)));
+            Assert.That((steps[1].Actor, steps[1].Version), Is.EqualTo(("A", 5L)));
+            Assert.That(steps[1].Frame, Is.GreaterThan(steps[0].Frame));
+            yield return null;
+            Assert.That(session.Public.Version, Is.EqualTo(5L));
+            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Development").And.Contain("Seat A"));
+            Assert.That(Named<Button>("Purchase").IsInteractable(), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FailedAiTurnKeepsItsDraftPrivateAndDoesNotRetryAfterDisable()
+        {
+            yield return LoadGame(bootstrap =>
+            {
+                SetBootstrapField(bootstrap, "seed", 2);
+                SetBootstrapField(bootstrap, "localSeat", 1);
+            });
+            var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+            var session = GetField<GameSession>(bootstrap, "session");
+            var screen = Named<GameScreen>("MainCanvas");
+            var human = session.BindSeat(1);
+            Assert.That(Runners(bootstrap).Keys, Is.EquivalentTo(new[] { "A", "C", "D" }));
+            Assert.That((session.Public.Version, session.Public.Actor), Is.EqualTo((1L, "B")));
+            Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
+
+            var ai = session.BindSeat(2);
+            var failure = new StopAfterSelection();
+            Runners(bootstrap)["C"] = new AiTurnRunner(ai, failure);
+            Click("Order " + human.Active.OrderChoices.First());
+            Click("Confirm order");
+            var baseline = session.Public;
+            string hud = Named<TMP_Text>("HUD").text;
+            PublicSnapshot privateNoticePublic = null;
+            string privateNoticeHud = null;
+            int notices = 0;
+            ai.PrivateChanged += () =>
+            {
+                notices++;
+                privateNoticePublic = human.Public;
+                privateNoticeHud = Named<TMP_Text>("HUD").text;
+            };
+
+            for (int frame = 0; failure.Decisions < 2; frame++)
+            {
+                Assert.That(frame, Is.LessThan(10));
+                yield return null;
+            }
+            yield return null;
+            Assert.That(failure.Decisions, Is.EqualTo(2));
+            Assert.That(notices, Is.EqualTo(1));
+            Assert.That(privateNoticePublic, Is.SameAs(baseline));
+            Assert.That(privateNoticeHud, Is.EqualTo(hud));
+            Assert.That(ai.Active.Preview.Order, Does.Contain("C"));
+            Assert.That(human.Active, Is.Null);
+            Assert.That(human.Public.Order, Does.Not.Contain("C"));
+            Assert.That(Named<TMP_Text>("HUD").text, Is.EqualTo(hud));
+            Assert.That(Named<TMP_Text>("Status").text,
+                Does.Contain("AI error · C · OrderSelection").And.Contain("PolicyDidNotChoose"));
+
+            bootstrap.enabled = false;
+            yield return null;
+            Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.Null);
+            bootstrap.enabled = true;
+            yield return null;
+            yield return null;
+            Assert.That(session.Public, Is.SameAs(baseline));
+            Assert.That(failure.Decisions, Is.EqualTo(2));
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI error"));
+        }
+
+        [UnityTest]
+        public IEnumerator AiTakesExchangeWithNoWorkersRemaining()
+        {
+            var rules = ControlledRules(gold: 200, military: 10, workers: 3, oil: 3);
+            try
+            {
+                yield return LoadGame(bootstrap => ConfigureStartingHuman(bootstrap, rules));
+                var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+                bootstrap.enabled = false;
+                var session = GetField<GameSession>(bootstrap, "session");
+                SetOrder(session, "CABD");
+
+                PlayPlacement(session, "S01");
+                PlayOthers(session);
+                var acquirer = ActingPort(session);
+                Send(acquirer, Move.Place, target: "R02");
+                ResolveChoices(acquirer);
+                Send(acquirer, Move.Confirm);
+                PlayOthers(session);
+
+                Assert.That((session.Public.Actor, acquirer.Active.Position.Player.AvailableWorkers),
+                    Is.EqualTo(("C", 0)));
+                Assert.That(acquirer.Active.ExchangeActivationFailure, Is.Null);
+                Assert.That(session.Public.ExchangeOwner, Is.Null);
+                bootstrap.enabled = true;
+                for (int frame = 0; session.Public.ExchangeOwner == null; frame++)
+                {
+                    Assert.That(frame, Is.LessThan(10), Named<TMP_Text>("Status").text);
+                    yield return null;
+                }
+                Assert.That((session.Public.ExchangeOwner, session.Public.Actor), Is.EqualTo(("C", "A")));
+                yield return null;
+                Assert.That(Named<TMP_Text>("Fund and prices").text, Does.Contain("Exchange owner   C"));
+            }
+            finally { Object.Destroy(rules); }
+        }
+
+        [UnityTest]
+        public IEnumerator AiResolvesMandatoryResearchAndUpkeepBeforeNextRound()
+        {
+            var rules = ControlledRules(gold: 200, military: 80, workers: 2, oil: 1);
+            try
+            {
+                yield return LoadGame(bootstrap =>
+                {
+                    SetBootstrapField(bootstrap, "ruleset", rules);
+                    SetBootstrapField(bootstrap, "seed", 9);
+                    SetBootstrapField(bootstrap, "localSeat", 3);
+                });
+                var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+                var session = GetField<GameSession>(bootstrap, "session");
+                bootstrap.enabled = false;
+                SetOrder(session, "DCAB");
+
+                PlayPlacement(session, "A04");
+                PlayPlacement(session, "R03");
+                while (session.Public.Phase == MatchPhase.Development) PlayPlacement(session, "A04");
+                Assert.That(session.Public.AgendaId, Is.EqualTo("AG-04"));
+                while (session.Public.Phase == MatchPhase.AgendaVoting)
+                {
+                    var voter = ActingPort(session);
+                    Send(voter, Move.VoteYes, Math.Min(1, voter.Active.Position.Player.Influence));
+                    Send(voter, Move.Confirm);
+                }
+                Assert.That((session.Public.Phase, session.Public.Actor), Is.EqualTo((MatchPhase.AgendaResearch, "C")));
+                Assert.That(ActingPort(session).Active.ChoiceId, Is.Not.EqualTo(Guid.Empty));
+
+                bootstrap.enabled = true;
+                for (int frame = 0; session.Public.Phase == MatchPhase.AgendaResearch; frame++)
+                {
+                    Assert.That(frame, Is.LessThan(10), Named<TMP_Text>("Status").text);
+                    yield return null;
+                }
+                Assert.That(session.Public.Tiles.Values, Does.Contain("C"));
+                Assert.That((session.Public.Phase, session.Public.Actor), Is.EqualTo((MatchPhase.Industry, "D")));
+
+                bootstrap.enabled = false;
+                while (session.Public.Phase == MatchPhase.Industry)
+                {
+                    var investor = ActingPort(session);
+                    Send(investor, Move.PassIndustry);
+                    Send(investor, Move.Confirm);
+                }
+
+                var human = session.BindSeat(3);
+                Assert.That((session.Public.Phase, session.Public.Actor), Is.EqualTo((MatchPhase.MilitaryMaintenance, "D")));
+                Send(human, Move.SelectMaintenanceCoverage, human.Active.MaximumMaintenanceCoverage);
+                Send(human, Move.Confirm);
+                Assert.That(session.Public.Actor, Is.EqualTo("C"));
+
+                var steps = new List<PublicSnapshot>();
+                human.PublicChanged += () => steps.Add(session.Public);
+                bootstrap.enabled = true;
+                for (int frame = 0; session.Public.Round == 1; frame++)
+                {
+                    Assert.That(frame, Is.LessThan(10), Named<TMP_Text>("Status").text);
+                    yield return null;
+                }
+                Assert.That(steps.Take(2).Select(state => (state.Phase, state.Actor)),
+                    Is.EqualTo(new[] { (MatchPhase.MilitaryMaintenance, "A"), (MatchPhase.MilitaryMaintenance, "B") }));
+                Assert.That((steps[2].Round, steps[2].Phase), Is.EqualTo((2, MatchPhase.OrderSelection)));
+                yield return null;
+                Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Round 2"));
+            }
+            finally { Object.Destroy(rules); }
+        }
+
+        [UnityTest]
+        public IEnumerator AiDeclaresMilitaryVictoryAndStopsAllFurtherTurns()
+        {
+            var rules = ControlledRules(gold: 500, military: 30, workers: 12, oil: 1);
+            try
+            {
+                yield return LoadGame(bootstrap => ConfigureStartingHuman(bootstrap, rules));
+                var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+                bootstrap.enabled = false;
+                var session = GetField<GameSession>(bootstrap, "session");
+                SetOrder(session, "CABD");
+                foreach (string id in new[] { "S02", "M03", "M01", "M02" })
+                {
+                    PlayPlacement(session, id);
+                    PlayOthers(session);
+                }
+                var declarer = ActingPort(session);
+                Send(declarer, Move.Place, target: "C03");
+                ResolveChoices(declarer);
+                Assert.That(declarer.Active.DeclarationFailure, Is.Null);
+                Assert.That(session.Public.Actor, Is.EqualTo("C"));
+                Assert.That(session.Public.Result, Is.Null);
+
+                var before = session.Public.Version;
+                bootstrap.enabled = true;
+                for (int frame = 0; session.Public.Result == null; frame++)
+                {
+                    Assert.That(frame, Is.LessThan(10), Named<TMP_Text>("Status").text);
+                    yield return null;
+                }
+                Assert.That((session.Public.Result.Kind, session.Public.Result.Winner, session.Public.Version),
+                    Is.EqualTo((VictoryKind.Military, "C", before + 1)));
+                Assert.That(session.Public.AgendaId, Is.Null);
+                yield return AssertEndStaysCommitted(session, "Military victory");
+            }
+            finally { Object.Destroy(rules); }
+        }
+
+        private static RulesetDefinition ControlledRules(int gold, int military, int workers, int oil)
+        {
+            var rules = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset"));
+            using var serialized = new SerializedObject(rules);
+            var starting = serialized.FindProperty("starting");
+            starting.FindPropertyRelative("gold").intValue = gold;
+            starting.FindPropertyRelative("military").intValue = military;
+            starting.FindPropertyRelative("workers").intValue = workers;
+            starting.FindPropertyRelative("oil").intValue = oil;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return rules;
+        }
+
+        private static void ConfigureStartingHuman(GameScreenBootstrap bootstrap, RulesetDefinition rules)
+        {
+            SetBootstrapField(bootstrap, "ruleset", rules);
+            SetBootstrapField(bootstrap, "seed", 2);
+        }
+
+        private static void SetOrder(GameSession session, string order)
+        {
+            while (session.Public.Phase == MatchPhase.OrderSelection)
+            {
+                var actor = ActingPort(session);
+                Send(actor, Move.SelectOrder, order.IndexOf(session.Public.Actor, StringComparison.Ordinal) + 1);
+                Send(actor, Move.Confirm);
+            }
+        }
+
+        private static void PlayOthers(GameSession session)
+        {
+            for (int i = 0; i < 3; i++) PlayPlacement(session, "A04");
+            Assert.That(session.Public.Actor, Is.EqualTo("C"));
+        }
+
+        private static void PlayPlacement(GameSession session, string target)
+        {
+            var actor = ActingPort(session);
+            Send(actor, Move.Place, target: target);
+            Send(actor, Move.Confirm);
+        }
+
+        private static IEnumerator AssertEndStaysCommitted(GameSession session, string victory)
+        {
+            yield return null;
+            var final = session.Public;
+            var result = Named<TMP_Text>("Military Result");
+            Assert.That(result.isActiveAndEnabled, Is.True);
+            Assert.That(result.text, Does.Contain(victory).And.Contain("Winner " + final.Result.Winner));
+            foreach (var name in new[] { "Reset", "Confirm" })
+            {
+                var button = Named<Button>(name);
+                Assert.That(button.IsInteractable(), Is.False);
+                button.onClick.Invoke();
+            }
+            yield return null;
+            yield return null;
+            Assert.That(session.Public, Is.SameAs(final));
+        }
+
+        private static void PlayHumanTurn(GameSession.ActorPort human)
+        {
+            var view = human.Active;
+            switch (human.Public.Phase)
+            {
+                case MatchPhase.OrderSelection:
+                    Send(human, Move.SelectOrder, view.OrderChoices.First());
+                    break;
+                case MatchPhase.Development:
+                    if (view.Position.Player.AvailableWorkers > 0)
+                    {
+                        string slot = new[] { "M03", "M01", "R01", "A04" }.First(view.LegalSlots.Contains);
+                        Send(human, Move.Place, target: slot);
+                    }
+                    ResolveChoices(human);
+                    break;
+                case MatchPhase.AgendaVoting:
+                    Send(human, Move.VoteYes, view.Position.Player.Influence);
+                    break;
+                case MatchPhase.AgendaResearch:
+                    ResolveChoices(human);
+                    break;
+                case MatchPhase.Industry:
+                    Send(human, view.Industry.AdvanceFailure == null ? Move.AdvanceIndustry : Move.PassIndustry);
+                    break;
+                case MatchPhase.MilitaryMaintenance:
+                    Send(human, Move.SelectMaintenanceCoverage, view.MaximumMaintenanceCoverage);
+                    break;
+            }
+            Send(human, Move.Confirm);
+        }
+
+        private static void ResolveChoices(GameSession.ActorPort actor)
+        {
+            while (actor.Active.ChoiceId != Guid.Empty)
+                Send(actor, Move.ChooseTechnology, target: actor.Active.TechnologyChoices.First());
+        }
+
+        private static void Send(GameSession.ActorPort actor, Move move, int amount = 0, string target = null)
+        {
+            var turn = actor.Active;
+            var command = new Command(turn.MatchId, turn.Preview.Actor, turn.Turn, turn.Token, Guid.NewGuid(),
+                move, amount, target, move == Move.ChooseTechnology ? turn.ChoiceId : Guid.Empty);
+            Assert.That(actor.Submit(command), Is.Null, $"{turn.Preview.Phase} · {turn.Preview.Actor} · {move} {target}");
+        }
+
+        private static GameSession.ActorPort ActingPort(GameSession session) =>
+            session.BindSeat(session.Public.Seats.ToList().FindIndex(seat => seat.Id == session.Public.Actor));
+
+        private static Dictionary<string, AiTurnRunner> Runners(GameScreenBootstrap bootstrap) =>
+            GetField<Dictionary<string, AiTurnRunner>>(GetField<object>(bootstrap, "aiTurns"), "runners");
+
+        private static T GetField<T>(object owner, string name) =>
+            (T)owner.GetType().GetField(name, PrivateInstance).GetValue(owner);
+
+        private static T Named<T>(string name) where T : Component =>
+            Object.FindObjectsByType<T>(FindObjectsInactive.Include).Single(item => item.name == name);
+
+        private static void Click(string name)
+        {
+            var button = Named<Button>(name);
+            Assert.That(button.isActiveAndEnabled && button.IsInteractable(), Is.True, name);
+            button.onClick.Invoke();
+        }
+
+        private sealed class StopAfterSelection : IAiPolicy
+        {
+            public int Decisions { get; private set; }
+
+            public AiAction? Choose(AiDecisionContext context)
+            {
+                Decisions++;
+                return Decisions == 1
+                    ? context.Candidates.First(candidate => candidate.Action.Move == Move.SelectOrder).Action : null;
+            }
+        }
+    }
+}
+#endif

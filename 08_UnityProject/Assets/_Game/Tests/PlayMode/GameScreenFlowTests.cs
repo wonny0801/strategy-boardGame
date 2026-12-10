@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using StrategyBoardGame.Application;
+using StrategyBoardGame.Composition;
 using StrategyBoardGame.Domain;
 using StrategyBoardGame.Infrastructure;
 using StrategyBoardGame.Presentation;
@@ -21,10 +22,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedSceneRunsOrderPurchasePlacementAndTechnologyReset()
         {
-            var operation = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return operation;
-            yield return null;
+            yield return LoadManualGame();
 
             var screen = Object.FindObjectsByType<GameScreen>().Single();
             var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
@@ -93,8 +91,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         {
             const string gamePath = "Assets/_Game/Scenes/Game.unity";
             Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Is.EqualTo(gamePath));
-            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-            yield return null;
+            yield return LoadManualGame(useBuildIndex: true);
 
             var previousScene = SceneManager.GetActiveScene();
             var previousScreen = Find<GameScreen>("MainCanvas");
@@ -123,8 +120,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(previousScene.isLoaded, Is.False);
             Assert.That(previousScreen == null, Is.True);
 
-            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-            yield return null;
+            yield return LoadManualGame(useBuildIndex: true);
 
             var screen = Find<GameScreen>("MainCanvas");
             var hud = Find<TMP_Text>("HUD");
@@ -142,6 +138,35 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(Find<Button>("Order 2").IsInteractable(), Is.True);
         }
 
+        private static IEnumerator LoadManualGame(bool useBuildIndex = false) =>
+            LoadGame(bootstrap => SetBootstrapField(bootstrap, "editorManualSeats", true), useBuildIndex);
+
+        internal static IEnumerator LoadGame(System.Action<GameScreenBootstrap> configure = null, bool useBuildIndex = false)
+        {
+            const string path = "Assets/_Game/Scenes/Game.unity";
+            void Configure(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.path == path)
+                    configure(Object.FindObjectsByType<GameScreenBootstrap>().Single());
+            }
+
+            if (configure != null) SceneManager.sceneLoaded += Configure;
+            try
+            {
+                yield return useBuildIndex ? SceneManager.LoadSceneAsync(0, LoadSceneMode.Single)
+                    : EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
+                yield return null;
+            }
+            finally
+            {
+                if (configure != null) SceneManager.sceneLoaded -= Configure;
+            }
+        }
+
+        internal static void SetBootstrapField(GameScreenBootstrap bootstrap, string name, object value) =>
+            typeof(GameScreenBootstrap).GetField(name, System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(bootstrap, value);
+
         private static string[] ReadProfiles(GameScreen screen)
             => screen.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Summary")
                 .Select(label => label.text).ToArray();
@@ -149,9 +174,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedSpecialActionsSeparateReservationAndExchangeActivation()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return null;
+            yield return LoadManualGame();
             for (int i = 1; i <= 4; i++)
             {
                 Click("Order " + i);
@@ -196,9 +219,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedSceneLocksPendingDeclarationAndShowsConfirmedRanking()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return null;
+            yield return LoadManualGame();
 
             var approved = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
                 "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();
@@ -353,9 +374,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedAgendaControlsVoteResetAndConfirmMandatoryResearch()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return null;
+            yield return LoadManualGame();
 
             var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
                 "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();
@@ -452,9 +471,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedIndustryControlsAdvancePassResetAndOpenNextRound()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return null;
+            yield return LoadManualGame();
 
             for (int i = 1; i <= 4; i++)
             {
@@ -544,9 +561,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SavedMaintenanceControlsResetConfirmAndShowNormalResult()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
-                new LoadSceneParameters(LoadSceneMode.Single));
-            yield return null;
+            yield return LoadManualGame();
 
             var approved = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
                 "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();

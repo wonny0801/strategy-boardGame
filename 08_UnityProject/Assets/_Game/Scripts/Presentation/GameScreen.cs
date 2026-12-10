@@ -36,7 +36,8 @@ namespace StrategyBoardGame.Presentation
         private GameSession.ActorPort port;
         private RuleSet rules;
         private ActiveTurnView active;
-        private bool purchaseOpen, submitting, refreshPending;
+        private bool purchaseOpen, submitting, refreshPending, aiMatch;
+        private string aiFailure;
 
         public void Initialize(RuleSet definition)
         {
@@ -88,17 +89,26 @@ namespace StrategyBoardGame.Presentation
             }
         }
 
-        public void Bind(GameSession.ActorPort next)
+        public void Bind(GameSession.ActorPort next, bool aiMatch = false)
         {
             Unsubscribe();
             port = next;
+            this.aiMatch = aiMatch;
+            aiFailure = null;
+            active = null;
             purchaseOpen = false;
+            RequestRefresh();
+            if (port == null) return;
             voteQuantity.SetTextWithoutNotify("0");
             status.text = "";
-            if (port == null) return;
             port.PublicChanged += RequestRefresh;
             port.PrivateChanged += RequestRefresh;
-            RequestRefresh();
+        }
+
+        public void SetAiFailure(string message)
+        {
+            aiFailure = message;
+            if (port != null) RequestRefresh();
         }
 
         public void Fail(string message)
@@ -183,7 +193,7 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
-            if (active == null || submitting) return;
+            if (!isActiveAndEnabled || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.Place)
             {
@@ -208,6 +218,12 @@ namespace StrategyBoardGame.Presentation
         private void Refresh()
         {
             refreshPending = false;
+            if (port == null)
+            {
+                RenderPopups();
+                mainInput.interactable = false;
+                return;
+            }
             active = port.Active;
             var state = active?.Preview ?? port.Public;
             hud.text = $"Round {state.Round}   |   {state.Phase}   |   Seat {state.Actor ?? "-"}\n" +
@@ -219,11 +235,13 @@ namespace StrategyBoardGame.Presentation
             var result = state.Result;
             string victory = result?.Kind == VictoryKind.Military ? "Military victory" : "Normal victory";
             status.text = result != null ? $"{victory} · {result.Winner}"
-                : pendingVictory ? "Victory pending · Reset or Confirm"
+                : aiFailure ?? (pendingVictory ? "Victory pending · Reset or Confirm"
+                : aiMatch && state.Actor != null ? (active == null
+                    ? $"AI turn · {state.Actor} · In progress" : $"Your turn · {state.Actor}")
                 : settlement ? $"Military upkeep · {state.Actor}"
                 : showIndustry ? $"Industry phase · {state.Actor}"
                 : state.Phase == MatchPhase.AgendaResearch ? $"Mandatory research · {state.Actor}"
-                : active == null ? "Waiting for the active seat" : "";
+                : active == null ? "Waiting for the active seat" : "");
             exchange.text = $"Exchange owner   {state.ExchangeOwner ?? "None"}\nExchange fund   {state.Fund} G\n" +
                 $"Oil   {rules.Exchange.OilPriceGold} G   |   Influence   {rules.Exchange.InfluencePriceGold} G";
             militaryResult.gameObject.SetActive(result != null);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using StrategyBoardGame.AI;
 using StrategyBoardGame.Application;
@@ -468,6 +469,71 @@ namespace StrategyBoardGame.Tests.EditMode
                 }
             }
             Assert.That(session.Public.Seats.Single(player => player.Id == country).Industry, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void OrderForecastMatchesFirstAndLaterAutomationWorkerGrants()
+        {
+            var rules = Edited(workers: 2, actions: InitialStateTests.Rules.Actions
+                .Select(action => Magnitude(action, "R03", EffectKind.ResearchAdvance, 13)));
+            var session = new GameSession(rules, InitialStateTests.Seats, 19);
+            var evaluationType = typeof(StrategicAiPolicy).Assembly.GetType("StrategyBoardGame.AI.AiEvaluation");
+            const BindingFlags internalInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var forecast = evaluationType.GetMethod("Workers", internalInstance);
+            string owner = null;
+
+            for (int round = 1; round <= 4; round++)
+            {
+                var before = session.Public;
+                Assert.That((before.Round, before.Phase), Is.EqualTo((round, MatchPhase.OrderSelection)));
+                Assert.That(before.Tiles["T3-02"], Is.EqualTo(owner));
+                if (owner != null)
+                    Assert.That(before.Seats.Single(player => player.Id == owner).BaseWorkers,
+                        Is.EqualTo(round == 2 ? 2 : 3));
+
+                var evaluation = Activator.CreateInstance(evaluationType, internalInstance, null,
+                    new object[] { Actor(session).Active, rules, new AiWeights() }, null);
+                var predicted = before.Seats.Select(player => (int)forecast.Invoke(evaluation, new object[] { player })).ToArray();
+                SelectRemainingOrder(session);
+                Assert.That(session.Public.Seats.Select(player => player.AvailableWorkers), Is.EqualTo(predicted));
+                Assert.That(predicted, Is.EqualTo(before.Seats.Select(player => player.Id == owner ? 3 : 2)));
+                if (round == 4) break;
+
+                if (round == 1)
+                {
+                    owner = session.Public.Actor;
+                    var researcher = Actor(session);
+                    Commit(researcher, Move.Place, target: "R03");
+                    ResolveChoices(researcher);
+                    Commit(researcher, Move.Confirm);
+                }
+
+                while (session.Public.Phase == MatchPhase.Development) PlayPlacement(session, "A04");
+                while (session.Public.Phase == MatchPhase.AgendaVoting) Vote(session, Move.VoteNo, 0);
+                while (session.Public.Phase == MatchPhase.AgendaResearch)
+                {
+                    var researcher = Actor(session);
+                    ResolveChoices(researcher);
+                    Commit(researcher, Move.Confirm);
+                }
+                while (session.Public.Phase == MatchPhase.Industry)
+                {
+                    var industry = Actor(session);
+                    Commit(industry, Move.PassIndustry);
+                    Commit(industry, Move.Confirm);
+                }
+                while (session.Public.Phase == MatchPhase.MilitaryMaintenance) Commit(Actor(session), Move.Confirm);
+            }
+
+            static void ResolveChoices(GameSession.ActorPort actor)
+            {
+                while (actor.Active.ChoiceId != Guid.Empty)
+                {
+                    var view = actor.Active;
+                    string tile = view.TechnologyChoices.Contains("T3-02") ? "T3-02" : view.TechnologyChoices.First();
+                    Commit(actor, Move.ChooseTechnology, target: tile, choice: view.ChoiceId);
+                }
+            }
         }
 
         [Test]

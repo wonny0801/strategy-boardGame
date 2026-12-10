@@ -99,8 +99,8 @@ namespace StrategyBoardGame.Domain
                 return;
             }
 
-            Actor = -1;
-            Phase = MatchPhase.SettlementBoundary;
+            Phase = MatchPhase.MilitaryMaintenance;
+            AdvanceMaintenance();
         }
     }
 }

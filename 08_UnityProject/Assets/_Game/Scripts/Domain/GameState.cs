@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace StrategyBoardGame.Domain
 {
-    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended, AgendaVoting, AgendaResearch, Industry, SettlementBoundary }
+    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended, AgendaVoting, AgendaResearch, Industry, MilitaryMaintenance }
 
     internal sealed class PlayerState
     {
@@ -38,6 +38,7 @@ namespace StrategyBoardGame.Domain
         internal ulong RandomState;
         internal Dictionary<string, string> Slots, Tiles;
         internal int Fund, Actor, PriorityIndex;
+        internal int Round = 1;
         internal MatchPhase Phase;
         internal bool Placed;
 
@@ -121,6 +122,7 @@ namespace StrategyBoardGame.Domain
             if (Phase == MatchPhase.AgendaVoting) { ConfirmVote(); return; }
             if (Phase == MatchPhase.AgendaResearch) { ConfirmMandatoryResearch(); return; }
             if (Phase == MatchPhase.Industry) { ConfirmIndustry(); return; }
+            if (Phase == MatchPhase.MilitaryMaintenance) { ConfirmMaintenance(); return; }
             if (Phase == MatchPhase.Development)
             {
                 if (ChoiceTier != 0) throw new InvalidOperationException("TechnologyRequired");
@@ -156,19 +158,7 @@ namespace StrategyBoardGame.Domain
                 Actor = Priority[PriorityIndex];
                 return;
             }
-            checked
-            {
-                foreach (var p in Players)
-                {
-                    p.AvailableBase = p.BaseWorkers;
-                    if (p.Support >= Rules.Politics.NormalSupportThreshold) p.Gold += p.GoldProduction;
-                    p.Oil += p.OilProduction;
-                }
-                Fund += Rules.Exchange.RoundFundGold;
-            }
-            Actor = Order.FirstOrDefault(index => Players[index].Workers > 0);
-            Phase = Players.Any(p => p.Workers > 0) ? MatchPhase.Development : MatchPhase.AgendaBoundary;
-            if (Phase == MatchPhase.AgendaBoundary) Actor = -1;
+            PrepareDevelopment();
         }
     }
 }

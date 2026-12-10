@@ -450,7 +450,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SavedIndustryControlsAdvancePassResetAndReachSettlement()
+        public IEnumerator SavedIndustryControlsAdvancePassResetAndOpenNextRound()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
@@ -526,10 +526,128 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
 
             Assert.That(summary.gameObject.activeInHierarchy, Is.False);
-            Assert.That(hud.text, Does.Contain("SettlementBoundary"));
-            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Round settlement reached"));
+            Assert.That(hud.text, Does.Contain("Round 2").And.Contain("OrderSelection"));
+            Assert.That(mainInput.blocksRaycasts, Is.False);
             Assert.That(confirm.IsInteractable(), Is.False);
             Assert.That(purchase.IsInteractable(), Is.False);
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+            Assert.That(hud.text, Does.Contain("Round 2").And.Contain("Development"));
+            Assert.That(mainInput.blocksRaycasts, Is.True);
+            PressSlot("P01", slots);
+            Click("Confirm");
+        }
+
+        [UnityTest]
+        public IEnumerator SavedMaintenanceControlsResetConfirmAndShowNormalResult()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            var approved = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset").CreateRuleSet();
+            var starting = new StartingValues(500, 1, 50, 1, 50, 90, 0, 0, 0, 0, 1);
+            var rules = RuleSet.Create(approved.Id, approved.Version, approved.CountryCount, approved.Rounds,
+                starting, approved.Bounds, approved.Exchange, approved.Politics, approved.Military,
+                approved.FinalResearchVictoryPointsPerSpace, approved.ResearchRewards, approved.RankAwards,
+                approved.Actions, approved.Technologies, approved.Agendas, approved.Industries);
+            var session = new GameSession(rules, new[] { "A", "B", "C", "D" }, 19);
+            var screen = Find<GameScreen>("MainCanvas");
+            GameSession.ActorPort bound = null;
+            GameSession.ActorPort Current() => Enumerable.Range(0, 4).Select(session.BindSeat).Single(port => port.Active != null);
+            void BindCurrent()
+            {
+                if (session.Public.Actor == null) return;
+                var next = Current();
+                if (next == bound) return;
+                screen.Bind(next);
+                bound = next;
+            }
+            void Send(Move move, int amount = 0, string target = null)
+            {
+                var port = Current();
+                var view = port.Active;
+                Assert.That(port.Submit(new Command(view.MatchId, view.Preview.Actor, view.Turn, view.Token,
+                    System.Guid.NewGuid(), move, amount, target)), Is.Null);
+            }
+
+            session.BindSeat(0).PublicChanged += BindCurrent;
+            BindCurrent();
+            var summary = Find<TMP_Text>("Maintenance Summary");
+            var purchase = Find<Button>("Purchase");
+            var less = Find<Button>("Less gold coverage");
+            var more = Find<Button>("More gold coverage");
+            var hud = Find<TMP_Text>("HUD");
+
+            for (int round = 1; round <= 6; round++)
+            {
+                for (int i = 1; i <= 4; i++)
+                {
+                    Send(Move.SelectOrder, i);
+                    Send(Move.Confirm);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    Send(Move.Place, target: "A04");
+                    Send(Move.Confirm);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    Send(Move.VoteNo, 0);
+                    Send(Move.Confirm);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    Send(Move.PassIndustry);
+                    Send(Move.Confirm);
+                }
+
+                if (round == 1)
+                {
+                    yield return null;
+                    string first = session.Public.Actor;
+                    Assert.That(summary.isActiveAndEnabled, Is.True);
+                    Assert.That(summary.text, Does.Contain(first).And.Contain("Oil held 2").And.Contain("Oil required 3")
+                        .And.Contain("Military 90 → 75"));
+                    Assert.That(purchase.IsInteractable(), Is.False);
+                    Assert.That(less.IsInteractable(), Is.False);
+                    Click("More gold coverage");
+                    Assert.That(summary.text, Does.Contain("2 oil + 30 G").And.Contain("Fund +9 G").And.Contain("Military 90 → 90"));
+                    Click("Less gold coverage");
+                    Assert.That(summary.text, Does.Contain("2 oil + 0 G"));
+                    Click("More gold coverage");
+                    Click("Reset");
+                    Assert.That(summary.text, Does.Contain("Gold coverage 0 / 1").And.Contain("Military 90 → 75"));
+                    Click("More gold coverage");
+                    Assert.That(more.IsInteractable(), Is.False);
+                    Click("Confirm");
+                    Assert.That(session.Public.Actor, Is.Not.EqualTo(first));
+                    Assert.That(session.Public.Seats.Single(seat => seat.Id == first).Military, Is.EqualTo(90));
+                }
+                while (session.Public.Phase == MatchPhase.MilitaryMaintenance)
+                    Send(Move.Confirm);
+            }
+
+            yield return null;
+            var final = session.Public;
+            var result = Find<TMP_Text>("Military Result");
+            Assert.That(hud.text, Does.Contain("Round 6").And.Contain("Ended"));
+            Assert.That(summary.isActiveAndEnabled, Is.False);
+            Assert.That(result.isActiveAndEnabled, Is.True);
+            Assert.That(result.text, Does.Contain("Normal victory").And.Contain("Winner " + final.Result.Winner)
+                .And.Contain("1. " + final.Result.Ranking[0]).And.Contain("4. " + final.Result.Ranking[3])
+                .And.Contain("Research").And.Contain("Industry").And.Contain("Military rank"));
+            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("Reset").IsInteractable(), Is.False);
+            screen.Bind(session.BindSeat(2));
+            yield return null;
+            Assert.That(session.Public, Is.SameAs(final));
+            Assert.That(result.text, Does.Contain("Normal victory"));
+            session.BindSeat(0).PublicChanged -= BindCurrent;
         }
 
         private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)

@@ -30,6 +30,9 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private GameObject industryPanel;
         [SerializeField] private TMP_Text industrySummary;
         [SerializeField] private Button advanceIndustry, passIndustry;
+        [SerializeField] private GameObject maintenancePanel;
+        [SerializeField] private TMP_Text maintenanceSummary;
+        [SerializeField] private Button decreaseMaintenance, increaseMaintenance;
         private GameSession.ActorPort port;
         private RuleSet rules;
         private ActiveTurnView active;
@@ -57,6 +60,8 @@ namespace StrategyBoardGame.Presentation
                 save.onClick.AddListener(() => Submit(Move.Confirm));
             advanceIndustry.onClick.AddListener(() => SelectIndustry(Move.AdvanceIndustry));
             passIndustry.onClick.AddListener(() => SelectIndustry(Move.PassIndustry));
+            decreaseMaintenance.onClick.AddListener(() => AdjustMaintenance(-1));
+            increaseMaintenance.onClick.AddListener(() => AdjustMaintenance(1));
             voteYes.onClick.AddListener(() => SelectVote(Move.VoteYes));
             voteNo.onClick.AddListener(() => SelectVote(Move.VoteNo));
             voteQuantity.onValueChanged.AddListener(_ =>
@@ -123,7 +128,7 @@ namespace StrategyBoardGame.Presentation
 
         private void ShowBoard(bool special)
         {
-            if (overlay.activeSelf || port?.Public.AgendaId != null || port?.Public.Result != null || active?.MilitaryVictoryPending == true) return;
+            if (overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
         }
@@ -151,6 +156,14 @@ namespace StrategyBoardGame.Presentation
         private void SelectIndustry(Move move)
         {
             if (!overlay.activeSelf && active?.Industry != null) Submit(move);
+        }
+
+        private void AdjustMaintenance(int delta)
+        {
+            if (overlay.activeSelf || active?.SettlementPayment is not MilitaryMaintenance payment) return;
+            int amount = payment.OilCoveredByGold + delta;
+            if (amount >= 0 && amount <= active.MaximumMaintenanceCoverage)
+                Submit(Move.SelectMaintenanceCoverage, amount);
         }
 
         private void Buy(Move move)
@@ -201,12 +214,13 @@ namespace StrategyBoardGame.Presentation
                 "Order   " + string.Join("  /  ", state.Order.Select(id => id ?? "-"));
             bool showAgenda = state.Phase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch;
             bool showIndustry = state.Phase == MatchPhase.Industry;
-            bool settlement = state.Phase == MatchPhase.SettlementBoundary;
+            bool settlement = state.Phase == MatchPhase.MilitaryMaintenance;
             bool pendingVictory = active?.MilitaryVictoryPending == true;
             var result = state.Result;
-            status.text = result != null ? "Military victory confirmed"
+            string victory = result?.Kind == VictoryKind.Military ? "Military victory" : "Normal victory";
+            status.text = result != null ? $"{victory} · {result.Winner}"
                 : pendingVictory ? "Victory pending · Reset or Confirm"
-                : settlement ? "Round settlement reached"
+                : settlement ? $"Military upkeep · {state.Actor}"
                 : showIndustry ? $"Industry phase · {state.Actor}"
                 : state.Phase == MatchPhase.AgendaResearch ? $"Mandatory research · {state.Actor}"
                 : active == null ? "Waiting for the active seat" : "";
@@ -217,12 +231,15 @@ namespace StrategyBoardGame.Presentation
             {
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
-                militaryResult.text = "Military victory\n" + string.Join("\n\n", result.Ranking.Select((id, index) =>
+                militaryResult.text = $"{victory} · Winner {result.Winner}\n\n" +
+                    string.Join("\n\n", result.Ranking.Select((id, index) =>
                 {
                     var player = state.Seats.Single(seat => seat.Id == id);
-                    string ledger = string.Join(" · ", player.VictoryPointsBySource.Select(entry => $"{entry.Key} {entry.Value}"));
+                    string ledger = string.Join(" · ", player.VictoryPointsBySource.Where(entry => entry.Value != 0)
+                        .Select(entry => $"{entry.Key} {entry.Value}"));
                     return $"{index + 1}. {id}   |   Military {player.Military}   Research {player.Research}   Industry {player.Industry}\n" +
-                        $"VP {player.VictoryPoints}   |   {ledger}";
+                        $"Support {player.Support}%   |   G {player.Gold} (+{player.GoldProduction})   Oil {player.Oil} (+{player.OilProduction})\n" +
+                        $"VP {player.VictoryPoints}" + (ledger.Length == 0 ? "" : $"   |   {ledger}");
                 }));
             }
             bool showPhasePanel = showAgenda || showIndustry || settlement;
@@ -230,11 +247,15 @@ namespace StrategyBoardGame.Presentation
             specialTab.interactable = normalTab.interactable;
             agendaPanel.SetActive(showAgenda);
             industryPanel.SetActive(showIndustry);
+            maintenancePanel.SetActive(settlement);
             if (showPhasePanel)
             {
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
             }
+            if (state.Phase == MatchPhase.Development && !normalBoard.activeSelf && !specialBoard.activeSelf)
+                normalBoard.SetActive(true);
+            if (settlement) RenderMaintenance(state);
             if (showAgenda) RenderAgenda(state);
             if (showIndustry) RenderIndustry(state);
             RenderSpecialActions();
@@ -268,6 +289,21 @@ namespace StrategyBoardGame.Presentation
             else confirm.interactable = active != null && state.Phase != MatchPhase.AgendaResearch &&
                 port.Check(Make(Move.Confirm)) == null;
             RenderPopups();
+        }
+
+        private void RenderMaintenance(PublicSnapshot state)
+        {
+            var player = state.Seats.Single(seat => seat.Id == state.Actor);
+            maintenanceSummary.text = $"Military upkeep · {state.Actor}\nOil held {player.Oil}   |   Gold held {player.Gold}";
+            decreaseMaintenance.interactable = false;
+            increaseMaintenance.interactable = false;
+            if (active?.SettlementPayment is not MilitaryMaintenance payment) return;
+
+            decreaseMaintenance.interactable = payment.OilCoveredByGold > 0;
+            increaseMaintenance.interactable = payment.OilCoveredByGold < active.MaximumMaintenanceCoverage;
+            maintenanceSummary.text += $"\nOil required {payment.RequiredOil}   |   Gold coverage {payment.OilCoveredByGold} / {active.MaximumMaintenanceCoverage}\n" +
+                $"Pay {payment.OilSpent} oil + {payment.GoldSpent} G   |   Fund +{payment.FundAdded} G\n" +
+                $"Military {player.Military} → {payment.MilitaryAfter}";
         }
 
         private void RenderIndustry(PublicSnapshot state)

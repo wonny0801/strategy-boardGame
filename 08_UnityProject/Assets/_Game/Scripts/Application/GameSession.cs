@@ -5,7 +5,7 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
-    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial, VoteYes, VoteNo, AdvanceIndustry, PassIndustry }
+    public enum Move { SelectOrder, Reset, Confirm, Place, BuyOil, BuyInfluence, ChooseTechnology, ActivateSpecial, VoteYes, VoteNo, AdvanceIndustry, PassIndustry, SelectMaintenanceCoverage }
     public readonly struct Command
     {
         public readonly Guid Match, Id, Token, Choice;
@@ -100,6 +100,7 @@ namespace StrategyBoardGame.Application
                     case Move.Confirm: next.Confirm(); break;
                     case Move.AdvanceIndustry: next.AdvanceIndustry(); break;
                     case Move.PassIndustry: next.PassIndustry(); break;
+                    case Move.SelectMaintenanceCoverage: next.SelectMaintenanceCoverage(cmd.Amount); break;
                     case Move.VoteYes: next.SelectVote(VoteSide.Yes, cmd.Amount); break;
                     case Move.VoteNo: next.SelectVote(VoteSide.No, cmd.Amount); break;
                     case Move.ChooseTechnology: next.Choose(cmd.Target, cmd.Choice); break;

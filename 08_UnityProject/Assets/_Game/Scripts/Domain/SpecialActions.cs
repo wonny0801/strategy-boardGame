@@ -4,12 +4,13 @@ using System.Linq;
 
 namespace StrategyBoardGame.Domain
 {
-    public enum VictoryKind { Military }
+    public enum VictoryKind { Military, Normal }
 
     public sealed class MatchResult
     {
         public VictoryKind Kind { get; }
         public IReadOnlyList<string> Ranking { get; }
+        public string Winner => Ranking[0];
 
         internal MatchResult(VictoryKind kind, IEnumerable<string> ranking)
         {
@@ -144,6 +145,7 @@ namespace StrategyBoardGame.Domain
         {
             if (ExchangeOwner != null) return ExchangeOwner;
             int highest = Players.Max(player => player.Military);
+            if (highest == 0) return null;
             var leaders = Players.Where(player => player.Military == highest).ToArray();
             return leaders.Length == 1 ? leaders[0].Id : null;
         }
@@ -162,11 +164,8 @@ namespace StrategyBoardGame.Domain
                 .ThenByDescending(seat => Array.IndexOf(Order, seat))
                 .Prepend(winner)
                 .Select(seat => Players[seat].Id);
-            Result = new MatchResult(VictoryKind.Military, ranks);
             MilitaryVictoryPending = false;
-            Fund = 0;
-            Phase = MatchPhase.Ended;
-            Actor = -1;
+            EndMatch(VictoryKind.Military, ranks);
         }
     }
 }

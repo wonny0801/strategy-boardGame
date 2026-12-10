@@ -7,6 +7,8 @@
 - [Unity 개발 원칙](docs/UNITY_DEVELOPMENT/README.md), [초기 설정/검증](docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md), [아키텍처](docs/UNITY_DEVELOPMENT/01_ARCHITECTURE.md), [UI 계약](docs/UNITY_DEVELOPMENT/02_SCENE_UI.md), [Git 정책](docs/GITHUB_WORKFLOW_POLICY.md)을 작업 관련 범위에서 읽는다.
 - Unity 개발 영역은 08_UnityProject/. Unity 6000.7.0f1 LTS (ea2b73bb28cf), URP 2D, uGUI/TMP, Input System, Windows x64 Mono(출시 포함). 승인 없이 버전·규칙·범위 변경 금지.
 
+- 사용자 확정(2026-12-10): `C:\Users\User\Documents\GitHub\strategy-boardGame`을 단일 개발 작업 공간으로 사용한다. 사용자와 Codex는 이 클론의 `08_UnityProject`를 공유하고, 작업별 Git 브랜치와 PR을 유지한다. 작업 전 미커밋·미추적 변경을 확인하고 보호한다. Unity가 열린 상태에서 충돌 가능한 변경이나 자동 검증이 필요하면 사용자에게 저장 후 정상 종료를 요청한다. 별도 Worktree 또는 프로젝트 복사본은 사용자 별도 승인 시에만 생성한다.
+
 ## 의사결정 권한
 - 사용자 지시(2026-12-08): 기획 아닌 기술적 개발 결정은 총감독 위임. 총감독이 구현 방식/구조/테스트/작업 분할을 확정하고 실무자는 따른다. 기존 사용자 확정 제약, 게임 규칙·밸런스·핵심 UX·에셋, 유료 서비스 및 main 병합은 별도 사용자 승인 유지. 충돌 시 총감독에게 보고.
 

@@ -8,6 +8,10 @@
 - `99f43ffa113d22bbf72b0ccfd9ce4f8efcdc4d98`에서 `BuildPipeline.BuildPlayer`로 `Assets/_Game/Scenes/Game.unity`의 Windows x64 Mono 빌드 1회 PASS. 오류·빌드 경고 0, Runtime DLL 6개, 프로젝트 Editor/Test DLL 0개, Visual C++ DLL 동봉 확인. 최종 Unity 추적 입력 288개는 빌드 직전 SHA-256과 일치한다.
 - 사용자 직접 Editor/Inspector/플레이 검증과 총감독 독립 감사 대기. Player에서 QA 수동 좌석 교대는 Editor 전용이다. 성능 측정은 P00-09에서 진행한다. [Draft PR #44](https://github.com/wonny0801/strategy-boardGame/pull/44).
 
+- P00-08U-R1 사용자 확정. 개발 경로는 기존 클론 `C:\Users\User\Documents\GitHub\strategy-boardGame`의 `08_UnityProject`다. 사용자와 Codex가 같은 프로젝트에서 작업하며 작업별 브랜치와 PR을 유지한다. 착수 전 사용자 변경을 확인·보호하고, 별도 Worktree 또는 프로젝트 복사본은 별도 사용자 승인 시에만 생성한다.
+
+- P00-08U-R1 검증. 이전 Unity 입력 288개 대조 결과 바이트 일치 272개, 줄바꿈 차이 13개, 내용 차이 3개다. 내용 차이는 기존 클론의 패키지 관리자 설정 직렬화와 검증 도구 잠금 안내·README에 한정된다. 기존 패키지 레지스트리, manifest/lock 버전, Editor 리비전을 확인했고 결과 XML 판정 fixture는 10/10 통과했다. 기존 Unity 회귀·빌드 결과를 재사용했다.
+
 ---
 
 # CURRENT — P00-08 로컬 테스트 자동화 구현 및 검증 완료

@@ -86,7 +86,7 @@ try {
         throw "Editor version '$($summary.EditorVersion)' does not match $approvedVersion."
     }
     if (Test-Path -LiteralPath (Join-Path $project 'Temp/UnityLockfile')) {
-        throw 'The project has a Unity lock. Use a closed project or a separate checkout.'
+        throw 'The project has a Unity lock. Save your work, close Unity for this project, and retry.'
     }
 
     $platforms = if ($Mode -eq 'Regression') { @('EditMode', 'PlayMode') } else { @($Platform) }

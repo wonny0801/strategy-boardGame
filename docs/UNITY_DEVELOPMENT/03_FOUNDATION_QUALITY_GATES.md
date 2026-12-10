@@ -174,7 +174,7 @@ P00-09에서는 아래 실측을 수행하지 않으며 핵심 기능 구현 완
 
 - SLICE-01: Unity 6000.7.0f1 (ea2b73bb28cf), 기존 공유 clone/브랜치/PR, 사용자 변경 보호, 별도 Worktree 금지(승인 예외), 정상 Editor 종료 요청. 승인 룰북 v0.3, STR/ARC/DAT/STA/UI 및 R2 반응형 계약 유지. 현재 지원 범위는 1R 행동순서→준비→일반 발전(20+A04)→안건 진입 경계. 미지원 S01/S02/안건 처리/산업/정산/다음 R/승리/정식 AI/국가 선택/멀티/저장/정식 아트는 후속, 임시 규칙 및 가짜 진행 금지.
 - SLICE-02: 기존 데이터→GameSession→ActorPort→GameScreen/ProgressTracks/Bootstrap→실제 UI 연결을 확인. 48 SO/정본 해시 및 기존 규칙 경로 유지. 기존 P00-06/07/R2 테스트 및 사용자 증거 중 동일 입력/경로 재사용. 새 통합 테스트는 누락된 경계만 대표 사례로 추가한다. 입력·합법성·비용·Reset/Confirm·공개/본인 임시 상태·필수 기술 선택·마지막 발전 차례 및 안건 경계 확인. 기존 테스트 삭제/약화 금지.
-- SLICE-03: UI/AI 동등성은 기존 TransactionTests의 BoundControllersUseSameRulesAndSubscriberFailureCannotRepeatACommit 및 같은 ActorPort/Check/Submit 계약을 활용한다. 필요할 때만 테스트 어셈블리의 결정론적 입력 어댑터로 추가 검증(같은 actor/seed/명령 입력, 결과 비교, 비공개/타인/오래된 명령 거절). 실제 AI 전략/AI 런타임 드라이버/자동 국가 진행/새 엔진 API 선행 금지. P02에서 정식 AI 구현.
+- SLICE-03: UI/AI 동등성은 기존 ResearchBoundaryTests의 BoundControllersUseSameRulesAndSubscriberFailureCannotRepeatACommit 및 같은 ActorPort/Check/Submit 계약을 활용한다. 필요할 때만 테스트 어셈블리의 결정론적 입력 어댑터로 추가 검증(같은 actor/seed/명령 입력, 결과 비교, 비공개/타인/오래된 명령 거절). 실제 AI 전략/AI 런타임 드라이버/자동 국가 진행/새 엔진 API 선행 금지. P02에서 정식 AI 구현.
 - SLICE-04: 실제 저장 Game.unity의 씬 종료 후 재진입에서 새 세션/초기 자원/행동순서/미확정 상태/구독/버튼 동작이 초기화되는지 대표 PlayMode 사례를 추가하거나 기존 증거로 충족 여부 확인. 새 재시작 버튼/메뉴/서비스 금지. 실제 화면 조작은 사용자 담당. 기본 빌드 씬을 Game.unity로 설정(기존 SampleScene 파일/GUID 보존, 비활성 또는 빌드 제외)하는 설정 정리만 유지한다. 빌드 검증용 localSeat C 변경은 취소하고 기존 localSeat0/seed19 및 Editor Manual Seats를 유지한다. Player 첫 입력 대기는 현재 미구현 국가 선택/AI에 따른 알려진 제한이며 실제 Player 입력 검증과 함께 후속 이월한다. UI 배치 변경 금지.
 - SLICE-05: VAL 도구 Regression 1회(기존 EditMode59+PlayMode3 유지, 필요한 새 사례만), 실제 Unity compile 및 Game 씬 Editor PlayMode 통합 검증. 새 Windows 일반/Development 빌드, Player 실행, 전체 빌드 해시/ZIP, 성능 측정 모두 NOT RUN — DEFERRED BY USER. PR44의 승인 빌드/Runtime6 및 Editor-Test0 증거는 당시 입력에 대한 기존 증거로 참조하되 새 입력의 Player 검증으로 간주하지 않는다. 이전 UI/Inspector/7해상도 증거는 배치 불변이면 재사용. 검증 대상 HEAD/dirty 및 변경 범위 기록. Codex 수동 GUI 금지, 총감독이 필요한 대표 Editor 검증만 안내.
 - SLICE-06: 정적 검토 및 실행 중 기존 명백한 결함이 발견되면 좁은 수정 범위와 원인을 보고하고 필요한 관련 테스트만 수행. 기획 충돌은 총감독/사용자 판단. 현재 구현 범위의 G03/G04/G05 기능 경계와 G06 Editor 진입 및 이전 승인 Player 증거를 구분하여 정리하되 전체 게임 기능/AI/성능 합격 선언 금지. 미실시 사유 명시, 신규 빌드/Player 및 상세 성능 NOT RUN — DEFERRED BY USER.
@@ -201,9 +201,13 @@ P00-09에서는 아래 실측을 수행하지 않으며 핵심 기능 구현 완
 
 P00은 완성 게임을 구현하는 단계가 아니라 구조가 올바른지 작은 수직 슬라이스로 검증하는 단계다. G03~05의 샘플은 확정 룰북에 있는 실제 간단 행동을 사용하고 임시 규칙을 정본으로 승격하지 않는다.
 
+## P00-11 — 최종 감사 및 인계 (2026-12-10)
+
+[기반 감사 및 후속 구현 로드맵](../../00_PROJECT_CONTROL/UNITY_FOUNDATION_AUDIT_CURRENT.md)에 G01~06의 P00 범위 판정과 실제 구현/미구현/이월 원장, P01~P06 기술적 작업 순서를 정리했다. V0 문서 전용, P00-10까지 승인 증거 재사용. 이번 신규 Unity 실행/회귀/빌드/성능/사용자 GUI 검증은 NOT RUN. P00-11 사용자 병합 승인 전 P01 착수 금지. 승인 후 기반 11/11 종결(완성 게임 합격 아님).
+
 ## 후속 구현 및 검증
 
-P01 규칙 엔진 및 데이터 → P02 AI 정책 → P03 인게임 UX 상세 설계/프리팹 (UI 설계는 P00부터 병행) → P04 통합 → P05 Windows 빌드 및 독립 감사 → P06 인간 플레이테스트. 구체적인 단계 번호/범위는 다음 개발 총감독 인수인계에서 확정한다.
+P01 규칙 엔진 및 데이터 → P02 AI 정책 → P03 인게임 UX 상세 설계/프리팹 (필요한 기능 UI는 병행) → P04 통합 → P05 Windows 빌드 및 독립 감사 → P06 인간 플레이테스트. 기술 순서는 기반 감사 문서 §5를 따른다. 각 단계의 세부 설계는 실제 정본 대조 후 확정하고 룰/UX 변경은 사용자 승인.
 
 EditMode: 비용/보상/합법성/연쇄/특수 조건/안건/정산/순위/초기화·중복 지급. PlayMode: 버튼/선택/모달/바인딩/화면 갱신/실제 턴 전환/재시작, 일반·특수 행동 메뉴 전환 시 게임 상태 불변 및 미표시 패널 입력 차단/특수 조건 유지. 독립 실행: 실제 입력, 전체 6R 및 군사 승리, AI 자동 진행, 화면 해상도, 프로파일, 로그. 실제 실행 결과/커밋/환경/룰셋 버전/시드/기대·관측값 기록. 기존 Python 과거 규칙 테스트를 신규 C# 합격 근거로 대신하지 않는다.
 

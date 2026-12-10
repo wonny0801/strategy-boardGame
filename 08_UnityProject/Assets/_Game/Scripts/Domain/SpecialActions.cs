@@ -55,9 +55,8 @@ namespace StrategyBoardGame.Domain
             int interval = Rules.Military.MaintenanceInterval;
             int discount = Tiles["T3-03"] == player.Id
                 ? Rules.Technologies.Single(tile => tile.Id == "T3-03").Effects.Single().Amount : 0;
-            long brackets = ((long)player.Military + interval - 1) / interval;
             long exempt = (long)Rules.Military.ExemptIntervals + discount;
-            int required = (int)Math.Max(0, brackets - exempt);
+            int required = Rules.Military.RequiredOil(player.Military, discount);
             int oil = Math.Min(required, player.Oil);
             int price = Rules.Exchange.OilPriceGold;
             int maximum = Math.Min(required - oil, player.Gold / price);

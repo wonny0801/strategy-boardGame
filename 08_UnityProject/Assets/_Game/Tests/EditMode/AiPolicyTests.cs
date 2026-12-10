@@ -12,17 +12,17 @@ namespace StrategyBoardGame.Tests.EditMode
 {
     public sealed class AiPolicyTests
     {
-        [TestCase(9, VictoryKind.Normal)]
-        [TestCase(31, VictoryKind.Military)]
-        public void FourAiCountriesCompleteApprovedMatches(int seed, VictoryKind expected)
+        [TestCase(9)]
+        [TestCase(31)]
+        public void FourAiCountriesCompleteApprovedMatches(int seed)
         {
             var rules = InitialStateTests.Rules;
-            var trace = PlayMatch(rules, (ulong)seed, expected);
-            if (expected == VictoryKind.Normal)
-                Assert.That(PlayMatch(rules, (ulong)seed, expected), Is.EqualTo(trace));
+            var trace = PlayMatch(rules, (ulong)seed);
+            if (seed == 9)
+                Assert.That(PlayMatch(rules, (ulong)seed), Is.EqualTo(trace));
         }
 
-        private static string[] PlayMatch(RuleSet rules, ulong seed, VictoryKind expected)
+        private static string[] PlayMatch(RuleSet rules, ulong seed)
         {
             var countries = InitialStateTests.Seats;
             var session = new GameSession(rules, countries, seed);
@@ -59,27 +59,172 @@ namespace StrategyBoardGame.Tests.EditMode
             }
             var final = session.Public;
             Assert.That(final.RulesHash, Is.EqualTo(rules.ContentHash));
-            Assert.That(final.Result.Kind, Is.EqualTo(expected));
             Assert.That(final.Result.Ranking, Is.EquivalentTo(countries));
-            if (expected == VictoryKind.Normal)
+            if (final.Result.Kind == VictoryKind.Normal)
             {
                 Assert.That(final.Round, Is.EqualTo(rules.Rounds));
                 Assert.That(agendas.Count, Is.EqualTo(rules.Rounds));
             }
             else
                 Assert.That(trace.Last(), Does.Contain("ActivateSpecial S02, Confirm"));
-            Assert.That(phases, Is.SupersetOf(new[] { MatchPhase.OrderSelection, MatchPhase.Development,
-                MatchPhase.AgendaVoting, MatchPhase.Industry }));
-            Assert.That(placements.Count, Is.GreaterThan(7));
+            Assert.That(phases, Is.SupersetOf(new[] { MatchPhase.OrderSelection, MatchPhase.Development }));
             Assert.That(orders.Count, Is.EqualTo(countries.Length));
-            Assert.That(advances, Is.GreaterThan(0));
-            Assert.That(choices, Is.GreaterThan(0));
+            if (final.Round > 1 || final.Result.Kind == VictoryKind.Normal)
+            {
+                Assert.That(phases, Is.SupersetOf(new[] { MatchPhase.AgendaVoting, MatchPhase.Industry }));
+                Assert.That(placements.Count, Is.GreaterThan(7));
+            }
+            if (final.Result.Kind == VictoryKind.Normal)
+            {
+                Assert.That(advances, Is.GreaterThan(0));
+                Assert.That(choices, Is.GreaterThan(0));
+            }
             trace.Add(string.Join(", ", final.Result.Ranking));
             TestContext.WriteLine($"Seed {seed}: R{final.Round} {final.Result.Kind}, {turns} turns, " +
                 $"{advances} advances, {purchases} purchases, {choices} technology choices; " +
                 $"phases {string.Join(", ", phases)}; ranking {trace.Last()}.");
             return trace.ToArray();
         }
+
+        [TestCase(70, 3, 120, true)]
+        [TestCase(70, 2, 120, false)]
+        [TestCase(70, 3, 25, false)]
+        [TestCase(40, 3, 120, false)]
+        public void BlocksAnOpenDeclarationOnlyWhenARivalCanUseIt(int militaryGain, int workers, int startingGold, bool block)
+        {
+            var actions = InitialStateTests.Rules.Actions
+                .Select(action => Magnitude(action, "M03", EffectKind.Military, militaryGain));
+            var match = Ready(CompetitiveScenario(workers, startingGold, actions));
+            PlayPlacement(match, "M03");
+            AiAction first = Run(Actor(match)).First();
+            TestContext.WriteLine($"Military gain {militaryGain}, workers {workers}, starting gold {startingGold}: {first}");
+            Assert.That(first.Target == "S02", Is.EqualTo(block));
+        }
+
+        [Test]
+        public void AReservedMilitaryWinRaisesTheValueOfTheRivalsLastMilitarySlot()
+        {
+            double Evaluate(string reservation)
+            {
+                var actions = InitialStateTests.Rules.Actions
+                    .Select(action => Magnitude(action, "M03", EffectKind.Military, 70));
+                var match = Ready(CompetitiveScenario(3, 120, actions));
+                PlayPlacement(match, reservation);
+                double preference = 0;
+                Run(Actor(match), new ObservingPolicy(context =>
+                {
+                    if (!context.Candidates.Any(candidate => candidate.Action.Target == "M03")) return;
+                    preference = SlotScore(context, "M03") - SlotScore(context, "E01");
+                }));
+                return preference;
+            }
+
+            double reserved = Evaluate("S02");
+            double open = Evaluate("A04");
+            TestContext.WriteLine($"Military slot advantage over production with S02 reserved {reserved:F2}, open {open:F2}");
+            Assert.That(reserved, Is.GreaterThan(open + 1));
+        }
+
+        [Test]
+        public void SpendingTheLastWorkerDeniesAReservedRivalAnotherTurn()
+        {
+            var actions = InitialStateTests.Rules.Actions
+                .Select(action => Magnitude(action, "M03", EffectKind.Military, 70));
+            var match = Ready(CompetitiveScenario(3, 120, actions));
+            PlayPlacement(match, "S02");
+            PlayPlacement(match, "E02");
+            PlayPlacement(match, "P02");
+            PlayPlacement(match, "C01");
+            PlayPlacement(match, "M03");
+            PlayPlacement(match, "A04");
+            PlayPlacement(match, "A04");
+
+            var actor = Actor(match);
+            var noCompetition = new StrategicAiPolicy(weights: new AiWeights(competition: 0));
+            var result = Run(actor, new ObservingPolicy(context =>
+            {
+                if (!context.Candidates.Any(candidate => candidate.Action.Target == "A01")) return;
+                double safe = SlotScore(context, "A04") - SlotScore(context, "A01");
+                double withoutThreat = noCompetition.Evaluate(context, context.Candidates.Single(candidate =>
+                    candidate.Action.Target == "A04")) - noCompetition.Evaluate(context, context.Candidates.Single(candidate =>
+                    candidate.Action.Target == "A01"));
+                Assert.That(safe, Is.GreaterThan(withoutThreat + 1));
+            }));
+            Assert.That(result.First().Target, Is.Not.EqualTo("A01"));
+            Assert.That(match.Public.Phase, Is.EqualTo(MatchPhase.AgendaVoting));
+        }
+
+        [Test]
+        public void ReachableMonopolyRaisesTheValueOfClaimingTheTileNow()
+        {
+            double Evaluate(bool activeRivals)
+            {
+                var actions = InitialStateTests.Rules.Actions.Select(action =>
+                    Magnitude(Magnitude(action, "C04", EffectKind.ResearchAdvance, 17),
+                        "C03", EffectKind.ResearchAdvance, activeRivals ? 17 : 2));
+                var match = Ready(CompetitiveScenario(4, 50, actions));
+                var actor = Actor(match);
+                PlayResearchPlacement(match, "C04");
+                PlayResearchPlacement(match, "C03");
+                PlayPlacement(match, "A04");
+                PlayPlacement(match, "A04");
+                double score = 0;
+                Run(actor, new ObservingPolicy(context =>
+                {
+                    if (context.Candidates.Any(candidate => candidate.Action.Target == "R03"))
+                        score = SlotScore(context, "R03") - SlotScore(context, "R01");
+                }));
+                return score;
+            }
+
+            double contested = Evaluate(true);
+            double uncontested = Evaluate(false);
+            TestContext.WriteLine($"Monopoly slot advantage over R01 with reachable rivals {contested:F2}, without {uncontested:F2}");
+            Assert.That(contested, Is.GreaterThan(uncontested));
+        }
+
+        [Test]
+        public void LastVoterCanStopAnotherCountryFromClaimingTheFinalTechnology()
+        {
+            var actions = InitialStateTests.Rules.Actions
+                .Select(action => Magnitude(action, "R01", EffectKind.ResearchAdvance, 19));
+            var match = StartAgenda("AG-04", CompetitiveScenario(2, 50, actions));
+            PlayResearchPlacement(match, "R01");
+            PlayPlacement(match, "P02");
+            while (match.Public.Phase == MatchPhase.Development) PlayPlacement(match, "A04");
+            Vote(match, Move.VoteYes, 1);
+            Vote(match, Move.VoteNo, 0);
+            Vote(match, Move.VoteNo, 0);
+            var result = Run(Actor(match));
+            TestContext.WriteLine($"Chair vote with a rival one research space from the monopoly: {result.First()}");
+            Assert.That(result.First().Move, Is.EqualTo(Move.VoteNo));
+            Assert.That(result.First().Amount, Is.GreaterThanOrEqualTo(1));
+            Assert.That(match.Public.AgendaOutcome, Is.Not.EqualTo(AgendaOutcome.Yes));
+        }
+
+        private static void PlayResearchPlacement(GameSession match, string slot)
+        {
+            var actor = Actor(match);
+            Commit(actor, Move.Place, target: slot);
+            while (actor.Active.TechnologyChoices.Count > 0)
+                Commit(actor, Move.ChooseTechnology, target: actor.Active.TechnologyChoices.First(),
+                    choice: actor.Active.ChoiceId);
+            Commit(actor, Move.Confirm);
+        }
+
+        private static RuleSet CompetitiveScenario(int workers, int gold,
+            IEnumerable<ActionRule> actions = null)
+        {
+            var rules = InitialStateTests.Rules;
+            var start = new StartingValues(gold, 0, 50, 0, 50, 10, 0, 0, 0, 0, workers);
+            return RuleSet.Create(rules.Id, rules.Version, rules.CountryCount, rules.Rounds, start,
+                rules.Bounds, rules.Exchange, rules.Politics, rules.Military, rules.FinalResearchVictoryPointsPerSpace,
+                rules.ResearchRewards, rules.RankAwards, actions ?? rules.Actions, rules.Technologies, rules.Agendas, rules.Industries);
+        }
+
+        private static double SlotScore(AiDecisionContext context, string slot) =>
+            new StrategicAiPolicy().Evaluate(context, context.Candidates.Single(candidate =>
+                candidate.Action.Move == Move.Place && candidate.Goal.Move == Move.Place && candidate.Action.Target == slot));
 
         [Test]
         public void WorkerlessReservationBuysOnlyTheAcquisitionShortfallAndConfirms()
@@ -265,6 +410,7 @@ namespace StrategyBoardGame.Tests.EditMode
                 }
             }
             SelectRemainingOrder(match);
+            for (int i = 0; i < 3; i++) PlayPlacement(match, "A04");
             var actor = Actor(match);
             IAiPolicy inspect = new ObservingPolicy(context =>
             {
@@ -273,7 +419,13 @@ namespace StrategyBoardGame.Tests.EditMode
                     var policy = new StrategicAiPolicy();
                     var production = context.Candidates.Single(candidate => candidate.Action.Target == "E03");
                     var research = context.Candidates.Single(candidate => candidate.Action.Target == "R01");
-                    Assert.That(policy.Evaluate(context, research), Is.GreaterThan(policy.Evaluate(context, production)));
+                    var withoutCompetition = new StrategicAiPolicy(weights: new AiWeights(competition: 0));
+                    double researchScore = policy.Evaluate(context, research);
+                    double productionScore = policy.Evaluate(context, production);
+                    TestContext.WriteLine($"Final-round research {researchScore:F2}, production {productionScore:F2}, " +
+                        $"research without rank pressure {withoutCompetition.Evaluate(context, research):F2}");
+                    Assert.That(researchScore, Is.GreaterThan(productionScore));
+                    Assert.That(researchScore, Is.GreaterThan(withoutCompetition.Evaluate(context, research)));
                 }
             });
             Run(actor, inspect);

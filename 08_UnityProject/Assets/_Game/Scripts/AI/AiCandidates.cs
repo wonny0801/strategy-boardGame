@@ -145,19 +145,12 @@ namespace StrategyBoardGame.AI
                 return;
             }
 
-            var board = turn.Preview;
-            var industry = Rules.Industries.FirstOrDefault(stage => stage.Stage == Self.Industry + 1);
+            var forecast = new AiEvaluation(turn, Rules, new AiWeights());
             long possible = Math.Min(int.MaxValue, (long)Self.Influence + turn.MaximumInfluencePurchase);
-            long laterInfluence = board.VoteOrder.Skip(board.Votes.Count + 1)
-                .Sum(id => (long)board.Seats.Single(player => player.Id == id).Influence);
-            long margin = board.YesVotes - board.NoVotes;
             foreach (var side in new[] { Move.VoteYes, Move.VoteNo })
             {
-                long deficit = side == Move.VoteYes ? -margin : margin;
                 var amounts = new SortedSet<int> { 0 };
-                foreach (long amount in new[] { 1L, deficit, deficit + 1, deficit + laterInfluence / 3 + 1,
-                    deficit + laterInfluence + 1, Math.Max(0, Self.Influence - (industry?.Cost.Influence ?? 0)),
-                    Self.Influence })
+                foreach (long amount in forecast.VoteAmounts(side == Move.VoteYes ? VoteSide.Yes : VoteSide.No))
                 {
                     if (amount > 0) amounts.Add((int)Math.Min(possible, amount));
                 }

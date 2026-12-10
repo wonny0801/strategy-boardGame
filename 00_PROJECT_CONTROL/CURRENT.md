@@ -1,7 +1,7 @@
-# CURRENT — P00-09 성능 측정 기반 착수 (2026-12-10)
+# CURRENT — P00-09 성능 고려 구조 설계 착수 (2026-12-10)
 
 - PR #44 종결: 승인 main `cbf97996b0564ceb3a4be848f5c2d593e3fef743`, 감사 HEAD `fdfdb536ceff76fb11cc79f022582c40bf22f485`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/44#issuecomment-7571914544). Unity 6000.7.0f1 전환, 단일 로컬 clone 및 반응형 UI 적용. R2 실행 요약 59 EditMode/3 PlayMode/Windows 빌드, 사용자 7개 해상도 및 기능/Inspector/Player 검증 수용. 원본 XML/바이너리 직접 미열람. P00 8/11 종결.
-- P00-09 [PERF-01~07](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): V3, 실측 기준선 우선, Development Build와 최소 계측, 사용자 직접 Profiler 측정. 측정 전 무근거 최적화 금지, 직접 참조 유지, AI/전체 게임 성능 후속. 구현/실행 미착수.
+- P00-09 [PERF-01~07](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): 사용자 범위 축소 승인. V0 정적 점검/구조 설계 기본, 실제 코드 수정 시 V1/V2. Profiler/Development Build/상세 성능/해시/사용자 성능 검증은 기능 구현 후 통합 검증으로 이월(NOT RUN — DEFERRED BY USER). 측정 전 무근거 최적화 금지, 직접 참조 유지. 실무 구조 점검 대기.
 - 공유 clone에서 사용자 변경 보호, 별도 Worktree/프로젝트 복사본은 별도 사용자 승인. 보호 PR #17 및 승인 룰북 유지, 독립 감사·사용자 승인 전 main 병합 금지.
 
 ---

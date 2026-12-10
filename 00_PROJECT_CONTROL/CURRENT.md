@@ -1,3 +1,12 @@
+# CURRENT — P00-07-R2 Game UI 배치 및 자동 검증 (2026-12-10)
+
+- 기존 Game 씬에 중앙 Action Area를 저장했다. 일반·특수 행동판, 메뉴, 초기화·확정, 상태 안내를 같은 부모 아래 배치했다. 네 프로필은 모서리 기준 여백 30으로 대칭 배치했고 두 Canvas Scaler는 기준 1920×1080 Expand로 통일했다.
+- Unity 6000.7.0f1 실제 컴파일과 Regression 1회 PASS. EditMode 59/59, PlayMode 3/3, 실패·스킵·미완료 0. 새 PlayMode 사례는 7개 해상도의 논리 좌표에서 모서리 배치, 겹침, 동일 행동판 영역 및 전체 모달 영역을 확인했다.
+- 변경된 Game.unity의 Windows x64 Mono 빌드 1회 PASS. 오류 0, 빌드 경고 0, Runtime DLL 6개와 프로젝트 Editor/Test DLL 0개 확인.
+- 실제 창 크기 변경, 해상도별 가독성·텍스트·버튼 잘림, Inspector 편집과 실제 플레이는 사용자 직접 검증 대기. 총감독 독립 감사 및 사용자 승인 후 병합. [Draft PR #44](https://github.com/wonny0801/strategy-boardGame/pull/44).
+
+---
+
 # CURRENT — P00-08U Unity 6.7 LTS 로컬 전환 및 검증 (2026-12-10)
 
 - PR #43 종결: 승인 main `10b64e580350e2d242c7797ee425fb1583b0027b`, [병합 기록](https://github.com/wonny0801/strategy-boardGame/pull/43#issuecomment-7542883359). P00 8/11 완료. VAL 자동화 fixture10/Quick1/Regression59+2 실무 보고 수용. 사용자 직접 검증 일회 예외 종료.

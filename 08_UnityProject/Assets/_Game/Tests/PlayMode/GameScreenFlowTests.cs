@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using StrategyBoardGame.Presentation;
@@ -81,6 +82,141 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(blocker.gameObject.activeInHierarchy, Is.False);
             Assert.That(Find<Button>("Confirm").interactable, Is.False);
             Assert.That(status.text, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator SavedSceneFitsSupportedAspectRatios()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Game.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+
+            var main = Find<RectTransform>("MainCanvas");
+            var popup = Find<RectTransform>("PopupCanvas");
+            var reference = new Vector2(1920, 1080);
+            foreach (var canvas in new[] { main, popup })
+            {
+                var scaler = canvas.GetComponent<CanvasScaler>();
+                Assert.That(scaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize));
+                Assert.That(scaler.referenceResolution, Is.EqualTo(reference));
+                Assert.That(scaler.screenMatchMode, Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));
+            }
+
+            var profiles = new[] { "Profile A", "Profile B", "Profile C", "Profile D" }
+                .Select(Find<RectTransform>).ToArray();
+            var corners = new[] { Vector2.up, Vector2.one, Vector2.zero, Vector2.right };
+            for (int i = 0; i < profiles.Length; i++)
+            {
+                var corner = corners[i];
+                AssertPlacement(profiles[i], corner, corner, corner);
+                Assert.That(profiles[i].anchoredPosition, Is.EqualTo((Vector2.one - 2 * corner) * 30));
+                Assert.That(profiles[i].sizeDelta, Is.EqualTo(profiles[0].sizeDelta));
+            }
+
+            var hud = Find<RectTransform>("HUD");
+            var exchange = Find<RectTransform>("Exchange");
+            var tracks = Find<RectTransform>("Progress tracks");
+            var area = Find<RectTransform>("Action Area");
+            var blocker = Find<RectTransform>("Modal blocker");
+            var normal = Find<RectTransform>("NormalBoard");
+            var special = Find<RectTransform>("SpecialBoard");
+            var menus = new[] { Find<RectTransform>("Normal menu"), Find<RectTransform>("Special menu") };
+            var buttons = new[] { Find<RectTransform>("Reset"), Find<RectTransform>("Confirm") };
+            var status = Find<RectTransform>("Status");
+
+            var center = new Vector2(.5f, .5f);
+            var topCenter = new Vector2(.5f, 1f);
+            var rightCenter = new Vector2(1f, .5f);
+            AssertPlacement(hud, topCenter, topCenter, topCenter);
+            AssertPlacement(exchange, Vector2.up, Vector2.up, Vector2.up);
+            AssertPlacement(tracks, rightCenter, rightCenter, rightCenter);
+            AssertPlacement(area, center, center, center);
+            AssertPlacement(blocker, Vector2.zero, Vector2.one, center);
+            AssertPlacement(status, Vector2.zero, Vector2.right, new Vector2(.5f, 0));
+            foreach (var menu in menus)
+                AssertPlacement(menu, Vector2.up, Vector2.up, Vector2.up);
+            foreach (var button in buttons)
+                AssertPlacement(button, Vector2.right, Vector2.right, Vector2.right);
+
+            var panels = new[] { normal, special };
+            var controls = menus.Concat(buttons).Append(status).ToArray();
+            foreach (var item in panels.Concat(controls))
+                Assert.That(item.parent, Is.EqualTo(area), item.name);
+
+            var resolutions = new[]
+            {
+                new Vector2(1280, 720), new Vector2(1920, 1080), new Vector2(2560, 1440),
+                new Vector2(1920, 1200), new Vector2(1440, 1080), new Vector2(2560, 1080), new Vector2(3840, 1080)
+            };
+            foreach (var resolution in resolutions)
+            {
+                // Expand scales by the smaller axis ratio. Resolve the saved RectTransforms
+                // in canvas units so the test does not need an actual window or screen resize.
+                float scale = Mathf.Min(resolution.x / reference.x, resolution.y / reference.y);
+                var canvas = new Rect(Vector2.zero, resolution / scale);
+                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area }), main, canvas, resolution);
+                var actionBounds = ResolveBounds(area, main, canvas);
+                Assert.That(ResolveBounds(normal, area, actionBounds), Is.EqualTo(ResolveBounds(special, area, actionBounds)));
+                foreach (var panel in panels)
+                {
+                    AssertGroupFits(controls.Append(panel), area, actionBounds, resolution);
+                    AssertGroupFits(panel.Cast<RectTransform>(), panel, ResolveBounds(panel, area, actionBounds), resolution);
+                }
+
+                foreach (var profile in profiles)
+                {
+                    var bounds = ResolveBounds(profile, main, canvas);
+                    AssertGroupFits(profile.Cast<RectTransform>(), profile, bounds, resolution);
+                }
+
+                var modalBounds = ResolveBounds(blocker, popup, canvas);
+                Assert.That(modalBounds, Is.EqualTo(canvas), $"Modal blocker at {resolution}");
+                foreach (RectTransform dialog in blocker)
+                {
+                    AssertPlacement(dialog, center, center, center);
+                    var bounds = ResolveBounds(dialog, blocker, modalBounds);
+                    Assert.That(bounds.center, Is.EqualTo(canvas.center), $"{dialog.name} at {resolution}");
+                    AssertContained(bounds, modalBounds, $"{dialog.name} at {resolution}");
+                }
+            }
+        }
+
+        private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)
+        {
+            Assert.That(item.anchorMin, Is.EqualTo(min), item.name);
+            Assert.That(item.anchorMax, Is.EqualTo(max), item.name);
+            Assert.That(item.pivot, Is.EqualTo(pivot), item.name);
+        }
+
+        private static Rect ResolveBounds(RectTransform item, RectTransform root, Rect rootBounds)
+        {
+            if (item == root)
+                return rootBounds;
+
+            var parent = ResolveBounds((RectTransform)item.parent, root, rootBounds);
+            var min = parent.min + Vector2.Scale(parent.size, item.anchorMin) + item.offsetMin;
+            var max = parent.min + Vector2.Scale(parent.size, item.anchorMax) + item.offsetMax;
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private static void AssertGroupFits(IEnumerable<RectTransform> items, RectTransform root, Rect bounds, Vector2 resolution)
+        {
+            var regions = items.Select(item => (item.name, Rect: ResolveBounds(item, root, bounds))).ToArray();
+            for (int i = 0; i < regions.Length; i++)
+            {
+                AssertContained(regions[i].Rect, bounds, $"{regions[i].name} at {resolution}");
+                for (int j = i + 1; j < regions.Length; j++)
+                    Assert.That(regions[i].Rect.Overlaps(regions[j].Rect), Is.False,
+                        $"{regions[i].name} overlaps {regions[j].name} at {resolution}");
+            }
+        }
+
+        private static void AssertContained(Rect inner, Rect outer, string message)
+        {
+            const float tolerance = .01f;
+            Assert.That(inner.xMin, Is.GreaterThanOrEqualTo(outer.xMin - tolerance), message);
+            Assert.That(inner.yMin, Is.GreaterThanOrEqualTo(outer.yMin - tolerance), message);
+            Assert.That(inner.xMax, Is.LessThanOrEqualTo(outer.xMax + tolerance), message);
+            Assert.That(inner.yMax, Is.LessThanOrEqualTo(outer.yMax + tolerance), message);
         }
 
         private static T Find<T>(string name) where T : Component

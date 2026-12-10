@@ -12,8 +12,7 @@ namespace StrategyBoardGame.Domain
         internal void SelectMaintenanceCoverage(int amount)
         {
             if (Phase != MatchPhase.MilitaryMaintenance) throw new InvalidOperationException("WrongPhase");
-            var payment = QuoteMilitaryMaintenance(Actor, amount);
-            _ = checked(Fund + payment.FundAdded);
+            _ = QuoteMilitaryMaintenance(Actor, amount);
             MaintenanceCoverage = amount;
         }
 

@@ -43,7 +43,8 @@ namespace StrategyBoardGame.Application
         public MatchPhase Phase { get; }
         public string Actor { get; }
         public int Fund { get; }
-        public string ExchangeOwner => null;
+        public string ExchangeOwner { get; }
+        public MatchResult Result { get; }
         public string RulesId { get; }
         public string RulesVersion { get; }
         public string RulesHash { get; }
@@ -56,6 +57,7 @@ namespace StrategyBoardGame.Application
         internal PublicSnapshot(GameState state, long version)
         {
             Phase = state.Phase; Version = version; Fund = state.Fund;
+            ExchangeOwner = state.ExchangeOwner; Result = state.Result;
             RulesId = state.Rules.Id; RulesVersion = state.Rules.Version; RulesHash = state.Rules.ContentHash;
             Actor = state.Actor < 0 ? null : state.Players[state.Actor].Id;
             Seats = Array.AsReadOnly(state.Players.Select(p => new PlayerView(p)).ToArray());
@@ -74,6 +76,10 @@ namespace StrategyBoardGame.Application
         public long Turn { get; }
         public PublicSnapshot Preview { get; }
         public bool WorkerPlaced { get; }
+        public bool MilitaryVictoryPending { get; }
+        public string ExchangeActivationFailure { get; }
+        public string DeclarationFailure { get; }
+        public MilitaryMaintenance Maintenance { get; }
         public int MaximumOilPurchase { get; }
         public int MaximumInfluencePurchase { get; }
         public Guid ChoiceId { get; }
@@ -91,6 +97,10 @@ namespace StrategyBoardGame.Application
         internal ActiveTurnView(Guid match, long turn, Guid token, GameState state, long publicVersion)
         {
             MatchId = match; Turn = turn; Token = token; WorkerPlaced = state.Placed;
+            MilitaryVictoryPending = state.MilitaryVictoryPending;
+            ExchangeActivationFailure = state.SpecialFailure("S01", out _);
+            DeclarationFailure = state.SpecialFailure("S02", out var maintenance);
+            Maintenance = maintenance;
             MaximumOilPurchase = state.MaximumPurchase(true);
             MaximumInfluencePurchase = state.MaximumPurchase(false);
             ChoiceId = state.ChoiceId;

@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace StrategyBoardGame.Domain
 {
-    public enum MatchPhase { OrderSelection, Development, AgendaBoundary }
+    public enum MatchPhase { OrderSelection, Development, AgendaBoundary, Ended }
 
     internal sealed class PlayerState
     {
@@ -119,21 +119,30 @@ namespace StrategyBoardGame.Domain
             if (Phase == MatchPhase.Development)
             {
                 if (ChoiceTier != 0) throw new InvalidOperationException("TechnologyRequired");
-                if (!Placed) throw new InvalidOperationException("PlacementRequired");
+                if (MilitaryVictoryPending)
+                {
+                    ConfirmMilitaryVictory();
+                    return;
+                }
+                if (!Placed && Players[Actor].Workers > 0)
+                    throw new InvalidOperationException("PlacementRequired");
                 Placed = false;
+                if (!Players.Any(p => p.Workers > 0))
+                {
+                    Phase = MatchPhase.AgendaBoundary;
+                    Actor = -1;
+                    return;
+                }
+
                 int current = Array.IndexOf(Order, Actor);
                 for (int step = 1; step <= Order.Length; step++)
                 {
                     int candidate = Order[(current + step) % Order.Length];
-                    if (Players[candidate].Workers > 0)
-                    {
-                        Actor = candidate;
-                        return;
-                    }
+                    if (!MayTakeDevelopmentTurn(candidate)) continue;
+                    Actor = candidate;
+                    return;
                 }
-                Phase = MatchPhase.AgendaBoundary;
-                Actor = -1;
-                return;
+                throw new InvalidOperationException("MissingDevelopmentActor");
             }
             if (Phase != MatchPhase.OrderSelection || !Order.Contains(Actor))
                 throw new InvalidOperationException("OrderRequired");

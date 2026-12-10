@@ -80,7 +80,7 @@ namespace StrategyBoardGame.Tests.EditMode
             Assert.That(Send(p,Move.BuyOil,1), Is.Null);
             var token = p.Active.Token;
             foreach (var bad in new[] { Make(p,Move.Place,target:"M03"), Make(p,Move.BuyOil,-1),
-                Make(p,Move.BuyOil,int.MaxValue), Make(p,Move.Place,target:"S01"), Make(p,Move.Place,target:"S02") })
+                Make(p,Move.BuyOil,int.MaxValue), Make(p,Move.ActivateSpecial,target:"S01"), Make(p,Move.ActivateSpecial,target:"S02") })
             {
                 Assert.That(p.Check(bad), Is.EqualTo(p.Submit(bad)).And.Not.Null);
                 Assert.That(p.Active.Token, Is.EqualTo(token));

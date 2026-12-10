@@ -1,7 +1,7 @@
-# CURRENT — P00-10 최소 수직 슬라이스 착수 (2026-12-10)
+# CURRENT — P00-10 최소 수직 슬라이스 통합 검증 (2026-12-10)
 
 - PR #45 종결: 승인 main `2117788a12f48ca786f5165051d41e80d09f72f8`, 감사 HEAD `2ae974be0fde3c93d828cac534c6c8b7056f30e1`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/45#issuecomment-7572306676). P00 9/11 완료. V0 성능 고려 구조 설계, 실제 성능 검증 기능 구현 후 이월.
-- P00-10 [SLICE-01~07](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): 사용자 범위 축소 승인. V2 Editor 최소 기능 통합, 기존 데이터/엔진/UI 및 증거 재사용, 필요한 씬 재진입 검사와 기본 Game 빌드 씬 설정만 보완. localSeat0/seed19 및 Editor Manual Seats 유지, 실제 AI 및 전체 게임 후속. Regression 1회, 사용자 대표 Editor 검증. 신규 Windows 빌드/Player 실행/전체 빌드 해시/상세 성능 NOT RUN — DEFERRED BY USER, P00-11에서 반복 요구하지 않음. 구현 미착수.
+- P00-10 [SLICE-01~07](../docs/UNITY_DEVELOPMENT/03_FOUNDATION_QUALITY_GATES.md): 사용자 범위 축소 승인. V2 Editor 최소 기능 통합, 기존 데이터/엔진/UI 및 증거 재사용, 필요한 씬 재진입 검사와 기본 Game 빌드 씬 설정만 보완. localSeat0/seed19 및 Editor Manual Seats 유지, 실제 AI 및 전체 게임 후속. Regression 1회, 사용자 대표 Editor 검증. 신규 Windows 빌드/Player 실행/전체 빌드 해시/상세 성능 NOT RUN — DEFERRED BY USER, P00-11에서 반복 요구하지 않음. Game.unity를 기본 활성 빌드 씬으로 지정하고 SampleScene을 비활성으로 유지했다. 씬 언로드·재진입 후 초기 자원/행동순서 및 버튼 동작을 확인하는 PlayMode 사례를 추가했다. Unity 6000.7.0f1 임포트·컴파일 및 Regression 1회 PASS. EditMode 59/59, PlayMode 4/4, 실패·스킵·미완료 0. [Draft PR #46](https://github.com/wonny0801/strategy-boardGame/pull/46) 사용자 대표 Editor 검증 및 독립 감사 대기.
 - 기존 공유 clone 및 사용자 변경 보호, 별도 Worktree 승인 필요. 보호 PR #17/룰북 유지. 독립 감사/사용자 승인 전 main 병합 금지.
 
 ---

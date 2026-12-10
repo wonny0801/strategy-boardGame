@@ -180,6 +180,14 @@ P00-09에서는 아래 실측을 수행하지 않으며 핵심 기능 구현 완
 - SLICE-06: 정적 검토 및 실행 중 기존 명백한 결함이 발견되면 좁은 수정 범위와 원인을 보고하고 필요한 관련 테스트만 수행. 기획 충돌은 총감독/사용자 판단. 현재 구현 범위의 G03/G04/G05 기능 경계와 G06 Editor 진입 및 이전 승인 Player 증거를 구분하여 정리하되 전체 게임 기능/AI/성능 합격 선언 금지. 미실시 사유 명시, 신규 빌드/Player 및 상세 성능 NOT RUN — DEFERRED BY USER.
 - SLICE-07: 허용 변경은 필요한 테스트, EditorBuildSettings와 문서/메타, 발견된 필수 결함의 최소 수정. 기존 Game scene localSeat/seed 및 Composition 유지. 룰북/데이터/패키지/asmdef/기존 UI 배치/과거 Python·S20/보호 PR17 보존. 기존 Draft PR에 논리적 commit/push, 변경/실행 요약/사용자 검증 경로 제공. Actions 금지, 독립 감사·사용자 직접 검증·별도 병합 승인 전 main 병합 금지, P00-11 선행 금지.
 
+### P00-10 통합 확인 결과
+
+- 기본 활성 빌드 씬은 `Game.unity`다. SampleScene은 빌드 목록에서 비활성으로 유지하며 원본과 GUID를 보존한다. Game 씬의 Local Seat 0, Seed 19, Editor Manual Seats 활성 및 기존 UI 배치·Inspector 참조를 유지했다.
+- 기존 RuleDataTests와 `GameScreenFlowTests.SavedSceneRunsOrderPurchasePlacementAndTechnologyReset`으로 ScriptableObject → RuleSet → Bootstrap → GameSession/ActorPort → UI 경로를 확인했다. TransactionTests는 행동 합법성, 임시 상태, Reset/Confirm, 공개 상태 경계 및 마지막 발전 확정 후 안건 경계를 검증한다. ResearchBoundaryTests는 기술 선택, 본인 미확정 정보와 인간·AI 역할의 공통 명령 계약을 검증한다.
+- `GameScreenFlowTests.ReenteringBuiltInGameSceneStartsFreshSession`에서 빌드 인덱스 0의 Game 씬을 로드하고 행동순서를 확정한 뒤 미확정 구매를 남겼다. 씬 언로드와 이전 화면 파괴를 확인했다. 재진입 후 초기 자원·행동순서와 모달 상태가 복원되고 순서 선택·Reset·Confirm이 동작했다.
+- V2 Unity `6000.7.0f1 (ea2b73bb28cf)` 임포트·컴파일과 `Invoke-UnityTests.ps1 -Mode Regression` 1회 통과. EditMode 59/59, PlayMode 4/4, 실패·스킵·미완료 0. 실행 시작 HEAD는 `5d1a7af3ad527d37157f56ae10d8ce0f4641e0b5`이며 작업 트리에 빌드 씬 설정, 새 PlayMode 테스트 및 기존 사용자 변경이 있었다.
+- 지원 범위는 1라운드 행동순서·준비·일반 발전에서 안건 진입 경계까지다. S01/S02, 안건 처리, 산업·정산, 다음 라운드·승리, 정식 AI·국가 선택·멀티·저장·정식 아트는 후속 범위다. Windows 빌드·Player 실행 및 성능 검증은 **NOT RUN — DEFERRED BY USER**. 사용자 대표 Editor 직접 검증과 총감독 독립 감사 대기.
+
 ## 기반 단계 게이트 (P00 제안)
 
 | 게이트 | 확인 산출물/완료 증거 |

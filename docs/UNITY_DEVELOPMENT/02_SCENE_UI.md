@@ -95,7 +95,7 @@ Game.unity
 ### UI-01/02 — 실제 씬·프리팹 및 화면
 
 - Assets/_Game/Scenes/Game.unity 신규 저장 씬, Assets/_Game/Prefabs/UI/ 아래 재사용 ActionSlot, PlayerProfile, PopupShell 등 최소 프리팹. 고정 요소는 Edit Mode Hierarchy에 실제 저장. 기존 SampleScene/설정/빌드 씬 목록은 이번에 변경하지 않고 Editor에서 Game 씬을 직접 열어 검증. 초기 생성 Editor 도구가 필요하면 명시적 1회 실행, 기존 씬/프리팹 덮어쓰기 금지; 자동 생성 도구를 유지할 이유가 없으면 저장된 산출물만 유지.
-- uGUI + TMP, InputSystemUIInputModule 1개, EventSystem 1개. MainCanvas/PopupCanvas 분리 및 필요할 때만 Overlay. CanvasScaler Scale With Screen Size 1920×1080 Match0.5, 앵커/Pivot/레이아웃은 Inspector 편집 가능. 1280×720 및 1920×1080에서 핵심 UI 겹침/잘림 없음 검증. 2560×1440/비16:9 전체 보장은 후속 검토. 게임 전체 화면을 런타임 생성하거나 RectTransform/Source Image를 강제 설정하지 않는다.
+- uGUI + TMP, InputSystemUIInputModule 1개, EventSystem 1개. MainCanvas/PopupCanvas 분리 및 필요할 때만 Overlay. CanvasScaler의 P00-07 당시 설정은 Scale With Screen Size 1920×1080 Match0.5이며 현재는 위 P00-07-R2의 Expand 정책으로 대체되었다. 앵커/Pivot/레이아웃은 Inspector 편집 가능. P00-07 당시 1280×720/1920×1080 검증에 더해 P00-07-R2에서 지정 7개 해상도를 검증했다. 최종 UI/모든 임의 해상도 보장을 뜻하지 않는다. 게임 전체 화면을 런타임 생성하거나 RectTransform/Source Image를 강제 설정하지 않는다.
 - 임시 기능 레이아웃: 네 모서리 프로필(확정/본인 임시 자원·지표, 일꾼, VP), 상단 라운드/단계/현재 국가/행동순서, 좌측 거래소(적립금 및 구매 진입), 중앙 행동판, 우측 연구(0~20 및 보상 위치 표시)/산업(0~5) 위치, 좌하단 메뉴 공간, 초기화/확정 및 짧은 상태 안내. 일반 패널 20개 실제 인스턴스, 특수 패널 S01/S02/A04 3개 실제 인스턴스, 일반 기본 표시. 같은 영역 전환, 숨긴 패널 raycast/입력 차단. 특수는 A04 실행 가능, S01/S02 미구현 표시/비활성. 23개 stable ID 정확히 한 번씩 연결. 비용/효과 수치 RuleSet 참조(문구/표시용 이름은 별도 Inspector 설정 가능), UI의 룰 계산·수치 하드코딩 금지. 점유/불가 상태를 색만으로 표현하지 않는다.
 - 기본 Unity UI 및 빈 Sprite 참조 사용. Image.Source Image/상태 이미지/폰트/색/크기/위치는 사용자 편집 가능. 코드 이미지/Texture/Sprite 생성 및 사용자 아트 자동 덮어쓰기 금지. 신규 외부 에셋 없음. 사용 가능한 기존 적법 폰트로 한글 표시, 한글 폰트 부재 시 가독성 있는 임시 영문/ID 사용 및 후속 요청 사유 보고(완성 한국어 UI 판정 금지). 필요 이미지 요청은 후속 총감독 경유.
 

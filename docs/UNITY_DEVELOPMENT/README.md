@@ -1,6 +1,6 @@
 # Unity 개발 원칙
 
-2026-12-08 | 사용자 승인 공통 개발 지침. 세부 구현 설계 후보는 P00에서 확정.
+2026-12-08 | 사용자 승인 공통 개발 지침. P00 기반 감사 및 최신 이월 정책은 현행 인계 문서 참조(2026-12-10).
 
 ## 목적 및 우선순위
 
@@ -18,6 +18,8 @@
 - [02_SCENE_UI.md](02_SCENE_UI.md): 씬/프리팹/Inspector 편집, 화면 및 입력 계약.
 - [03_FOUNDATION_QUALITY_GATES.md](03_FOUNDATION_QUALITY_GATES.md): 프로젝트 기반 설정, 측정 중심 최적화, 검증/작업 순서.
 
+- [Unity 기반 최종 감사 및 후속 구현 로드맵](../../00_PROJECT_CONTROL/UNITY_FOUNDATION_AUDIT_CURRENT.md): P00-11 기준선·기능 범위·이월 검증·P01~P06 작업 순서.
+
 ## 적용 원칙
 
 - UI는 이벤트로 필요한 영역만 갱신하고, 상태 계산은 명령·차례 단위로 수행한다. 데이터·규칙의 Unity 독립성, 구독과 객체 수명, Inspector 편집 및 에셋 직접 참조를 유지한다. 최적화 판단은 핵심 기능 구현 후 통합 실측을 근거로 한다. [P00-09 구조 점검 및 개발 원칙](03_FOUNDATION_QUALITY_GATES.md#p00-09-정적-구조-점검)
@@ -28,6 +30,6 @@
 - 신규 기능은 기존 규칙 엔진과 UI의 책임 경계를 유지한다. 예외적인 구조 변경은 근거와 영향, 대안을 기록하고 승인받는다.
 - 코드가 생성한 화면을 런타임에서 보여주기만 하는 구현은 고정 UI의 완료로 인정하지 않는다.
 - 사용자 직접 변경 시험(씬 위치, 프리팹 이미지, 데이터 수치 등)과 새 규칙의 회귀 검증을 통과해야 기반 작업을 승인한다.
-- 검토안의 구체적인 폴더명/클래스명/화면 해상도·배치 등은 후보이며 실제 프로젝트 생성 전 확정한다. Unity 프로젝트 및 실제 엔진은 이 문서 작업에서 생성하지 않는다.
+- P00에서 승인된 실제 폴더/어셈블리/데이터/씬/UI를 기반으로 기능을 확장한다. 최종 UX와 아트는 후속 사용자 승인 사항이며, 기존 후보안이 최신 R2·SLICE·감사 기준과 충돌하면 최신 승인 기준을 적용한다.
 
 참고: [Unity 6 지원 정책](https://unity.com/releases/unity-6/support), [Unity uGUI 성능 지침](https://unity.com/how-to/unity-ui-optimization-tips), [Unity Test Framework](https://docs.unity3d.com/kr/current/Manual/com.unity.test-framework.html).

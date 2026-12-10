@@ -171,7 +171,7 @@ AI/Presentation의 Domain 참조는 불변 값 타입·읽기 계약에 한정, 
 
 1. P00-05는 안정 ID와 참조 관계 → Infrastructure의 SO 작성 원본 → Domain 불변 RuleSet 변환 순서로 진행한다. 정의의 중복·누락·음수·효과 순서 오류를 EditMode에서 검출하고 룰북 표와 대조한다.
 2. P00-06은 RuleSet 기반 초기 상태·깊은 복사 → Domain의 비용·합법성·순서 효과 → Application의 Submit·선택 중단/재개·Reset/Confirm → 관찰자별 투영·신호 순으로 연결한다. 승인된 최소 행동으로 실패 무변경, 구매 복원, 중복 확정과 타국 비공개를 EditMode에서 검증한다.
-3. 이후 P00-07 UI 및 P00-10 최소 통합에서는 실제 입력·모달·화면 재진입을 PlayMode와 플레이어에서 검증한다. 전체 규칙·AI·6R 및 군사 종료는 해당 구현·통합 단계의 실행 증거가 필요하다.
+3. P00-07 UI/P00-10 최소 통합은 실제 입력·모달·화면 재진입을 Editor PlayMode와 사용자 직접 검증으로 확인했다. P00-10/11 신규 Player 검증은 사용자 승인으로 후속 이월하며 PR44 당시 Player 증거와 구별한다. 전체 규칙·AI·6R 및 군사 종료는 해당 구현·통합 단계의 실행 증거가 필요하다.
 4. P00-03의 실제 9개 asmdef를 STR-03과 대조했다. EditMode의 `AssemblyBoundaryTests` 두 검사는 Editor·일반 Player 그래프와 참조를 검사하고, PlayMode의 `UnityAdvancesAFrameInPlayMode`는 실제 프레임 진행을 확인한다. ARC-01~10의 책임은 이 참조 방향 안에 배치 가능하다. 기존 실행 증거는 CURRENT의 PR #38 기록을 참조한다. P00-04 신규 Unity 실행 및 기능 검증은 NOT RUN이며 G03/G05/G06은 후속 검증 대상이다.
 
 ## 규칙 데이터

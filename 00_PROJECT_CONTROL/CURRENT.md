@@ -1,3 +1,12 @@
+# CURRENT — P00-11 Unity 기반 최종 감사 (2026-12-10)
+
+- PR #46 종결: 승인 main `33fa8e273f1e03b9db9cc8b026b96adeecafcf3d`, 감사 HEAD `f0ebf04fa183a5aa5bd5a013537d842a06e3fb52`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/46#issuecomment-7572758488). P00 10/11 승인 종결, Regression59+4 및 사용자4/4 수용.
+- P00-11 총감독 V0 정적 감사 완료: [Unity 기반 최종 감사 및 후속 구현 로드맵](UNITY_FOUNDATION_AUDIT_CURRENT.md). 승인 PR37~46 병합 확인, 48 SO 및 9 asmdef/3 UI 프리팹, 룰북 blob, 패키지 manifest/lock, 기본 Game 씬 및 기존 검증 증거 확인. 문서 정합성 보완 및 구현/이월 범위 명시. **APPROVAL READY**, 별도 사용자 병합 승인 대기. 신규 Unity 실행/테스트/빌드/성능 NOT RUN; 기존 증거 재사용.
+- 사용자 승인에 따라 최신 Windows Player/상세 성능 검증은 실제 기능 구현 후 통합 단계로 이월. P00-11 병합 후 P00 11/11 기반 종결, 전체 게임 완성 아님. 후속 P01-01 군사 유지비 공통 계산 및 종료 기반(로드맵 기술 순서, 세부 구현 설계는 다음 총감독). P01 미착수.
+- 룰북 v0.3, 단일 로컬 clone 및 보호 PR #17 유지. 실무 구현/총감독 독립 감사/사용자 승인 전 main 병합 금지. 역사 자료 변경 없음.
+
+---
+
 # CURRENT — P00-10 최소 수직 슬라이스 통합 검증 (2026-12-10)
 
 - PR #45 종결: 승인 main `2117788a12f48ca786f5165051d41e80d09f72f8`, 감사 HEAD `2ae974be0fde3c93d828cac534c6c8b7056f30e1`, 전체 tree 일치. [종결 기록](https://github.com/wonny0801/strategy-boardGame/pull/45#issuecomment-7572306676). P00 9/11 완료. V0 성능 고려 구조 설계, 실제 성능 검증 기능 구현 후 이월.

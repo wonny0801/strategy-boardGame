@@ -1,11 +1,23 @@
 using System.Collections.Generic;
 using System.Linq;
 using StrategyBoardGame.Domain;
+using TMPro;
 
 namespace StrategyBoardGame.Presentation
 {
     internal static class GameScreenText
     {
+        internal static string Icon(TMP_Text label, string name, string fallback = "")
+        {
+            if (label.spriteAsset == null) return fallback;
+            TMP_SpriteAsset.SearchForSpriteByHashCode(label.spriteAsset, TMP_TextUtilities.GetHashCode(name),
+                includeFallbacks: true, out int index);
+            return index < 0 ? fallback : $"<sprite name=\"{name}\">";
+        }
+
+        internal static string CountryToken(TMP_Text label, string id, string fallback = "") => id == null
+            ? fallback : Icon(label, $"icon_nation_{id.ToLowerInvariant()}", fallback);
+
         internal static string Country(string id, string empty = "—") => id == null ? empty : $"{id}국";
 
         internal static string Phase(MatchPhase phase) => phase switch

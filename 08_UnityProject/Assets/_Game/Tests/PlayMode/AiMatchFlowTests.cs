@@ -234,7 +234,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 }
                 Assert.That((session.Public.ExchangeOwner, session.Public.Actor), Is.EqualTo(("C", "A")));
                 yield return null;
-                Assert.That(Named<TMP_Text>("Fund and prices").text, Does.Contain("소유국 C국"));
+                Assert.That(Named<TMP_Text>("Fund and prices").text, Does.Contain("소유국").And.Contain("icon_nation_c").And.Contain("C국"));
             }
             finally { Object.Destroy(rules); }
         }

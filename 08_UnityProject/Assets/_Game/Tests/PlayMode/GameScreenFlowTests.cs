@@ -129,12 +129,77 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Normal menu");
             PressSlot("C04", slots);
             Assert.That(Find<Button>("Reset technology turn").isActiveAndEnabled, Is.True);
+            Find<Button>("Open technology information").onClick.Invoke();
+            Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.False);
             Assert.That(Find<CanvasGroup>("MainInput").blocksRaycasts, Is.False);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Click("Reset technology turn");
             Assert.That(blocker.gameObject.activeInHierarchy, Is.False);
             Assert.That(Find<Button>("ConfirmTurn").interactable, Is.False);
             Assert.That(status.text, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator SavedInformationMenusShowReadOnlyDetails()
+        {
+            yield return LoadManualGame();
+            var screen = Find<GameScreen>("MainCanvas");
+            var portField = typeof(GameScreen).GetField("port",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var initial = ((GameSession.ActorPort)portField.GetValue(screen)).Public;
+            var nations = Find<Button>("Open nation information");
+            var dialog = Find<RectTransform>("InformationDialog");
+            Assert.That(nations.IsInteractable(), Is.False);
+            nations.onClick.Invoke();
+            Assert.That(dialog.gameObject.activeInHierarchy, Is.False);
+
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+            var port = (GameSession.ActorPort)portField.GetValue(screen);
+            var before = port.Public;
+            var active = port.Active;
+            Assert.That(before.Version, Is.GreaterThan(initial.Version));
+            TMP_Text[] Details(string page) => Find<RectTransform>(page).GetComponentsInChildren<TMP_Text>()
+                .Where(label => label.name == "Details").ToArray();
+
+            Click("Open nation information");
+            Assert.That(dialog.gameObject.activeInHierarchy, Is.True);
+            Assert.That(Find<CanvasGroup>("MainInput").blocksRaycasts, Is.False);
+            var summaries = Details("NationsPage");
+            Assert.That(summaries.Length, Is.EqualTo(4));
+            Assert.That(summaries.Count(label => label.text.Contains("내 차례 상태")), Is.EqualTo(1));
+            Assert.That(summaries.All(label => label.text.Contains("가용 일꾼") && label.text.Contains("보유 기술")), Is.True);
+            Find<Button>("ResetTurn").onClick.Invoke();
+            Find<Button>("ConfirmTurn").onClick.Invoke();
+            Assert.That(port.Active.Token, Is.EqualTo(active.Token));
+            Click("Close information");
+            Assert.That(Find<CanvasGroup>("MainInput").blocksRaycasts, Is.True);
+
+            Click("Open ranking information");
+            Assert.That(Details("RankingPage").Count(label => label.text.Contains("공동 1위")), Is.EqualTo(4));
+            Click("Close information");
+            Click("Open technology information");
+            var tiles = Details("TechnologiesPage");
+            Assert.That(tiles.Length, Is.EqualTo(13));
+            Assert.That(tiles.All(label => label.text.Contains("미선점")), Is.True);
+            Assert.That(tiles.Single(label => label.text.Contains("특이점 돌파")).text, Does.Contain("최종 위치 도달"));
+            Click("Close information");
+            Click("Open industry information");
+            Assert.That(Details("IndustryPage").Length, Is.EqualTo(6));
+            Assert.That(Details("IndustryPage").Any(label => label.text.Contains("기본 비용 · 35G")), Is.True);
+            Click("Close information");
+            Assert.That(port.Public, Is.SameAs(before));
+            Assert.That(port.Active.Token, Is.EqualTo(active.Token));
+
+            Click("Purchase");
+            Find<TMP_InputField>("Quantity").text = "2";
+            Assert.That(Find<TMP_Text>("Oil purchase quote").text, Does.Contain("개당 30G").And.Contain("총 60G").And.Contain("최대"));
+            Assert.That(Find<TMP_Text>("Influence purchase quote").text, Does.Contain("수량 2개"));
+            Click("Close exchange");
+            Assert.That(port.Public, Is.SameAs(before));
         }
 
         [UnityTest]
@@ -363,6 +428,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             var special = Find<RectTransform>("SpecialBoard");
             var menus = new[] { Find<RectTransform>("Normal menu"), Find<RectTransform>("Special menu") };
             var turnControls = Find<RectTransform>("TurnControls");
+            var informationMenu = Find<RectTransform>("InformationMenu");
             var buttons = new[] { Find<RectTransform>("ResetTurn"), Find<RectTransform>("ConfirmTurn") };
             var status = Find<RectTransform>("Status");
 
@@ -387,6 +453,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(turnControls.parent, Is.EqualTo(Find<RectTransform>("MainInput")));
             Assert.That(turnControls.IsChildOf(main), Is.True);
             AssertPlacement(turnControls, Vector2.right, Vector2.right, Vector2.right);
+            AssertPlacement(informationMenu, Vector2.zero, Vector2.zero, Vector2.zero);
             foreach (var button in buttons) Assert.That(button.parent, Is.EqualTo(turnControls));
 
             var resolutions = new[]
@@ -400,7 +467,8 @@ namespace StrategyBoardGame.Tests.PlayMode
                 // in canvas units so the test does not need an actual window or screen resize.
                 float scale = Mathf.Min(resolution.x / reference.x, resolution.y / reference.y);
                 var canvas = new Rect(Vector2.zero, resolution / scale);
-                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area, turnControls }), main, canvas, resolution);
+                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area, turnControls, informationMenu }), main, canvas, resolution);
+                AssertGroupFits(informationMenu.Cast<RectTransform>(), informationMenu, ResolveBounds(informationMenu, main, canvas), resolution);
                 AssertGroupFits(buttons, turnControls, ResolveBounds(turnControls, main, canvas), resolution);
                 var actionBounds = ResolveBounds(area, main, canvas);
                 Assert.That(ResolveBounds(normal, area, actionBounds), Is.EqualTo(ResolveBounds(special, area, actionBounds)));
@@ -522,6 +590,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(Find<TMP_Text>("Status").text, Does.Contain("산업 단계"));
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Assert.That(mainInput.blocksRaycasts, Is.True);
+            Click("Open technology information");
+            var acquired = Find<RectTransform>("T1-02").GetComponentInChildren<TMP_Text>();
+            Assert.That(acquired.text, Does.Contain("획득국 " + session.Public.Order[0] + "국").And.Contain("독점"));
+            Click("Close information");
             session.BindSeat(0).PublicChanged -= BindCurrent;
         }
 
@@ -583,6 +655,11 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Advance industry");
             Click("ConfirmTurn");
             Assert.That(stageOne.text, Is.EqualTo(first));
+            Click("Open ranking information");
+            var industryScore = Find<RectTransform>("RankingPage").GetComponentsInChildren<TMP_Text>()
+                .Single(label => label.text.Contains(first + "국 · 3점"));
+            Assert.That(industryScore.text, Does.Contain("산업 1단계 +3점"));
+            Click("Close information");
 
             for (int i = 0; i < 3; i++)
             {

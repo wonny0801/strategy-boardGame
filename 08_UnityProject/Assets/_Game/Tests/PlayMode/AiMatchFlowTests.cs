@@ -63,6 +63,15 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             Assert.That(human.Active, Is.Null);
             Assert.That(session.Public, Is.SameAs(afterHuman));
+            Click("Open nation information");
+            var info = Named<RectTransform>("InformationDialog");
+            Assert.That(info.gameObject.activeInHierarchy, Is.True);
+            Assert.That(info.GetComponentsInChildren<TMP_Text>().Count(label => label.text.Contains("확정 상태")), Is.EqualTo(4));
+            Assert.That(session.Public, Is.SameAs(afterHuman));
+            yield return null;
+            Assert.That(session.Public.Version, Is.GreaterThan(afterHuman.Version));
+            Assert.That(info.gameObject.activeInHierarchy, Is.True);
+            Click("Close information");
 
             for (int frame = 0; session.Public.Result == null; frame++)
             {

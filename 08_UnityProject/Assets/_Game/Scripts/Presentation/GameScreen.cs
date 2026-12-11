@@ -12,7 +12,9 @@ namespace StrategyBoardGame.Presentation
     public sealed class GameScreen : MonoBehaviour
     {
         [SerializeField] private TMP_Text hud, exchange, status, purchaseLimit;
+        [SerializeField] private TMP_Text oilQuote, influenceQuote, purchaseFeedback;
         [SerializeField] private ProgressTracks progressTracks;
+        [SerializeField] private InformationPanels information;
         [SerializeField] private TMP_Text[] profiles;
         [SerializeField] private ActionSlotView[] slots;
         [SerializeField] private GameObject normalBoard, specialBoard, overlay, orderPopup, purchasePopup, technologyPopup;
@@ -46,6 +48,8 @@ namespace StrategyBoardGame.Presentation
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
             progressTracks.Initialize(rules);
+            information.Initialize(rules, DisplayName, ScoreSource, OpenInformation, CloseInformation);
+            quantity.onValueChanged.AddListener(_ => UpdatePurchaseQuotes());
             if (slots.Length != rules.Actions.Count || slots.Any(slot => slot == null || !slot.HasRequiredReferences) ||
                 !slots.Select(slot => slot.ActionId).OrderBy(id => id)
                 .SequenceEqual(rules.Actions.Select(action => action.Id).OrderBy(id => id)))
@@ -101,6 +105,7 @@ namespace StrategyBoardGame.Presentation
             aiFailure = null;
             active = null;
             purchaseOpen = false;
+            if (next != null && information.IsOpen) information.SetPage(-1);
             RequestRefresh();
             if (port == null) return;
             voteQuantity.SetTextWithoutNotify("0");
@@ -152,6 +157,21 @@ namespace StrategyBoardGame.Presentation
             if (open && (overlay.activeSelf || active?.CanUseExchange != true))
                 return;
             purchaseOpen = open;
+            purchaseFeedback.text = "";
+            RenderPopups();
+        }
+
+        private void OpenInformation(int page)
+        {
+            if (!isActiveAndEnabled || port == null || overlay.activeSelf) return;
+            information.SetPage(page);
+            RenderPopups();
+        }
+
+        private void CloseInformation()
+        {
+            if (!information.IsOpen) return;
+            information.SetPage(-1);
             RenderPopups();
         }
 
@@ -185,10 +205,23 @@ namespace StrategyBoardGame.Presentation
             if (!purchasePopup.activeInHierarchy) return;
             if (!int.TryParse(quantity.text, out int amount) || amount < 0)
             {
-                purchaseLimit.text = "0 이상의 정수를 입력하세요.";
+                purchaseFeedback.text = "0 이상의 정수를 입력하세요.";
                 return;
             }
+            purchaseFeedback.text = "";
             Submit(move, amount);
+        }
+
+        private void UpdatePurchaseQuotes()
+        {
+            if (!purchasePopup.activeInHierarchy || active == null) return;
+            bool valid = int.TryParse(quantity.text, out int amount) && amount >= 0;
+            oilQuote.text = Quote("원유", rules.Exchange.OilPriceGold, active.MaximumOilPurchase);
+            influenceQuote.text = Quote("영향력", rules.Exchange.InfluencePriceGold, active.MaximumInfluencePurchase);
+
+            string Quote(string name, int price, int limit) =>
+                $"{name} · 개당 {price}G · 최대 {limit}개\n" +
+                (valid ? $"수량 {amount}개 · 총 {(long)price * amount}G" : "수량과 총 비용 · —");
         }
 
         private Command Make(Move move, int amount = 0, string target = null)
@@ -197,7 +230,7 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
-            if (!isActiveAndEnabled || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
+            if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.Place)
             {
@@ -215,7 +248,7 @@ namespace StrategyBoardGame.Presentation
                 if (error == null) return;
                 string message = GameScreenText.Failure(error);
                 status.text = message;
-                if (purchaseOpen) purchaseLimit.text = message;
+                if (purchaseOpen) purchaseFeedback.text = message;
             }
             finally { submitting = false; }
         }
@@ -240,16 +273,15 @@ namespace StrategyBoardGame.Presentation
             var result = state.Result;
             string victory = result?.Kind == VictoryKind.Military ? "군사 즉시 승리" : "승점 승리";
             status.text = result != null ? $"{victory} · {result.Winner}"
-                : aiFailure != null ? $"AI 진행 오류 · {state.Actor}국 · {GameScreenText.Phase(state.Phase)}"
+                : aiFailure != null ? $"AI 진행 오류 · {state.Actor}국 · {GameScreenText.Phase(state.Phase)} · 자동 진행 중단 (AI-01)"
                 : (pendingVictory ? "승리 예정 · 차례를 확정하거나 초기화하세요."
                 : aiMatch && state.Actor != null ? (active == null
                     ? $"AI 차례 · {state.Actor}국 · 진행 중" : $"내 차례 · {state.Actor}국")
-                : settlement ? $"군사 유지비 · {state.Actor}국"
+                : settlement ? $"군사 유지비 정산 · {state.Actor}국"
                 : showIndustry ? $"산업 단계 · {state.Actor}국"
                 : state.Phase == MatchPhase.AgendaResearch ? $"의무 연구 · {state.Actor}국"
                 : active == null ? "현재 행동국의 차례를 기다리는 중" : "");
-            exchange.text = $"거래소\n소유국 {GameScreenText.Country(state.ExchangeOwner, "없음")}   |   적립금 {state.Fund}G\n" +
-                $"원유 {rules.Exchange.OilPriceGold}G   |   영향력 {rules.Exchange.InfluencePriceGold}G";
+            exchange.text = $"거래소\n적립금 {state.Fund}G   |   소유국 {GameScreenText.Country(state.ExchangeOwner, "없음")}";
             militaryResult.gameObject.SetActive(result != null);
             if (result != null)
             {
@@ -309,7 +341,7 @@ namespace StrategyBoardGame.Presentation
         private void RenderMaintenance(PublicSnapshot state)
         {
             var player = state.Seats.Single(seat => seat.Id == state.Actor);
-            maintenanceSummary.text = $"Military upkeep · {state.Actor}\n보유 원유 {player.Oil}   |   보유 골드 {player.Gold}";
+            maintenanceSummary.text = $"군사 유지비 정산 · {state.Actor}국\n보유 원유 {player.Oil}   |   보유 골드 {player.Gold}";
             decreaseMaintenance.interactable = false;
             increaseMaintenance.interactable = false;
             if (active?.SettlementPayment is not MilitaryMaintenance payment) return;
@@ -394,7 +426,7 @@ namespace StrategyBoardGame.Presentation
             "Chair" => "의장",
             "Final research" => "최종 연구",
             "Military rank" => "군사력 순위",
-            _ when source.StartsWith("Industry ", StringComparison.Ordinal) => "산업 " + source.Substring(9),
+            _ when source.StartsWith("Industry ", StringComparison.Ordinal) => "산업 " + source.Substring(9) + "단계",
             _ => DisplayName(source)
         };
 
@@ -420,7 +452,12 @@ namespace StrategyBoardGame.Presentation
             bool technology = mandatory || (active != null && active.ChoiceId != Guid.Empty);
             bool purchase = purchaseOpen && active?.CanUseExchange == true;
             bool wasModal = overlay.activeSelf;
-            bool modal = order || technology || purchase;
+            bool informationAvailable = port != null && port.Public.Result == null;
+            information.SetMenuInteractable(informationAvailable);
+            if ((order || technology || purchase || !informationAvailable) && information.IsOpen)
+                information.SetPage(-1);
+            bool modal = order || technology || purchase || information.IsOpen;
+            if (information.IsOpen) information.Render(port.Public, active);
             orderPopup.SetActive(order);
             purchasePopup.SetActive(purchase);
             technologyPopup.SetActive(technology);
@@ -441,7 +478,8 @@ namespace StrategyBoardGame.Presentation
             }
             if (purchase)
             {
-                purchaseLimit.text = $"구매 한도 · 원유 {active.MaximumOilPurchase} / 영향력 {active.MaximumInfluencePurchase}";
+                purchaseLimit.text = "구매할 수량을 입력하세요.";
+                UpdatePurchaseQuotes();
                 buyOil.interactable = active.MaximumOilPurchase > 0;
                 buyInfluence.interactable = active.MaximumInfluencePurchase > 0;
             }

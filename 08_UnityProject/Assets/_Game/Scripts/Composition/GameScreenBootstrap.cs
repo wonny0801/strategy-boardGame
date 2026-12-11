@@ -32,7 +32,7 @@ namespace StrategyBoardGame.Composition
                     throw new InvalidOperationException("Local seat is outside the match.");
                 ulong matchSeed = unchecked((uint)seed);
                 session = new GameSession(rules, countries, matchSeed);
-                screen.Initialize(rules);
+                screen.Initialize(rules, ruleset.GetDisplayNames());
                 if (!UseManualSeats)
                 {
                     var aiSeats = Enumerable.Range(0, countries.Length).Where(seat => seat != localSeat);
@@ -44,7 +44,7 @@ namespace StrategyBoardGame.Composition
             catch (Exception error)
             {
                 enabled = false;
-                if (screen != null) screen.Fail(error.Message);
+                if (screen != null) screen.Fail();
                 Debug.LogError(error);
             }
         }
@@ -100,7 +100,10 @@ namespace StrategyBoardGame.Composition
             // Each Update owns at most one turn. Session notifications only refresh or rebind the view.
             if (aiTurns == null || screen == null || !screen.isActiveAndEnabled) return;
             if (aiTurns.Advance() is string failure)
+            {
+                Debug.LogWarning(failure, this);
                 screen.SetAiFailure(failure);
+            }
         }
 
         private void OnDisable()

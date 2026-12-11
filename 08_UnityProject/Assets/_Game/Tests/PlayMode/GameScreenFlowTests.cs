@@ -41,7 +41,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Click("Confirm order");
             }
 
-            Assert.That(hud.text, Does.Contain("Development"));
+            Assert.That(hud.text, Does.Contain("발전"));
             string current = hud.text;
             var profiles = screen.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Summary").ToArray();
             var published = profiles.Select(label => label.text).ToArray();
@@ -52,7 +52,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(slots.Single(slot => slot.ActionId == "S01").Button.interactable, Is.True);
             Assert.That(Find<Button>("Acquire exchange").interactable, Is.False);
             slots.Single(slot => slot.ActionId == "R03").Button.onClick.Invoke();
-            Assert.That(Find<Button>("Confirm").interactable, Is.False);
+            Assert.That(Find<Button>("ConfirmTurn").interactable, Is.False);
             Click("Normal menu");
             Click("Purchase");
             Click("Close exchange");
@@ -61,28 +61,28 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Buy oil");
             Click("Close exchange");
             Assert.That(profiles.Select(label => label.text), Is.Not.EqualTo(published));
-            Click("Reset");
+            Click("ResetTurn");
             Assert.That(profiles.Select(label => label.text), Is.EqualTo(published));
             Assert.That(hud.text, Is.EqualTo(current));
 
             PressSlot("R03", slots);
-            Click("Confirm");
+            Click("ConfirmTurn");
             Assert.That(hud.text, Is.Not.EqualTo(current));
             for (int i = 0; i < 3; i++)
             {
                 Click("Special menu");
                 PressSlot("A04", slots);
-                Click("Confirm");
+                Click("ConfirmTurn");
             }
             Assert.That(hud.text, Is.EqualTo(current));
             Click("Normal menu");
             PressSlot("C04", slots);
             Assert.That(Find<Button>("Reset technology turn").isActiveAndEnabled, Is.True);
             Assert.That(Find<CanvasGroup>("MainInput").blocksRaycasts, Is.False);
-            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Click("Reset technology turn");
             Assert.That(blocker.gameObject.activeInHierarchy, Is.False);
-            Assert.That(Find<Button>("Confirm").interactable, Is.False);
+            Assert.That(Find<Button>("ConfirmTurn").interactable, Is.False);
             Assert.That(status.text, Is.Empty);
         }
 
@@ -97,7 +97,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             var previousScreen = Find<GameScreen>("MainCanvas");
             var initialHud = Find<TMP_Text>("HUD").text;
             var initialProfiles = ReadProfiles(previousScreen);
-            Assert.That(initialHud, Does.Contain("OrderSelection"));
+            Assert.That(initialHud, Does.Contain("행동순서 선택"));
             Assert.That(initialProfiles.Length, Is.EqualTo(4));
             Assert.That(Find<Image>("Modal blocker").gameObject.activeInHierarchy, Is.True);
 
@@ -107,7 +107,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Click("Confirm order");
             }
 
-            Assert.That(Find<TMP_Text>("HUD").text, Does.Contain("Development"));
+            Assert.That(Find<TMP_Text>("HUD").text, Does.Contain("발전"));
             var beforePurchase = ReadProfiles(previousScreen);
             Click("Purchase");
             Click("Buy oil");
@@ -189,31 +189,31 @@ namespace StrategyBoardGame.Tests.PlayMode
             var exchange = Find<TMP_Text>("Fund and prices");
             Click("Special menu");
             Assert.That(declare.IsInteractable(), Is.False);
-            Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("Maintenance"));
+            Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("유지비"));
             PressSlot("S01", slots);
-            Assert.That(s01.Caption.text, Does.Contain("Occupied"));
+            Assert.That(s01.Occupant.text, Does.Contain("점유"));
             Assert.That(acquire.IsInteractable(), Is.False);
-            Click("Confirm");
+            Click("ConfirmTurn");
             for (int stage = 0; stage < 2; stage++)
             {
                 for (int seat = 0; seat < 3; seat++)
                 {
                     PressSlot("A04", slots);
-                    Click("Confirm");
+                    Click("ConfirmTurn");
                 }
                 Click("Normal menu");
                 PressSlot(stage == 0 ? "A03" : "A02", slots);
                 Click("Special menu");
-                if (stage == 0) Click("Confirm");
+                if (stage == 0) Click("ConfirmTurn");
             }
             Assert.That(acquire.IsInteractable(), Is.True);
             Click("Acquire exchange");
-            Assert.That(s01.Caption.text, Does.Contain("Closed"));
-            Assert.That(exchange.text, Does.Not.Contain("None"));
+            Assert.That(s01.Availability.text, Does.Contain("폐쇄"));
+            Assert.That(exchange.text, Does.Not.Contain("없음"));
             Assert.That(acquire.IsInteractable(), Is.False);
-            Click("Reset");
-            Assert.That(exchange.text, Does.Contain("None"));
-            Assert.That(s01.Caption.text, Does.Contain("Occupied"));
+            Click("ResetTurn");
+            Assert.That(exchange.text, Does.Contain("없음"));
+            Assert.That(s01.Occupant.text, Does.Contain("점유"));
         }
 
         [UnityTest]
@@ -261,18 +261,18 @@ namespace StrategyBoardGame.Tests.PlayMode
 
             Click("Special menu");
             var war = Find<Button>("Declare war");
-            Assert.That(war.GetComponentInChildren<TMP_Text>().text, Does.Contain("2 oil + 30 G"));
+            Assert.That(war.GetComponentInChildren<TMP_Text>().text, Does.Contain("원유 2 + 골드 30"));
             Click("Declare war");
-            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Victory pending"));
+            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("승리 예정"));
             Assert.That(Find<Button>("Purchase").IsInteractable(), Is.False);
             Assert.That(war.IsInteractable(), Is.False);
-            Assert.That(Find<Button>("Reset").IsInteractable(), Is.True);
-            Click("Confirm");
+            Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.True);
+            Click("ConfirmTurn");
             Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Ended));
             var result = Find<TMP_Text>("Military Result");
             Assert.That(result.gameObject.activeInHierarchy, Is.True);
             Assert.That(result.text, Does.Contain("1. " + session.Public.Result.Ranking[0]));
-            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
         }
 
         [UnityTest]
@@ -311,7 +311,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             var normal = Find<RectTransform>("NormalBoard");
             var special = Find<RectTransform>("SpecialBoard");
             var menus = new[] { Find<RectTransform>("Normal menu"), Find<RectTransform>("Special menu") };
-            var buttons = new[] { Find<RectTransform>("Reset"), Find<RectTransform>("Confirm") };
+            var turnControls = Find<RectTransform>("TurnControls");
+            var buttons = new[] { Find<RectTransform>("ResetTurn"), Find<RectTransform>("ConfirmTurn") };
             var status = Find<RectTransform>("Status");
 
             var center = new Vector2(.5f, .5f);
@@ -329,9 +330,13 @@ namespace StrategyBoardGame.Tests.PlayMode
                 AssertPlacement(button, Vector2.right, Vector2.right, Vector2.right);
 
             var panels = new[] { normal, special };
-            var controls = menus.Concat(buttons).Append(status).ToArray();
+            var controls = menus.Append(status).ToArray();
             foreach (var item in panels.Concat(controls))
                 Assert.That(item.parent, Is.EqualTo(area), item.name);
+            Assert.That(turnControls.parent, Is.EqualTo(Find<RectTransform>("MainInput")));
+            Assert.That(turnControls.IsChildOf(main), Is.True);
+            AssertPlacement(turnControls, Vector2.right, Vector2.right, Vector2.right);
+            foreach (var button in buttons) Assert.That(button.parent, Is.EqualTo(turnControls));
 
             var resolutions = new[]
             {
@@ -344,7 +349,8 @@ namespace StrategyBoardGame.Tests.PlayMode
                 // in canvas units so the test does not need an actual window or screen resize.
                 float scale = Mathf.Min(resolution.x / reference.x, resolution.y / reference.y);
                 var canvas = new Rect(Vector2.zero, resolution / scale);
-                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area }), main, canvas, resolution);
+                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area, turnControls }), main, canvas, resolution);
+                AssertGroupFits(buttons, turnControls, ResolveBounds(turnControls, main, canvas), resolution);
                 var actionBounds = ResolveBounds(area, main, canvas);
                 Assert.That(ResolveBounds(normal, area, actionBounds), Is.EqualTo(ResolveBounds(special, area, actionBounds)));
                 foreach (var panel in panels)
@@ -413,7 +419,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return null;
 
             var summary = Find<TMP_Text>("Agenda Summary");
-            Assert.That(summary.text, Does.Contain("AG-04").And.Contain("Chair").And.Contain("+1 research"));
+            Assert.That(summary.text, Does.Contain("국제 기술 협력").And.Contain("의장").And.Contain("연구 1칸 전진"));
             var purchase = Find<Button>("Purchase");
             var mainInput = Find<CanvasGroup>("MainInput");
             string agenda = summary.text;
@@ -424,23 +430,23 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Vote no");
             var quantity = Find<TMP_InputField>("Vote quantity");
             quantity.text = "3";
-            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("No 3"));
+            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("반대 3"));
             Assert.That(summary.text, Is.EqualTo(agenda));
-            Click("Reset");
+            Click("ResetTurn");
             Assert.That(quantity.text, Is.EqualTo("0"));
-            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Click("Vote yes");
             quantity.text = "1";
-            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("Yes 1"));
-            Click("Confirm");
-            Assert.That(summary.text, Does.Contain("Yes 1"));
+            Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("찬성 1"));
+            Click("ConfirmTurn");
+            Assert.That(summary.text, Does.Contain("찬성 1"));
 
             for (int i = 0; i < 3; i++)
             {
                 Click("Vote no");
-                Click("Confirm");
+                Click("ConfirmTurn");
             }
-            Assert.That(summary.text, Does.Contain("Yes passed"));
+            Assert.That(summary.text, Does.Contain("찬성 가결"));
             Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.AgendaResearch));
             Assert.That(mainInput.blocksRaycasts, Is.False);
             Assert.That(purchase.IsInteractable(), Is.False);
@@ -449,7 +455,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             void ChooseOilTile()
             {
                 var choice = technology.GetComponentsInChildren<Button>().Single(button =>
-                    button.GetComponentInChildren<TMP_Text>().text.StartsWith("T1-02"));
+                    button.GetComponentInChildren<TMP_Text>().text.StartsWith("에너지 개발"));
                 Assert.That(choice.IsInteractable(), Is.True);
                 choice.onClick.Invoke();
             }
@@ -462,8 +468,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(mainInput.blocksRaycasts, Is.False);
             Click("Confirm mandatory research");
             Assert.That(session.Public.Tiles["T1-02"], Is.EqualTo(session.Public.Order[0]));
-            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("Industry phase"));
-            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
+            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("산업 단계"));
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Assert.That(mainInput.blocksRaycasts, Is.True);
             session.BindSeat(0).PublicChanged -= BindCurrent;
         }
@@ -485,26 +491,26 @@ namespace StrategyBoardGame.Tests.PlayMode
             for (int i = 0; i < 20; i++)
             {
                 PressSlot("A04", slots);
-                Click("Confirm");
+                Click("ConfirmTurn");
             }
             for (int i = 0; i < 4; i++)
             {
                 Click("Vote no");
-                Click("Confirm");
+                Click("ConfirmTurn");
             }
 
             var summary = Find<TMP_Text>("Industry Summary");
             var hud = Find<TMP_Text>("HUD");
-            var confirm = Find<Button>("Confirm");
+            var confirm = Find<Button>("ConfirmTurn");
             var purchase = Find<Button>("Purchase");
             var advance = Find<Button>("Advance industry");
             var mainInput = Find<CanvasGroup>("MainInput");
             var stageOne = Find<RectTransform>("Industry 1").GetComponentsInChildren<TMP_Text>()
                 .Single(label => label.gameObject.name == "Seats");
-            string first = hud.text.Split('\n')[0].Split(' ').Last();
-            Assert.That(summary.text, Does.Contain("Industry turn · " + first).And.Contain("Current stage   0")
-                .And.Contain("Next stage   1").And.Contain("Base cost   35 G").And.Contain("Final cost   35 G")
-                .And.Contain("3 VP").And.Contain("Advancement available"));
+            string first = hud.text.Split('\n')[0].Split(' ').Last().TrimEnd('국');
+            Assert.That(summary.text, Does.Contain("산업 차례 · " + first + "국").And.Contain("현재 단계 0")
+                .And.Contain("다음 단계 1").And.Contain("기본 비용 · 35G").And.Contain("최종 비용 · 35G")
+                .And.Contain("승점 +3").And.Contain("발전 가능"));
             Assert.That(confirm.IsInteractable(), Is.False);
             Assert.That(Find<Button>("Special menu").IsInteractable(), Is.False);
 
@@ -516,22 +522,22 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Buy oil");
             Click("Close exchange");
             Click("Advance industry");
-            Assert.That(summary.text, Does.Contain("Advancement complete"));
+            Assert.That(summary.text, Does.Contain("발전 완료"));
             Assert.That(stageOne.text, Is.EqualTo(first));
             Assert.That(advance.IsInteractable(), Is.False);
             Assert.That(purchase.IsInteractable(), Is.True);
-            Click("Reset");
+            Click("ResetTurn");
             Assert.That(stageOne.text, Is.Empty);
             Assert.That(confirm.IsInteractable(), Is.False);
             Click("Advance industry");
-            Click("Confirm");
+            Click("ConfirmTurn");
             Assert.That(stageOne.text, Is.EqualTo(first));
 
             for (int i = 0; i < 3; i++)
             {
-                Assert.That(summary.text, Does.Not.Contain("Industry turn · " + first));
+                Assert.That(summary.text, Does.Not.Contain("산업 차례 · " + first + "국"));
                 Click("Pass industry");
-                Assert.That(summary.text, Does.Contain("Pass selected"));
+                Assert.That(summary.text, Does.Contain("패스 선택"));
                 Assert.That(advance.IsInteractable(), Is.False);
                 if (i == 0)
                 {
@@ -539,11 +545,11 @@ namespace StrategyBoardGame.Tests.PlayMode
                     Click("Buy influence");
                     Click("Close exchange");
                 }
-                Click("Confirm");
+                Click("ConfirmTurn");
             }
 
             Assert.That(summary.gameObject.activeInHierarchy, Is.False);
-            Assert.That(hud.text, Does.Contain("Round 2").And.Contain("OrderSelection"));
+            Assert.That(hud.text, Does.Contain("라운드 2").And.Contain("행동순서 선택"));
             Assert.That(mainInput.blocksRaycasts, Is.False);
             Assert.That(confirm.IsInteractable(), Is.False);
             Assert.That(purchase.IsInteractable(), Is.False);
@@ -552,10 +558,10 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Click("Order " + i);
                 Click("Confirm order");
             }
-            Assert.That(hud.text, Does.Contain("Round 2").And.Contain("Development"));
+            Assert.That(hud.text, Does.Contain("라운드 2").And.Contain("발전"));
             Assert.That(mainInput.blocksRaycasts, Is.True);
             PressSlot("P01", slots);
-            Click("Confirm");
+            Click("ConfirmTurn");
         }
 
         [UnityTest]
@@ -626,20 +632,20 @@ namespace StrategyBoardGame.Tests.PlayMode
                     yield return null;
                     string first = session.Public.Actor;
                     Assert.That(summary.isActiveAndEnabled, Is.True);
-                    Assert.That(summary.text, Does.Contain(first).And.Contain("Oil held 2").And.Contain("Oil required 3")
-                        .And.Contain("Military 90 → 75"));
+                    Assert.That(summary.text, Does.Contain(first).And.Contain("보유 원유 2").And.Contain("필요 원유 3")
+                        .And.Contain("군사력 90 → 75"));
                     Assert.That(purchase.IsInteractable(), Is.False);
                     Assert.That(less.IsInteractable(), Is.False);
                     Click("More gold coverage");
-                    Assert.That(summary.text, Does.Contain("2 oil + 30 G").And.Contain("Fund +9 G").And.Contain("Military 90 → 90"));
+                    Assert.That(summary.text, Does.Contain("원유 2 + 골드 30").And.Contain("적립금 +9G").And.Contain("군사력 90 → 90"));
                     Click("Less gold coverage");
-                    Assert.That(summary.text, Does.Contain("2 oil + 0 G"));
+                    Assert.That(summary.text, Does.Contain("원유 2 + 골드 0"));
                     Click("More gold coverage");
-                    Click("Reset");
-                    Assert.That(summary.text, Does.Contain("Gold coverage 0 / 1").And.Contain("Military 90 → 75"));
+                    Click("ResetTurn");
+                    Assert.That(summary.text, Does.Contain("골드로 충당할 원유 0 / 1").And.Contain("군사력 90 → 75"));
                     Click("More gold coverage");
                     Assert.That(more.IsInteractable(), Is.False);
-                    Click("Confirm");
+                    Click("ConfirmTurn");
                     Assert.That(session.Public.Actor, Is.Not.EqualTo(first));
                     Assert.That(session.Public.Seats.Single(seat => seat.Id == first).Military, Is.EqualTo(90));
                 }
@@ -650,18 +656,18 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return null;
             var final = session.Public;
             var result = Find<TMP_Text>("Military Result");
-            Assert.That(hud.text, Does.Contain("Round 6").And.Contain("Ended"));
+            Assert.That(hud.text, Does.Contain("라운드 6").And.Contain("게임 종료"));
             Assert.That(summary.isActiveAndEnabled, Is.False);
             Assert.That(result.isActiveAndEnabled, Is.True);
-            Assert.That(result.text, Does.Contain("Normal victory").And.Contain("Winner " + final.Result.Winner)
+            Assert.That(result.text, Does.Contain("승점 승리").And.Contain("승리국 " + final.Result.Winner)
                 .And.Contain("1. " + final.Result.Ranking[0]).And.Contain("4. " + final.Result.Ranking[3])
-                .And.Contain("Research").And.Contain("Industry").And.Contain("Military rank"));
-            Assert.That(Find<Button>("Confirm").IsInteractable(), Is.False);
-            Assert.That(Find<Button>("Reset").IsInteractable(), Is.False);
+                .And.Contain("연구").And.Contain("산업").And.Contain("군사력 순위"));
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
+            Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.False);
             screen.Bind(session.BindSeat(2));
             yield return null;
             Assert.That(session.Public, Is.SameAs(final));
-            Assert.That(result.text, Does.Contain("Normal victory"));
+            Assert.That(result.text, Does.Contain("승점 승리"));
             session.BindSeat(0).PublicChanged -= BindCurrent;
         }
 

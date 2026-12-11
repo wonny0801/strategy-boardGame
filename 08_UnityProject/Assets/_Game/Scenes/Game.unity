@@ -410,7 +410,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: P02
+      value: 대국민 정책2
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -495,6 +495,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: P02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 정치
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -701,7 +705,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: + Research reward
+  m_text: + 연구 보상
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -872,7 +876,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: R01
+      value: 첨단 연구
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -957,6 +961,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: R01
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 기술
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1130,7 +1138,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: A04
+      value: 기초 경제 활동
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -1215,6 +1223,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: A04
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1750,7 +1762,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3443944117633760052, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_text
-      value: Exchange purchase
+      value: 거래소 구매
       objectReference: {fileID: 0}
     - target: {fileID: 6301953738148544390, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_Pivot.x
@@ -2275,7 +2287,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: P03
+      value: 정치 활동
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -2360,6 +2372,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: P03
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 정치
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2747,7 +2763,7 @@ GameObject:
   - component: {fileID: 271022403}
   - component: {fileID: 271022402}
   m_Layer: 0
-  m_Name: Confirm
+  m_Name: ConfirmTurn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2848,12 +2864,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1531214579}
-  m_Father: {fileID: 7039055812204710001}
+  m_Father: {fileID: 7039055812204710011}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 67}
-  m_SizeDelta: {x: 210, y: 63}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 154, y: 40}
   m_Pivot: {x: 1, y: 0}
 --- !u!1 &289074614
 GameObject:
@@ -4191,7 +4207,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Industry
+  m_text: 산업 단계
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -4484,7 +4500,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: S02
+      value: 세계대전 선포
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -4569,6 +4585,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: S02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5016,7 +5036,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: C02
+      value: 군수 기반 확보
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -5101,6 +5121,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: C02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사·경제
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6016,7 +6040,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Confirm order
+  m_text: 행동순서 확정
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -6427,7 +6451,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Reset turn
+  m_text: 차례 초기화
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -6601,7 +6625,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: M04
+      value: 방위군 소집
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -6686,6 +6710,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: M04
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6878,7 +6906,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: A03
+      value: 원유 확보
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -6963,6 +6991,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: A03
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7249,7 +7281,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: C04
+      value: 과학 행정 혁신
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -7334,6 +7366,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: C04
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 정치·기술
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10104,6 +10140,7 @@ RectTransform:
   - {fileID: 96254612}
   - {fileID: 205004624}
   - {fileID: 7039055812204710001}
+  - {fileID: 7039055812204710011}
   m_Father: {fileID: 1087205280}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -10560,7 +10597,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Normal actions
+  m_text: 일반 행동
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -11180,7 +11217,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Purchase
+  m_text: 자원 구매
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -11331,7 +11368,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Buy oil
+  m_text: 원유 구매
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -12143,7 +12180,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3443944117633760052, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_text
-      value: Select action order
+      value: 행동순서 선택
       objectReference: {fileID: 0}
     - target: {fileID: 6301953738148544390, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_Pivot.x
@@ -12597,7 +12634,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Reset turn
+  m_text: 차례 초기화
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -12691,7 +12728,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: R02
+      value: 일반 연구
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -12776,6 +12813,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: R02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 기술
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12863,7 +12904,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Exchange
+  m_text: 거래소
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -12890,8 +12931,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
-  m_fontSizeBase: 25
+  m_fontSize: 21
+  m_fontSizeBase: 21
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -13100,7 +13141,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: C03
+      value: 국방 기술 개발
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -13186,6 +13227,10 @@ PrefabInstance:
       propertyPath: actionId
       value: C03
       objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사·기술
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13264,7 +13309,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Research
+  m_text: 연구 트랙
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -13358,7 +13403,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: M01
+      value: 정예 군비 증강
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -13443,6 +13488,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: M01
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -13753,7 +13802,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: M03
+      value: 대규모 군비 증강
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -13838,6 +13887,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: M03
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14148,7 +14201,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: M02
+      value: 일반 군비 증강
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -14234,6 +14287,10 @@ PrefabInstance:
       propertyPath: actionId
       value: M02
       objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -14269,7 +14326,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: E02
+      value: 생산 시설 확충2
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -14354,6 +14411,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: E02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14898,7 +14959,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: A01
+      value: 임시 증원
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -14983,6 +15044,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: A01
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 군사
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -16196,7 +16261,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3443944117633760052, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_text
-      value: Choose a technology
+      value: 기술 선택
       objectReference: {fileID: 0}
     - target: {fileID: 6301953738148544390, guid: 7330249d4b7b2c4419862dbf1c307f9b, type: 3}
       propertyPath: m_Pivot.x
@@ -16744,7 +16809,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: S01
+      value: 거래소 인수
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -16830,6 +16895,10 @@ PrefabInstance:
       propertyPath: actionId
       value: S01
       objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -16908,7 +16977,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Confirm turn
+  m_text: 차례 확정
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -17459,7 +17528,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: C01
+      value: 국가 개발 계획
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -17544,6 +17613,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: C01
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제·정치
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -18204,7 +18277,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Round 1
+  m_text: 라운드 1
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -18231,8 +18304,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 31
-  m_fontSizeBase: 31
+  m_fontSize: 26
+  m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -18863,7 +18936,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Reset turn
+  m_text: 차례 초기화
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -19094,7 +19167,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: A02
+      value: 국가 재정 확보
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -19179,6 +19252,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: A02
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -19351,7 +19428,7 @@ GameObject:
   - component: {fileID: 1725519280}
   - component: {fileID: 1725519279}
   m_Layer: 0
-  m_Name: Reset
+  m_Name: ResetTurn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -19370,12 +19447,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1687208444}
-  m_Father: {fileID: 7039055812204710001}
+  m_Father: {fileID: 7039055812204710011}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -225, y: 67}
-  m_SizeDelta: {x: 193, y: 63}
+  m_AnchoredPosition: {x: -166, y: 0}
+  m_SizeDelta: {x: 154, y: 40}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &1725519279
 MonoBehaviour:
@@ -20496,7 +20573,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Buy influence
+  m_text: 영향력 구매
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -21944,7 +22021,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Close
+  m_text: 닫기
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -22218,7 +22295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Special actions
+  m_text: 특수 행동
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -22737,7 +22814,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: P01
+      value: 대국민 정책
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -22822,6 +22899,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: P01
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 정치
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -23605,7 +23686,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: R03
+      value: 집중 연구
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -23690,6 +23771,10 @@ PrefabInstance:
     - target: {fileID: 8287976686904784253, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: actionId
       value: R03
+      objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 기술
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -23984,7 +24069,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: E01
+      value: 생산 시설 확충
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -24070,6 +24155,10 @@ PrefabInstance:
       propertyPath: actionId
       value: E01
       objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -24105,7 +24194,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1624090433105835334, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_text
-      value: E03
+      value: 에너지 시설 확충
       objectReference: {fileID: 0}
     - target: {fileID: 1704091521170942271, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
       propertyPath: m_Pivot.x
@@ -24191,6 +24280,10 @@ PrefabInstance:
       propertyPath: actionId
       value: E03
       objectReference: {fileID: 0}
+    - target: {fileID: 610000000000000003, guid: 0a810c8ab98ee6c4899080fb71f223ca, type: 3}
+      propertyPath: m_text
+      value: 경제
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -24228,6 +24321,43 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!1 &7039055812204710010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7039055812204710011}
+  m_Layer: 5
+  m_Name: TurnControls
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &7039055812204710011
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7039055812204710010}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1725519278}
+  - {fileID: 271022404}
+  m_Father: {fileID: 994846507}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: -30, y: 184}
+  m_SizeDelta: {x: 320, y: 40}
+  m_Pivot: {x: 1, y: 0}
 --- !u!224 &7039055812204710001
 RectTransform:
   m_ObjectHideFlags: 0
@@ -24244,8 +24374,6 @@ RectTransform:
   - {fileID: 576725428}
   - {fileID: 330700722}
   - {fileID: 1561580701}
-  - {fileID: 1725519278}
-  - {fileID: 271022404}
   - {fileID: 1815948663}
   - {fileID: 710000041}
   - {fileID: 710001001}
@@ -24452,7 +24580,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Acquire exchange
+  m_text: 거래소 인수 실행
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -24710,7 +24838,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Declare war
+  m_text: 세계대전 선포 실행
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -24847,7 +24975,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Military victory
+  m_text: 게임 결과
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -25024,7 +25152,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Agenda
+  m_text: 안건
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -25161,7 +25289,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Influence
+  m_text: 영향력
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -25411,7 +25539,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Yes
+  m_text: 찬성
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -25669,7 +25797,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: No
+  m_text: 반대
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -26242,7 +26370,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Confirm research
+  m_text: 연구 확정
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -26436,7 +26564,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Industry
+  m_text: 산업 단계
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -26686,7 +26814,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Advance industry
+  m_text: 산업 발전
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -26944,7 +27072,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Pass
+  m_text: 패스
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -27127,7 +27255,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Military upkeep
+  m_text: 군사 유지비
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -27377,7 +27505,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Less gold coverage
+  m_text: 골드 충당 줄이기
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
@@ -27635,7 +27763,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: More gold coverage
+  m_text: 골드 충당 늘리기
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}

@@ -20,6 +20,7 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private GameObject normalBoard, specialBoard, overlay, orderPopup, purchasePopup, technologyPopup;
         [SerializeField] private CanvasGroup mainInput;
         [SerializeField] private Button normalTab, specialTab, exchangeOpen, purchaseClose, buyOil, buyInfluence;
+        [SerializeField] private Graphic normalTabSelection, specialTabSelection, resultBackdrop;
         [SerializeField] private Button reset, confirm, orderReset, orderConfirm, technologyReset;
         [SerializeField] private Button activateExchange, declareWar;
         [SerializeField] private TMP_Text exchangeActivationLabel, declarationLabel, militaryResult, boardNotice, orderHeading;
@@ -159,7 +160,14 @@ namespace StrategyBoardGame.Presentation
             if (overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
+            RenderBoardSelection();
             RenderBoardNotice(port.Public);
+        }
+
+        private void RenderBoardSelection()
+        {
+            normalTabSelection.enabled = normalBoard.activeSelf && normalTab.interactable;
+            specialTabSelection.enabled = specialBoard.activeSelf && specialTab.interactable;
         }
 
         private void ShowPurchase(bool open)
@@ -292,8 +300,13 @@ namespace StrategyBoardGame.Presentation
             active = next;
             var published = port.Public;
             var state = active?.Preview ?? published;
-            hud.text = $"라운드 {state.Round}   |   {GameScreenText.Phase(state.Phase)}   |   행동국 {GameScreenText.Country(state.Actor)}\n" +
-                "행동순서   " + string.Join("  /  ", published.Order.Select((id, i) => $"{i + 1} {GameScreenText.Country(id)}"));
+            hud.text = $"<b>라운드 {state.Round}</b>   ·   {GameScreenText.Phase(state.Phase)}   ·   " +
+                $"행동국 {GameScreenText.Country(state.Actor)}\n" +
+                "행동순서   " + string.Join("    ", published.Order.Select((id, i) =>
+                {
+                    string seat = $"{i + 1} {GameScreenText.Country(id)}";
+                    return id == state.Actor ? $"<color=#FFDEA1><b>{seat}</b></color>" : seat;
+                }));
             bool showAgenda = state.Phase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch;
             bool showIndustry = state.Phase == MatchPhase.Industry;
             bool settlement = state.Phase == MatchPhase.MilitaryMaintenance;
@@ -315,7 +328,7 @@ namespace StrategyBoardGame.Presentation
                 if (chosen.Length > 0) status.text = $"기술 선택 · {string.Join(" / ", chosen)} · 차례 확정 전";
             }
             string ownerToken = GameScreenText.CountryToken(exchange, state.ExchangeOwner);
-            exchange.text = $"거래소\n적립금 {GameScreenText.Icon(exchange, "icon_resource_gold")} {state.Fund}G\n" +
+            exchange.text = $"<b>거래소</b>\n적립금  {GameScreenText.Icon(exchange, "icon_resource_gold")} {state.Fund}G\n" +
                 $"소유국 {ownerToken} {GameScreenText.Country(state.ExchangeOwner, "없음")}";
             RenderResult(published);
             bool showPhasePanel = showAgenda || showIndustry || settlement;
@@ -331,6 +344,7 @@ namespace StrategyBoardGame.Presentation
             }
             if (state.Phase == MatchPhase.Development && !normalBoard.activeSelf && !specialBoard.activeSelf)
                 normalBoard.SetActive(true);
+            RenderBoardSelection();
             if (settlement) RenderMaintenance(state);
             if (showAgenda) RenderAgenda(published);
             if (showIndustry) RenderIndustry(state);
@@ -342,10 +356,13 @@ namespace StrategyBoardGame.Presentation
                 var player = state.Seats[i];
                 var label = profiles[i];
                 string Icon(string name, string fallback = "") => GameScreenText.Icon(label, "icon_" + name, fallback);
-                label.text = $"{GameScreenText.CountryToken(label, player.Id)} {player.Id}국   {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점\n" +
-                    $"보유  {Icon("resource_gold", "골드")} {player.Gold}  {Icon("resource_oil", "원유")} {player.Oil}  {Icon("resource_influence", "영향력")} {player.Influence}\n" +
-                    $"생산  {Icon("production_gold", "골드")} +{player.GoldProduction}  {Icon("production_oil", "원유")} +{player.OilProduction}\n" +
-                    $"{Icon("worker", "일꾼")} {player.AvailableWorkers}기  {Icon("stat_approval", "지지율")} {player.Support}%  {Icon("stat_military", "군사력")} {player.Military}";
+                string Resource(string name, string fallback, int value) => $"<nobr>{Icon(name, fallback)}{value}</nobr>";
+                string turn = state.Actor != player.Id ? "" : active != null ? "내 차례" : "행동국";
+                label.text = $"<b>{GameScreenText.Country(player.Id)}  {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점</b>" +
+                    $"  <color=#FFDEA1>{turn}</color>\n" +
+                    $"{Resource("resource_gold", "골드 ", player.Gold)}  {Resource("resource_oil", "원유 ", player.Oil)}  {Resource("resource_influence", "영향력 ", player.Influence)}\n" +
+                    $"<color=#C1D2EC>생산</color>  {Icon("production_gold", "골드")}+{player.GoldProduction}  {Icon("production_oil", "원유")}+{player.OilProduction}\n" +
+                    $"{Icon("worker", "일꾼")}{player.AvailableWorkers}기  {Icon("stat_approval", "지지율")}{player.Support}%  {Icon("stat_military", "군사력")}{player.Military}";
             }
             foreach (var slot in slots)
             {
@@ -421,7 +438,7 @@ namespace StrategyBoardGame.Presentation
                 publicVotes.TryGetValue(id, out var vote)
                     ? $"{id}국 {GameScreenText.Vote(vote.Side)} {vote.Amount}표 확정"
                     : $"{id}국 {(state.Actor == id ? "투표 중" : "대기")}"));
-            agendaSummary.text = $"{DisplayName(card.Id)}   |   의장 {state.Chair}국\n" +
+            agendaSummary.text = $"<b>{DisplayName(card.Id)}</b>   ·   의장 {state.Chair}국\n" +
                 (state.AgendaOutcome.HasValue ? "" : $"현재 투표국 {state.Actor}국\n") +
                 "투표 순서   " + string.Join(" → ", state.VoteOrder.Select(id => GameScreenText.Country(id))) +
                 $"\n{votes}\n찬성 {state.YesVotes}표   |   반대 {state.NoVotes}표" +
@@ -518,6 +535,7 @@ namespace StrategyBoardGame.Presentation
         private void RenderResult(PublicSnapshot state)
         {
             var result = state.Result;
+            resultBackdrop.enabled = result != null;
             militaryResult.gameObject.SetActive(result != null);
             if (result == null) return;
 
@@ -533,7 +551,7 @@ namespace StrategyBoardGame.Presentation
             victoryArtwork.sprite = result.Kind == VictoryKind.Military ? militaryVictoryArtwork : pointsVictoryArtwork;
             victoryArtwork.enabled = victoryArtwork.sprite != null;
             string summary = result.Kind == VictoryKind.Military ? "선포 확정 시점의 승점 · 군사 즉시 승리 순위" : "최종 정산 후 승점 · 최종 순위";
-            militaryResult.text = $"{VictoryTitle(result.Kind)} · 승리국 {GameScreenText.Country(result.Winner)}\n{summary}\n\n" +
+            militaryResult.text = $"<b>{VictoryTitle(result.Kind)} · 승리국 {GameScreenText.Country(result.Winner)}</b>\n{summary}\n\n" +
                 string.Join("\n\n", result.Ranking.Select((id, index) =>
                 {
                     var player = state.Seats.Single(seat => seat.Id == id);
@@ -606,7 +624,7 @@ namespace StrategyBoardGame.Presentation
                     if (!visible) continue;
                     var tile = rules.Technologies.Single(definition => definition.Id == active.TechnologyChoices[i]);
                     tileOptions[i].interactable = visible;
-                    tileCaptions[i].text = $"{DisplayName(tile.Id)} · 기술 {tile.Tier}단계\n" +
+                    tileCaptions[i].text = $"{DisplayName(tile.Id)} · <b>기술 {tile.Tier}단계</b>\n" +
                         string.Join("\n", tile.Effects.Select(GameScreenText.TechnologyEffect));
                     var art = information.TechnologyArtwork(tile.Id);
                     tileArtwork[i].sprite = art;

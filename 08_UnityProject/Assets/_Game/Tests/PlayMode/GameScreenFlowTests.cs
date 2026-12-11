@@ -57,6 +57,101 @@ namespace StrategyBoardGame.Tests.PlayMode
             AssertHangulMeshesUse(fallback);
         }
 
+        [UnityTest]
+        public IEnumerator BoardPolishKeepsTitlesAndSharedTrackTokensInsideTheirLabels()
+        {
+            yield return LoadManualGame();
+            foreach (string track in new[] { "Research 0", "Industry 0" })
+            {
+                var seats = Find<RectTransform>(track).GetComponentsInChildren<TMP_Text>()
+                    .Single(label => label.name == "Seats");
+                seats.ForceMeshUpdate();
+                var tokens = seats.textInfo.characterInfo.Take(seats.textInfo.characterCount)
+                    .Where(character => character.isVisible && character.elementType == TMP_TextElementType.Sprite)
+                    .ToArray();
+                Assert.That(tokens.Select(token => ((TMP_SpriteCharacter)token.textElement).name).Distinct().Count(),
+                    Is.EqualTo(4), track);
+                Assert.That(tokens.All(token => token.topRight.x - token.bottomLeft.x >= 18), Is.True, track);
+                AssertTextFits(seats, 1);
+            }
+
+            for (int order = 1; order <= 4; order++)
+            {
+                Click("Order " + order);
+                Click("Confirm order");
+            }
+            foreach (string menu in new[] { "Normal menu", "Special menu" })
+            {
+                Click(menu);
+                foreach (var slot in Object.FindObjectsByType<ActionSlotView>())
+                {
+                    AssertTextFits(slot.Caption, 1);
+                    foreach (var label in slot.GetComponentsInChildren<TMP_Text>().Where(label => label != slot.Caption))
+                        AssertTextFits(label, 1);
+                    if (slot.Button.interactable)
+                        Assert.That(slot.Availability.text, Does.Not.Contain("선택 가능"));
+                }
+            }
+
+            foreach (string name in new[] { "ResetTurn", "ConfirmTurn" })
+                AssertTextFits(Find<Button>(name).GetComponentInChildren<TMP_Text>(), 1);
+        }
+
+        [UnityTest]
+        public IEnumerator ProfilePolishFitsMaximumResourceAmountsAndLargeScores()
+        {
+            var original = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset");
+            var testRules = Object.Instantiate(original);
+            try
+            {
+                using var serialized = new UnityEditor.SerializedObject(testRules);
+                var starting = serialized.FindProperty("starting");
+                foreach (string field in new[] { "gold", "oil", "influence", "military" })
+                    starting.FindPropertyRelative(field).intValue = int.MaxValue;
+                starting.FindPropertyRelative("goldProduction").intValue = 0;
+                starting.FindPropertyRelative("oilProduction").intValue = 0;
+                starting.FindPropertyRelative("victoryPoints").intValue = 245;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                yield return LoadGame(bootstrap =>
+                {
+                    SetBootstrapField(bootstrap, "editorManualSeats", true);
+                    SetBootstrapField(bootstrap, "ruleset", testRules);
+                });
+
+                foreach (var profile in new[] { "Profile A", "Profile B", "Profile C", "Profile D" })
+                {
+                    var label = Find<RectTransform>(profile).GetComponentInChildren<TMP_Text>();
+                    Assert.That(label.text.Split(int.MaxValue.ToString()).Length - 1, Is.EqualTo(4));
+                    Assert.That(label.text, Does.Contain("245점"));
+                    AssertTextFits(label, 5);
+                }
+            }
+            finally
+            {
+                Object.Destroy(testRules);
+            }
+        }
+
+        private static void AssertTextFits(TMP_Text label, int maxLines)
+        {
+            if (string.IsNullOrWhiteSpace(label.text)) return;
+            Canvas.ForceUpdateCanvases();
+            label.ForceMeshUpdate();
+            Assert.That(label.textInfo.lineCount, Is.LessThanOrEqualTo(maxLines),
+                $"{label.transform.parent.name}/{label.name} · {label.text}");
+            var bounds = label.rectTransform.rect;
+            foreach (var glyph in label.textInfo.characterInfo.Take(label.textInfo.characterCount)
+                         .Where(character => character.isVisible))
+            {
+                const float paddingTolerance = 1f;
+                Assert.That(glyph.bottomLeft.x, Is.GreaterThanOrEqualTo(bounds.xMin - paddingTolerance), label.text);
+                Assert.That(glyph.topRight.x, Is.LessThanOrEqualTo(bounds.xMax + paddingTolerance), label.text);
+                Assert.That(glyph.bottomLeft.y, Is.GreaterThanOrEqualTo(bounds.yMin - paddingTolerance), label.text);
+                Assert.That(glyph.topRight.y, Is.LessThanOrEqualTo(bounds.yMax + paddingTolerance), label.text);
+            }
+        }
+
         private static void AssertHangulMeshesUse(TMP_FontAsset fallback)
         {
             static bool IsHangul(char value) => value is >= '\uAC00' and <= '\uD7A3';

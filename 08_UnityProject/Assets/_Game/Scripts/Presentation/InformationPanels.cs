@@ -141,7 +141,7 @@ namespace StrategyBoardGame.Presentation
                 var owner = snapshot.Tiles[technology.Id];
                 bool final = technology.Tier == finalReward.Effect.Amount;
                 string eligibility = final ? $"{technology.Tier}단계 · 연구 {finalReward.Position} 최초 도달"
-                    : $"{technology.Tier}단계 연구 보상 · 국가당 1종";
+                    : $"기술 {technology.Tier}단계 · 국가당 1종";
                 string ownership = owner == null ? "미선점" : $"획득국 {GameScreenText.Country(owner)} · 독점";
                 card.Caption.text = $"<b>{displayName(technology.Id)}</b>\n{eligibility}\n" +
                     string.Join(" · ", technology.Effects.Select(GameScreenText.TechnologyEffect)) + $"\n{ownership}";

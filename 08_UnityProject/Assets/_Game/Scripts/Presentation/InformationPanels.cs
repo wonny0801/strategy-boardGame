@@ -15,9 +15,11 @@ namespace StrategyBoardGame.Presentation
         {
             [SerializeField] private string technologyId;
             [SerializeField] private TMP_Text caption;
+            [SerializeField] private Sprite selectionArtwork;
 
             internal string TechnologyId => technologyId;
             internal TMP_Text Caption => caption;
+            internal Sprite SelectionArtwork => selectionArtwork;
         }
 
         [SerializeField] private Button[] openButtons;
@@ -34,6 +36,8 @@ namespace StrategyBoardGame.Presentation
         private Func<string, string> scoreSource;
 
         internal bool IsOpen => page >= 0;
+
+        internal Sprite TechnologyArtwork(string id) => technologies.Single(card => card.TechnologyId == id).SelectionArtwork;
 
         internal void Initialize(RuleSet definition, Func<string, string> name, Func<string, string> source,
             Action<int> open, Action close)
@@ -138,7 +142,7 @@ namespace StrategyBoardGame.Presentation
                 bool final = technology.Tier == finalReward.Effect.Amount;
                 string eligibility = final ? $"{technology.Tier}단계 · 연구 {finalReward.Position} 최초 도달"
                     : $"{technology.Tier}단계 연구 보상 · 국가당 1종";
-                string ownership = owner == null ? "미선점 · 획득 가능" : $"획득국 {GameScreenText.Country(owner)} · 독점";
+                string ownership = owner == null ? "미선점" : $"획득국 {GameScreenText.Country(owner)} · 독점";
                 card.Caption.text = $"<b>{displayName(technology.Id)}</b>\n{eligibility}\n" +
                     string.Join(" · ", technology.Effects.Select(GameScreenText.TechnologyEffect)) + $"\n{ownership}";
                 if (final)

@@ -22,14 +22,17 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private Button normalTab, specialTab, exchangeOpen, purchaseClose, buyOil, buyInfluence;
         [SerializeField] private Button reset, confirm, orderReset, orderConfirm, technologyReset;
         [SerializeField] private Button activateExchange, declareWar;
-        [SerializeField] private TMP_Text exchangeActivationLabel, declarationLabel, militaryResult;
+        [SerializeField] private TMP_Text exchangeActivationLabel, declarationLabel, militaryResult, boardNotice, orderHeading;
+        [SerializeField] private Image winnerPortrait, victoryArtwork;
+        [SerializeField] private Sprite portraitA, portraitB, portraitC, portraitD, pointsVictoryArtwork, militaryVictoryArtwork;
         [SerializeField] private Button[] orderOptions, tileOptions;
         [SerializeField] private TMP_Text[] orderCaptions, tileCaptions;
+        [SerializeField] private Image[] tileArtwork;
         [SerializeField] private TMP_InputField quantity;
         [SerializeField] private GameObject agendaPanel;
-        [SerializeField] private TMP_Text agendaSummary, voteDraft, technologyTitle;
+        [SerializeField] private TMP_Text agendaSummary, agendaYesEffects, agendaNoEffects, voteDraft, technologyTitle;
         [SerializeField] private TMP_InputField voteQuantity;
-        [SerializeField] private Button voteYes, voteNo, researchConfirm;
+        [SerializeField] private Button voteYes, voteNo, researchConfirm, decreaseVote, increaseVote;
         [SerializeField] private GameObject industryPanel;
         [SerializeField] private TMP_Text industrySummary;
         [SerializeField] private Button advanceIndustry, passIndustry;
@@ -55,6 +58,10 @@ namespace StrategyBoardGame.Presentation
                 .SequenceEqual(rules.Actions.Select(action => action.Id).OrderBy(id => id)))
                 throw new InvalidOperationException("Action slot references are incomplete or duplicated.");
 
+            if (orderOptions.Length != rules.CountryCount || orderCaptions.Length != orderOptions.Length ||
+                tileCaptions.Length != tileOptions.Length || tileArtwork.Length != tileOptions.Length)
+                throw new InvalidOperationException("Saved phase controls are incomplete.");
+
             foreach (var slot in slots)
                 slot.Button.onClick.AddListener(() => Submit(Move.Place, target: slot.ActionId));
             normalTab.onClick.AddListener(() => ShowBoard(false));
@@ -64,15 +71,17 @@ namespace StrategyBoardGame.Presentation
             declareWar.onClick.AddListener(() => Submit(Move.ActivateSpecial, target: "S02"));
             purchaseClose.onClick.AddListener(() => ShowPurchase(false));
             foreach (var clear in new[] { reset, orderReset, technologyReset })
-                clear.onClick.AddListener(() => Submit(Move.Reset));
+                clear.onClick.AddListener(() => SubmitFromButton(clear, Move.Reset));
             foreach (var save in new[] { confirm, orderConfirm, researchConfirm })
-                save.onClick.AddListener(() => Submit(Move.Confirm));
+                save.onClick.AddListener(() => SubmitFromButton(save, Move.Confirm));
             advanceIndustry.onClick.AddListener(() => SelectIndustry(Move.AdvanceIndustry));
             passIndustry.onClick.AddListener(() => SelectIndustry(Move.PassIndustry));
             decreaseMaintenance.onClick.AddListener(() => AdjustMaintenance(-1));
             increaseMaintenance.onClick.AddListener(() => AdjustMaintenance(1));
             voteYes.onClick.AddListener(() => SelectVote(Move.VoteYes));
             voteNo.onClick.AddListener(() => SelectVote(Move.VoteNo));
+            decreaseVote.onClick.AddListener(() => AdjustVote(-1));
+            increaseVote.onClick.AddListener(() => AdjustVote(1));
             voteQuantity.onValueChanged.AddListener(_ =>
             {
                 if (active?.PendingVote is VoteSide side)
@@ -150,6 +159,7 @@ namespace StrategyBoardGame.Presentation
             if (overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
+            RenderBoardNotice(port.Public);
         }
 
         private void ShowPurchase(bool open)
@@ -178,7 +188,15 @@ namespace StrategyBoardGame.Presentation
         private bool IsVoting => active?.Preview.Phase == MatchPhase.AgendaVoting;
 
         private bool TryVoteAmount(out int amount) => int.TryParse(voteQuantity.text, out amount) &&
-            amount >= 0 && amount <= active.Preview.Seats.Single(player => player.Id == active.Preview.Actor).Influence;
+            amount >= 0 && amount <= active?.MaximumVoteAmount;
+
+        private void AdjustVote(int delta)
+        {
+            if (!IsVoting || overlay.activeSelf || !TryVoteAmount(out int amount)) return;
+            long next = (long)amount + delta;
+            if (next >= 0 && next <= active.MaximumVoteAmount)
+                voteQuantity.text = next.ToString();
+        }
 
         private void SelectVote(Move move)
         {
@@ -224,6 +242,11 @@ namespace StrategyBoardGame.Presentation
                 (valid ? $"수량 {amount}개 · 총 {(long)price * amount}G" : "수량과 총 비용 · —");
         }
 
+        private void SubmitFromButton(Button button, Move move)
+        {
+            if (button.isActiveAndEnabled && button.IsInteractable()) Submit(move);
+        }
+
         private Command Make(Move move, int amount = 0, string target = null)
             => new Command(active.MatchId, active.Preview.Actor, active.Turn, active.Token, Guid.NewGuid(),
                 move, amount, target, move == Move.ChooseTechnology ? active.ChoiceId : Guid.Empty);
@@ -232,6 +255,7 @@ namespace StrategyBoardGame.Presentation
         {
             if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
+            if (move == Move.ActivateSpecial && (overlay.activeSelf || !specialBoard.activeInHierarchy)) return;
             if (move == Move.Place)
             {
                 var slot = slots.FirstOrDefault(view => view.ActionId == target);
@@ -262,49 +286,43 @@ namespace StrategyBoardGame.Presentation
                 mainInput.interactable = false;
                 return;
             }
-            active = port.Active;
-            var state = active?.Preview ?? port.Public;
+            var next = port.Active;
+            if (next?.MaximumVoteAmount != null && (active?.Turn != next.Turn || active?.MatchId != next.MatchId))
+                voteQuantity.SetTextWithoutNotify(next.PendingVoteAmount.ToString());
+            active = next;
+            var published = port.Public;
+            var state = active?.Preview ?? published;
             hud.text = $"라운드 {state.Round}   |   {GameScreenText.Phase(state.Phase)}   |   행동국 {GameScreenText.Country(state.Actor)}\n" +
-                "행동순서   " + string.Join("  /  ", state.Order.Select(id => GameScreenText.Country(id)));
+                "행동순서   " + string.Join("  /  ", published.Order.Select((id, i) => $"{i + 1} {GameScreenText.Country(id)}"));
             bool showAgenda = state.Phase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch;
             bool showIndustry = state.Phase == MatchPhase.Industry;
             bool settlement = state.Phase == MatchPhase.MilitaryMaintenance;
             bool pendingVictory = active?.MilitaryVictoryPending == true;
-            var result = state.Result;
-            string victory = result?.Kind == VictoryKind.Military ? "군사 즉시 승리" : "승점 승리";
-            status.text = result != null ? $"{victory} · {result.Winner}"
+            var result = published.Result;
+            status.text = result != null ? $"{VictoryTitle(result.Kind)} · {GameScreenText.Country(result.Winner)}"
                 : aiFailure != null ? $"AI 진행 오류 · {state.Actor}국 · {GameScreenText.Phase(state.Phase)} · 자동 진행 중단 (AI-01)"
-                : (pendingVictory ? "승리 예정 · 차례를 확정하거나 초기화하세요."
-                : aiMatch && state.Actor != null ? (active == null
-                    ? $"AI 차례 · {state.Actor}국 · 진행 중" : $"내 차례 · {state.Actor}국")
-                : settlement ? $"군사 유지비 정산 · {state.Actor}국"
-                : showIndustry ? $"산업 단계 · {state.Actor}국"
-                : state.Phase == MatchPhase.AgendaResearch ? $"의무 연구 · {state.Actor}국"
-                : active == null ? "현재 행동국의 차례를 기다리는 중" : "");
-            exchange.text = $"거래소\n적립금 {state.Fund}G   |   소유국 {GameScreenText.Country(state.ExchangeOwner, "없음")}";
-            militaryResult.gameObject.SetActive(result != null);
-            if (result != null)
+                : pendingVictory ? "승리 예정 · 차례 확정 시 게임이 종료됩니다."
+                : active == null ? $"{(aiMatch ? "AI 차례" : "상대국 차례")} · {GameScreenText.Country(state.Actor)} · 진행 중"
+                : showIndustry ? $"산업 단계 · {state.Actor}국 · 선택 후 차례를 확정하세요."
+                : settlement ? $"군사 유지비 정산 · {state.Actor}국 · 납부 내용을 확인하고 차례를 확정하세요."
+                : state.Phase == MatchPhase.AgendaResearch ? $"필수 선택 진행 중 · 의무 연구 · {state.Actor}국"
+                : showAgenda ? $"내 차례 · {state.Actor}국 · 투표 선택 후 차례를 확정하세요."
+                : $"내 차례 · {state.Actor}국";
+            if (active != null && state.Phase == MatchPhase.Development && !pendingVictory)
             {
-                normalBoard.SetActive(false);
-                specialBoard.SetActive(false);
-                militaryResult.text = $"{victory} · 승리국 {result.Winner}\n\n" +
-                    string.Join("\n\n", result.Ranking.Select((id, index) =>
-                {
-                    var player = state.Seats.Single(seat => seat.Id == id);
-                    string ledger = string.Join(" · ", player.VictoryPointsBySource.Where(entry => entry.Value != 0)
-                        .Select(entry => $"{ScoreSource(entry.Key)} {entry.Value}"));
-                    return $"{index + 1}. {id}   |   군사력 {player.Military}   연구 {player.Research}   산업 {player.Industry}\n" +
-                        $"지지율 {player.Support}%   |   골드 {player.Gold} (+{player.GoldProduction})   원유 {player.Oil} (+{player.OilProduction})\n" +
-                        $"승점 {player.VictoryPoints}" + (ledger.Length == 0 ? "" : $"   |   {ledger}");
-                }));
+                var chosen = state.Tiles.Where(tile => tile.Value == state.Actor && published.Tiles[tile.Key] != tile.Value)
+                    .Select(tile => DisplayName(tile.Key)).ToArray();
+                if (chosen.Length > 0) status.text = $"기술 선택 · {string.Join(" / ", chosen)} · 차례 확정 전";
             }
+            exchange.text = $"거래소\n적립금 {state.Fund}G   |   소유국 {GameScreenText.Country(state.ExchangeOwner, "없음")}";
+            RenderResult(published);
             bool showPhasePanel = showAgenda || showIndustry || settlement;
             normalTab.interactable = result == null && !pendingVictory && !showPhasePanel;
             specialTab.interactable = normalTab.interactable;
             agendaPanel.SetActive(showAgenda);
             industryPanel.SetActive(showIndustry);
             maintenancePanel.SetActive(settlement);
-            if (showPhasePanel)
+            if (showPhasePanel || result != null)
             {
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
@@ -312,9 +330,10 @@ namespace StrategyBoardGame.Presentation
             if (state.Phase == MatchPhase.Development && !normalBoard.activeSelf && !specialBoard.activeSelf)
                 normalBoard.SetActive(true);
             if (settlement) RenderMaintenance(state);
-            if (showAgenda) RenderAgenda(state);
+            if (showAgenda) RenderAgenda(published);
             if (showIndustry) RenderIndustry(state);
-            RenderSpecialActions();
+            RenderSpecialActions(state);
+            RenderBoardNotice(published);
             progressTracks.Render(state);
             for (int i = 0; i < profiles.Length; i++)
             {
@@ -341,16 +360,17 @@ namespace StrategyBoardGame.Presentation
         private void RenderMaintenance(PublicSnapshot state)
         {
             var player = state.Seats.Single(seat => seat.Id == state.Actor);
-            maintenanceSummary.text = $"군사 유지비 정산 · {state.Actor}국\n보유 원유 {player.Oil}   |   보유 골드 {player.Gold}";
+            maintenanceSummary.text = $"군사 유지비 정산 · {state.Actor}국\n현재 군사력 {player.Military}\n" +
+                $"보유 원유 {player.Oil}   |   보유 골드 {player.Gold}";
             decreaseMaintenance.interactable = false;
             increaseMaintenance.interactable = false;
             if (active?.SettlementPayment is not MilitaryMaintenance payment) return;
 
             decreaseMaintenance.interactable = payment.OilCoveredByGold > 0;
             increaseMaintenance.interactable = payment.OilCoveredByGold < active.MaximumMaintenanceCoverage;
-            maintenanceSummary.text += $"\n필요 원유 {payment.RequiredOil}   |   골드로 충당할 원유 {payment.OilCoveredByGold} / {active.MaximumMaintenanceCoverage}\n" +
-                $"지출 원유 {payment.OilSpent} + 골드 {payment.GoldSpent}   |   적립금 +{payment.FundAdded}G\n" +
-                $"군사력 {player.Military} → {payment.MilitaryAfter}";
+            maintenanceSummary.text += $"\n\n필요 원유 {payment.RequiredOil}   |   골드로 충당할 원유 {payment.OilCoveredByGold} / {active.MaximumMaintenanceCoverage}\n" +
+                $"예상 지출 원유 {payment.OilSpent} + 골드 {payment.GoldSpent}   |   거래소 적립금 +{payment.FundAdded}G\n" +
+                $"정산 후 예상 군사력 {player.Military} → {payment.MilitaryAfter}";
         }
 
         private void RenderIndustry(PublicSnapshot state)
@@ -358,64 +378,71 @@ namespace StrategyBoardGame.Presentation
             var advance = active?.Industry;
             advanceIndustry.interactable = advance != null && advance.AdvanceFailure == null;
             passIndustry.interactable = advance?.CanPass == true;
-            int stage = state.Seats.Single(player => player.Id == state.Actor).Industry;
-            industrySummary.text = $"산업 차례 · {state.Actor}국\n현재 단계 {stage}";
+            var player = state.Seats.Single(seat => seat.Id == state.Actor);
+            int committedStage = port.Public.Seats.Single(seat => seat.Id == state.Actor).Industry;
+            industrySummary.text = $"산업 차례 · {state.Actor}국\n현재 단계 {committedStage}\n" +
+                $"보유 자원 · {GameScreenText.Cost(new Cost(player.Gold, player.Oil, player.Influence), true)}";
             if (advance == null) return;
 
-            if (advance.NextStage is int nextStage)
+            if (advance.AdvancedThisRound)
+                industrySummary.text += $"\n\n발전 완료 · {advance.CurrentStage}단계 선택 · 차례 확정 전";
+            else
             {
-                var basic = advance.BaseCost;
-                var final = advance.FinalCost;
-                industrySummary.text += $"   |   다음 단계 {nextStage}\n\n" +
-                    $"기본 비용 · {GameScreenText.Cost(basic)}\n" +
-                    $"최종 비용 · {GameScreenText.Cost(final)}\n" +
-                    $"보상 · 골드 생산력 +{advance.GoldProductionReward} / 원유 생산력 +{advance.OilProductionReward} / 승점 +{advance.VictoryPointsReward}";
+                if (advance.NextStage is int nextStage)
+                {
+                    int discount = advance.BaseCost.Gold - advance.FinalCost.Gold;
+                    industrySummary.text += $"\n\n다음 단계 {nextStage}\n" +
+                        $"기본 비용 · {GameScreenText.Cost(advance.BaseCost)}\n" +
+                        $"적용 할인 · 골드 {discount}G   |   최종 비용 · {GameScreenText.Cost(advance.FinalCost, true)}\n" +
+                        $"보상 · 골드 생산력 +{advance.GoldProductionReward} / 원유 생산력 +{advance.OilProductionReward} / 승점 +{advance.VictoryPointsReward}";
+                }
+                industrySummary.text += "\n\n" + (advance.AdvanceFailure switch
+                {
+                    null => "발전 가능 · 선택 전",
+                    "IndustryPassed" => "패스 선택 · 차례 확정 전",
+                    _ => $"발전 불가 · {GameScreenText.Failure(advance.AdvanceFailure)}"
+                });
             }
-
-            industrySummary.text += "\n\n" + (advance.AdvanceFailure switch
-            {
-                null => "발전 가능",
-                "IndustryAlreadyAdvanced" => "발전 완료",
-                "IndustryPassed" => "패스 선택",
-                "IndustryMaximum" => "최고 단계 도달",
-                "InsufficientResources" => "자원 부족",
-                _ => "발전 불가"
-            });
         }
 
         private void RenderAgenda(PublicSnapshot state)
         {
             var card = rules.Agendas.Single(item => item.Id == state.AgendaId);
-            var outcome = state.AgendaOutcome switch
-            {
-                AgendaOutcome.Yes => "찬성 가결",
-                AgendaOutcome.No => "반대 가결",
-                AgendaOutcome.Void => "안건 무효 · 동률",
-                _ => $"투표 중 · {state.Actor}국"
-            };
-            agendaSummary.text = $"{DisplayName(card.Id)}\n의장 {state.Chair}국\n" +
-                $"찬성 · {GameScreenText.AgendaEffects(card.YesEffects)}\n반대 · {GameScreenText.AgendaEffects(card.NoEffects)}\n\n" +
-                "투표 순서   " + string.Join("  /  ", state.VoteOrder) + "\n" +
-                string.Join("   |   ", state.Votes.Select(vote => $"{vote.Country}  {GameScreenText.Vote(vote.Side)} {vote.Amount}")) +
-                $"\n찬성 {state.YesVotes}   /   반대 {state.NoVotes}\n{outcome}";
-            if (state.IndustryGoldDiscount > 0)
-                agendaSummary.text += $"\n이번 라운드 산업 발전 비용 · 골드 {state.IndustryGoldDiscount} 할인";
+            agendaYesEffects.text = $"찬성 시 효과\n{GameScreenText.AgendaEffects(card.YesEffects)}";
+            agendaNoEffects.text = $"반대 시 효과\n{GameScreenText.AgendaEffects(card.NoEffects)}";
+            var publicVotes = state.Votes.ToDictionary(vote => vote.Country);
+            string votes = string.Join("   |   ", state.VoteOrder.Select(id =>
+                publicVotes.TryGetValue(id, out var vote)
+                    ? $"{id}국 {GameScreenText.Vote(vote.Side)} {vote.Amount}표 확정"
+                    : $"{id}국 {(state.Actor == id ? "투표 중" : "대기")}"));
+            agendaSummary.text = $"{DisplayName(card.Id)}   |   의장 {state.Chair}국\n" +
+                (state.AgendaOutcome.HasValue ? "" : $"현재 투표국 {state.Actor}국\n") +
+                "투표 순서   " + string.Join(" → ", state.VoteOrder.Select(id => GameScreenText.Country(id))) +
+                $"\n{votes}\n찬성 {state.YesVotes}표   |   반대 {state.NoVotes}표" +
+                (state.AgendaOutcome is AgendaOutcome outcome ? $"\n{OutcomeText(outcome)}" : "");
             voteDraft.gameObject.SetActive(IsVoting);
             voteQuantity.gameObject.SetActive(IsVoting);
             voteYes.gameObject.SetActive(IsVoting);
             voteNo.gameObject.SetActive(IsVoting);
+            decreaseVote.gameObject.SetActive(IsVoting);
+            increaseVote.gameObject.SetActive(IsVoting);
         }
 
         private void RenderVoteControls()
         {
-            var influence = active.Preview.Seats.Single(player => player.Id == active.Preview.Actor).Influence;
+            int influence = active.MaximumVoteAmount.Value;
             bool valid = TryVoteAmount(out int amount);
             voteYes.interactable = valid;
             voteNo.interactable = valid;
-            confirm.interactable = valid && active.PendingVote.HasValue && amount == active.PendingVoteAmount;
-            voteDraft.text = !valid ? $"0~{influence} 사이의 정수를 입력하세요."
-                : !active.PendingVote.HasValue ? $"보유 영향력 {influence}   |   찬성 또는 반대를 선택하세요."
-                : $"선택 · {GameScreenText.Vote(active.PendingVote.Value)} {active.PendingVoteAmount}   |   남은 영향력 {influence - active.PendingVoteAmount}";
+            decreaseVote.interactable = valid && amount > 0;
+            increaseVote.interactable = valid && amount < influence;
+            confirm.interactable = valid && active.PendingVote.HasValue && amount == active.PendingVoteAmount &&
+                port.Check(Make(Move.Confirm)) == null;
+            string selection = active.PendingVote is VoteSide side
+                ? $"선택 · {GameScreenText.Vote(side)} {active.PendingVoteAmount}표 · 차례 확정 전"
+                : "찬성 또는 반대를 선택하세요.";
+            voteDraft.text = !valid ? $"보유 영향력 {influence}   |   0~{influence} 사이의 정수를 입력하세요."
+                : $"보유 영향력 {influence}   |   사용 예정 {amount}   |   {selection}";
         }
 
         private string DisplayName(string id) =>
@@ -430,19 +457,86 @@ namespace StrategyBoardGame.Presentation
             _ => DisplayName(source)
         };
 
-        private void RenderSpecialActions()
+        private void RenderSpecialActions(PublicSnapshot state)
         {
             var acquisition = rules.Actions.Single(action => action.Id == "S01").Special;
-            bool development = active?.Preview.Phase == MatchPhase.Development && !active.MilitaryVictoryPending;
+            var declaration = rules.Actions.Single(action => action.Id == "S02").Special;
+            bool development = active?.Preview.Phase == MatchPhase.Development && !active.MilitaryVictoryPending && active.ChoiceId == Guid.Empty;
             activateExchange.interactable = development && active.ExchangeActivationFailure == null;
             declareWar.interactable = development && active.DeclarationFailure == null;
-            string exchangeState = development ? GameScreenText.Failure(active.ExchangeActivationFailure) : "발동 불가";
-            exchangeActivationLabel.text = $"거래소 인수 실행\n{GameScreenText.Cost(acquisition.FixedCost)}\n{exchangeState}";
-            var cost = development ? active.Maintenance : default;
-            string declarationState = development ? GameScreenText.Failure(active.DeclarationFailure) : "발동 불가";
-            declarationLabel.text = development
-                ? $"세계대전 선포 실행\n유지비 원유 {cost.RequiredOil} · 지출 원유 {cost.OilSpent} + 골드 {cost.GoldForFullPayment}\n{declarationState}"
-                : $"세계대전 선포 실행\n{declarationState}";
+            string unavailable = active == null ? "상대국 진행 중" : "현재 발동 불가";
+            string exchangeState = development ? GameScreenText.Failure(active.ExchangeActivationFailure) : unavailable;
+            string declarationState = development ? GameScreenText.Failure(active.DeclarationFailure) : unavailable;
+            if (development && active.DeclarationFailure?.StartsWith("Requires ", StringComparison.Ordinal) == true)
+                declarationState = $"군사력 {declaration.MinimumMilitary} 미달";
+
+            exchangeActivationLabel.text = $"거래소 인수 실행 · {exchangeState}\n" +
+                $"예약국 {GameScreenText.Country(state.Slots["S01"], "없음")} · 본인 예약 및 거래소 미소유 상태\n" +
+                $"발동 비용 · {GameScreenText.Cost(acquisition.FixedCost)}\n{GameScreenText.Effect(acquisition.Effect)}";
+            var cost = active?.Maintenance;
+            string payment = cost is MilitaryMaintenance quote && development
+                ? $"유지비 원유 {quote.RequiredOil} · 발동 지출 원유 {quote.OilSpent} + 골드 {quote.GoldForFullPayment}"
+                : "발동 비용 · 군사 유지비 전액";
+            declarationLabel.text = $"세계대전 선포 실행 · {declarationState}\n" +
+                $"예약국 {GameScreenText.Country(state.Slots["S02"], "없음")} · 본인 예약 필요\n" +
+                $"군사력 {declaration.MinimumMilitary} 이상 · 상대국 합계 초과 · 유지비 전액 납부\n" +
+                $"{payment}\n차례 확정 시 {GameScreenText.Effect(declaration.Effect)}";
+        }
+
+        private static string OutcomeText(AgendaOutcome outcome) => outcome switch
+        {
+            AgendaOutcome.Yes => "찬성 가결",
+            AgendaOutcome.No => "반대 가결",
+            _ => "안건 무효 · 동률"
+        };
+
+        private void RenderBoardNotice(PublicSnapshot state)
+        {
+            boardNotice.text = "";
+            if (state.Result != null) return;
+            if (state.Phase == MatchPhase.Development && !specialBoard.activeSelf)
+            {
+                if (activateExchange.interactable && declareWar.interactable)
+                    boardNotice.text = "특수 행동 발동 가능 · 거래소 인수 / 세계대전 선포";
+                else if (activateExchange.interactable) boardNotice.text = "특수 행동 발동 가능 · 거래소 인수";
+                else if (declareWar.interactable) boardNotice.text = "특수 행동 발동 가능 · 세계대전 선포";
+            }
+            else if (state.Phase != MatchPhase.AgendaResearch && state.AgendaOutcome is AgendaOutcome outcome)
+                boardNotice.text = $"{DisplayName(state.AgendaId)} · {OutcomeText(outcome)}\n" +
+                    $"찬성 {state.YesVotes}표  |  반대 {state.NoVotes}표";
+        }
+
+        private static string VictoryTitle(VictoryKind kind) =>
+            kind == VictoryKind.Military ? "군사 즉시 승리" : "승점 승리";
+
+        private void RenderResult(PublicSnapshot state)
+        {
+            var result = state.Result;
+            militaryResult.gameObject.SetActive(result != null);
+            if (result == null) return;
+
+            winnerPortrait.sprite = result.Winner switch
+            {
+                "A" => portraitA,
+                "B" => portraitB,
+                "C" => portraitC,
+                "D" => portraitD,
+                _ => null
+            };
+            winnerPortrait.enabled = winnerPortrait.sprite != null;
+            victoryArtwork.sprite = result.Kind == VictoryKind.Military ? militaryVictoryArtwork : pointsVictoryArtwork;
+            victoryArtwork.enabled = victoryArtwork.sprite != null;
+            string summary = result.Kind == VictoryKind.Military ? "선포 확정 시점의 승점 · 군사 즉시 승리 순위" : "최종 정산 후 승점 · 최종 순위";
+            militaryResult.text = $"{VictoryTitle(result.Kind)} · 승리국 {GameScreenText.Country(result.Winner)}\n{summary}\n\n" +
+                string.Join("\n\n", result.Ranking.Select((id, index) =>
+                {
+                    var player = state.Seats.Single(seat => seat.Id == id);
+                    string ledger = string.Join(" · ", player.VictoryPointsBySource.Where(entry => entry.Value != 0)
+                        .Select(entry => $"{ScoreSource(entry.Key)} {entry.Value}"));
+                    return $"{index + 1}. {id}국   |   승점 {player.VictoryPoints}   |   군사력 {player.Military}   연구 {player.Research}   산업 {player.Industry}\n" +
+                        $"지지율 {player.Support}%   |   골드 {player.Gold} (+{player.GoldProduction})   원유 {player.Oil} (+{player.OilProduction})   영향력 {player.Influence}\n" +
+                        (ledger.Length == 0 ? "승점 획득 내역 없음" : $"승점 내역 · {ledger}");
+                }));
         }
 
         private void RenderPopups()
@@ -452,6 +546,8 @@ namespace StrategyBoardGame.Presentation
             bool technology = mandatory || (active != null && active.ChoiceId != Guid.Empty);
             bool purchase = purchaseOpen && active?.CanUseExchange == true;
             bool wasModal = overlay.activeSelf;
+            bool changedPopup = orderPopup.activeSelf != order || technologyPopup.activeSelf != technology ||
+                purchasePopup.activeSelf != purchase;
             bool informationAvailable = port != null && port.Public.Result == null;
             information.SetMenuInteractable(informationAvailable);
             if ((order || technology || purchase || !informationAvailable) && information.IsOpen)
@@ -464,16 +560,22 @@ namespace StrategyBoardGame.Presentation
             overlay.SetActive(modal);
             mainInput.interactable = !modal;
             mainInput.blocksRaycasts = !modal;
-            if (wasModal != modal && UnityEngine.EventSystems.EventSystem.current != null)
+            if ((wasModal != modal || changedPopup) && UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             if (order)
             {
                 orderConfirm.interactable = port.Check(Make(Move.Confirm)) == null;
+                orderReset.interactable = port.Check(Make(Move.Reset)) == null;
+                orderHeading.text = $"행동순서 선택 · {active.Preview.Actor}국\n" +
+                    (orderConfirm.interactable ? "미확정 선택 · 초기화 또는 확정 가능" : "확정 불가 · 행동순서를 선택하세요.");
                 for (int i = 0; i < orderOptions.Length; i++)
                 {
                     orderOptions[i].interactable = active.OrderChoices.Contains(i + 1);
                     string holder = active.Preview.Order[i];
-                    orderCaptions[i].text = holder == null ? $"{i+1}" : $"{i+1} · {holder}";
+                    string label = holder == active.Preview.Actor ? "내 선택 · 미확정"
+                        : holder != null ? $"{holder}국 선점 확정"
+                        : orderOptions[i].interactable ? "선택 가능" : "선택 불가";
+                    orderCaptions[i].text = $"{i + 1}순위\n{label}";
                 }
             }
             if (purchase)
@@ -486,19 +588,23 @@ namespace StrategyBoardGame.Presentation
             if (technology)
             {
                 researchConfirm.gameObject.SetActive(mandatory);
-                researchConfirm.interactable = mandatory && active.ChoiceId == Guid.Empty;
+                researchConfirm.interactable = mandatory && active.ChoiceId == Guid.Empty && port.Check(Make(Move.Confirm)) == null;
                 technologyTitle.text = mandatory
                     ? $"의무 연구 · {active.Preview.Actor}국 · " +
                         (active.ChoiceId == Guid.Empty ? "연구 확정" : "기술 선택")
-                    : "기술 선택";
+                    : $"필수 기술 선택 · {active.Preview.Actor}국";
                 for (int i = 0; i < tileOptions.Length; i++)
                 {
                     bool visible = i < active.TechnologyChoices.Count;
                     tileOptions[i].gameObject.SetActive(visible);
                     if (!visible) continue;
                     var tile = rules.Technologies.Single(definition => definition.Id == active.TechnologyChoices[i]);
-                    tileCaptions[i].text = DisplayName(tile.Id) + "\n" +
-                        string.Join(" · ", tile.Effects.Select(GameScreenText.TechnologyEffect));
+                    tileOptions[i].interactable = visible;
+                    tileCaptions[i].text = $"{DisplayName(tile.Id)} · 기술 {tile.Tier}단계\n" +
+                        string.Join("\n", tile.Effects.Select(GameScreenText.TechnologyEffect));
+                    var art = information.TechnologyArtwork(tile.Id);
+                    tileArtwork[i].sprite = art;
+                    tileArtwork[i].enabled = art != null;
                 }
             }
         }

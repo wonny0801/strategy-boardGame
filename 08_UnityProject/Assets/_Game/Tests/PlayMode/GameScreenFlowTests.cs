@@ -20,6 +20,57 @@ namespace StrategyBoardGame.Tests.PlayMode
     public sealed class GameScreenFlowTests
     {
         [UnityTest]
+        public IEnumerator SavedSceneRendersHangulWithPretendardFallback()
+        {
+            yield return LoadManualGame();
+            var fallback = TMP_Settings.fallbackFontAssets.Single(font =>
+                font.faceInfo.familyName == "Pretendard" && font.faceInfo.styleName == "Regular");
+            AssertHangulMeshesUse(fallback);
+
+            for (int order = 1; order <= 4; order++)
+            {
+                Click("Order " + order);
+                Click("Confirm order");
+            }
+            AssertHangulMeshesUse(fallback);
+
+            Click("Special menu");
+            AssertHangulMeshesUse(fallback);
+
+            Click("Purchase");
+            AssertHangulMeshesUse(fallback);
+        }
+
+        private static void AssertHangulMeshesUse(TMP_FontAsset fallback)
+        {
+            static bool IsHangul(char value) => value is >= '\uAC00' and <= '\uD7A3';
+
+            Canvas.ForceUpdateCanvases();
+            int checkedGlyphs = 0;
+            foreach (var label in Object.FindObjectsByType<TextMeshProUGUI>())
+            {
+                int expectedCount = label.text.Count(IsHangul);
+                if (!label.isActiveAndEnabled || expectedCount == 0) continue;
+
+                label.ForceMeshUpdate();
+                int renderedCount = 0;
+                for (int index = 0; index < label.textInfo.characterCount; index++)
+                {
+                    var rendered = label.textInfo.characterInfo[index];
+                    char expected = label.text[rendered.index];
+                    if (!IsHangul(expected)) continue;
+
+                    Assert.That(rendered.character, Is.EqualTo(expected), label.name);
+                    Assert.That(rendered.fontAsset, Is.SameAs(fallback), label.name);
+                    renderedCount++;
+                }
+                Assert.That(renderedCount, Is.EqualTo(expectedCount), label.name);
+                checkedGlyphs += renderedCount;
+            }
+            Assert.That(checkedGlyphs, Is.GreaterThan(20));
+        }
+
+        [UnityTest]
         public IEnumerator SavedSceneRunsOrderPurchasePlacementAndTechnologyReset()
         {
             yield return LoadManualGame();

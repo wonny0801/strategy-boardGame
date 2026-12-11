@@ -83,7 +83,7 @@ Game.unity
 - 인게임 HUD, 국가 프로필, 행동판, 거래소, 선택 화면, 상태 안내와 결과는 룰북 v0.3의 한글 용어를 사용한다. 행동·기술·안건 이름은 기존 정의 자산의 표시명을 사용하며, 내부 ID와 수치 참조는 유지한다.
 - 공용 행동 타일 프리팹은 행동명, 분야 텍스트 및 두 개의 Image 슬롯, 필요 일꾼, 비용, 효과, 점유국, 선택 상태를 각각 편집할 수 있게 저장한다. 분야 텍스트는 아이콘 준비 전에도 표시하며, 0인 비용 항목은 생략한다. 아이콘은 각 Image에 Source Image를 지정하고 컴포넌트를 활성화한다. 일반 20칸과 특수 메뉴 3칸은 기존 위치에서 한 판씩 전환한다.
 - 차례 초기화·확정은 화면 우하단의 `MainCanvas/MainInput/TurnControls`에 저장한다. `MainInput`의 모달 차단을 함께 적용하며, 기존 모달 내 초기화와 확정 조작도 유지한다.
-- 프로젝트의 Liberation Sans(OFL)에는 한글 글리프가 없다. 상업 이용 및 게임 배포 조건을 확인한 한글 폰트가 제공되면 TMP 폰트 에셋을 만든 뒤 `TMP Settings`의 Fallback Font Assets에 등록하고 글리프 및 줄바꿈을 확인한다.
+- [Pretendard Regular v1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9)의 원본 TTF로 동적 TMP SDF를 생성하고 `TMP Settings`의 Fallback Font Assets에 등록했다. 저작권 고지와 OFL 1.1 전문은 `Assets/StreamingAssets/ThirdPartyNotices/Pretendard-OFL.txt`에 두어 빌드에 포함한다.
 
 ### UI-BACKLOG-01 — 분야별 행동판 및 필터
 

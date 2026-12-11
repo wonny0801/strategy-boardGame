@@ -98,6 +98,19 @@ Game.unity
 - 연구 트랙은 RuleSet의 보상 수치와 기술 획득 위치를 표시한다. 연구·산업 칸의 국가 표시는 TMP Sprite Asset에 국가 ID를 이름으로 등록해 교체할 수 있다. 연구 보상은 EffectKind 이름의 스프라이트가 있으면 수치와 함께 표시한다.
 - 거래소 구매 창은 자원별 단가, 수량, 총 비용, 현재 구매 한도를 표시한다. 실제 구매와 차례 초기화·확정은 기존 ActorPort 명령을 사용한다.
 
+## P03-04 — 단계별 선택과 기술·결과 이미지
+
+- 행동순서와 기술 팝업은 본인 차례에만 열리며 필수 선택 중 보드의 포인터와 키보드 입력을 막는다. 행동순서 HUD에는 확정 공개 순서를 표시한다. 안건 화면은 확정 공개 투표와 본인 투표 수량·선택을 구분하며, 의무 연구를 거치지 않는 경우에도 산업 화면 상단에 안건명·결과·누적 투표량을 표시한다.
+- 기술 선택 이미지 13종은 게임 씬의 InformationPanels 컴포넌트 Technologies에서 해당 기술 ID의 Selection Artwork에 연결한다. 선택 카드의 Technology artwork Image는 80×80 논리 픽셀에 비율을 유지한다. 원본은 256×256 투명 PNG를 권장한다.
+- 결과 화면은 GameScreen의 Portrait A~Portrait D에 국가별 이미지 4종을, Points Victory Artwork와 Military Victory Artwork에 승리 방식별 이미지 2종을 연결한다. 국가 이미지는 512×512 투명 PNG, 승리 연출 이미지는 640×360(16:9) 투명 PNG를 권장한다. 씬의 Winner portrait와 Victory artwork가 표시 영역이다.
+
+### 동적 TMP 폰트 관리
+
+- Pretendard 및 LiberationSans 폴백은 둘 다 Dynamic이며 Clear Dynamic Data On Build가 켜져 있다. 렌더링 중 처음 필요한 문자의 글리프가 Atlas에 채워지고, uGUI 패키지의 TMP_EditorResourceManager가 갱신된 폰트와 텍스처를 저장 대상으로 표시한다. 씬을 수정하지 않아도 캐시가 바뀔 수 있다.
+- 설치된 패키지는 빌드 전과 Unity Editor 종료 시 이 설정을 검사해 동적 글리프 테이블을 비운다. Play 정지와 씬 저장은 Editor 종료 콜백을 실행하지 않는다. Play에서 채운 데이터나 Atlas가 저장에 반영될 수 있으므로 씬 작업 후에도 두 폰트의 diff를 확인한다.
+- 캐시 변경 여부는 m_CharacterTable, m_GlyphTable, Atlas 텍스처와 직렬화된 픽셀 데이터 및 사용·빈 글리프 사각형을 중심으로 확인한다. 원본 TTF, 폴백 연결, Atlas 모드와 설정 변경을 캐시 변화와 구분하고 씬 커밋의 스테이징에서 캐시를 제외한다.
+- Windows Git의 core.autocrlf=true와 별도 EOL 속성이 없는 LF 작업 파일에서 LF→CRLF 경고가 발생한다. git ls-files --eol과 git config --show-origin --get core.autocrlf로 확인한다. 동적 폰트 설정과 저장소 줄바꿈 정책을 유지한다.
+
 ## UI 수용 기준
 
 사용자가 Editor에서 행동칸 하나의 위치·크기·스프라이트를 변경하고 씬 저장 → Play → 종료 → 재열기에도 변경이 남으며 코드 수정 없이 적용되어야 한다. 프로필/팝업 프리팹 수정도 동일. 23개 ID 참조와 중복/누락 없음(일반 20개, 특수 메뉴 3개), 두 메뉴/패널의 상호 전환 및 미표시 패널의 입력 차단, 미표시 특수칸의 상태·발동 조건 유지, A04 접근성, 메뉴 전환에 따른 게임 상태 불변을 검증한다. 필수 팝업 내용/비용/활성 사유가 실제 룰과 일치. 기본 클릭으로 모든 단계 및 선택을 완료, 초기화/확정과 오류 안내 명확, 모달 뒤 클릭 차단, 포커스/키보드/해상도 겹침 및 텍스트 잘림 검사. 화면 스크린샷과 실제 Unity 씬/Prefab 변경 증거 제출. 임시 이미지라도 정보 전달 및 조작 편의성을 완료 기준으로 삼는다.

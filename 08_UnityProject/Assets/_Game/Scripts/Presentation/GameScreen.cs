@@ -45,6 +45,7 @@ namespace StrategyBoardGame.Presentation
         private IReadOnlyDictionary<string, string> displayNames;
         private ActiveTurnView active;
         private bool purchaseOpen, submitting, refreshPending, aiMatch;
+        private (Guid Match, long Turn, string Slot) localPlacement;
         private string aiFailure;
 
         public void Initialize(RuleSet definition, IReadOnlyDictionary<string, string> names)
@@ -114,6 +115,7 @@ namespace StrategyBoardGame.Presentation
             this.aiMatch = aiMatch;
             aiFailure = null;
             active = null;
+            localPlacement = default;
             purchaseOpen = false;
             if (next != null && information.IsOpen) information.SetPage(-1);
             RequestRefresh();
@@ -273,7 +275,12 @@ namespace StrategyBoardGame.Presentation
             submitting = true;
             try
             {
-                var error = port.Submit(Make(move, amount, target));
+                var command = Make(move, amount, target);
+                var error = port.Submit(command);
+                if (error == null && move == Move.Place)
+                    localPlacement = (command.Match, command.Turn, command.Target);
+                else if (error == null && (move == Move.Reset || move == Move.Confirm))
+                    localPlacement = default;
                 if (error == null && (move == Move.Reset || move == Move.Confirm) && IsVoting)
                     voteQuantity.SetTextWithoutNotify("0");
                 if (refreshPending) Refresh();
@@ -298,6 +305,8 @@ namespace StrategyBoardGame.Presentation
             if (next?.MaximumVoteAmount != null && (active?.Turn != next.Turn || active?.MatchId != next.MatchId))
                 voteQuantity.SetTextWithoutNotify(next.PendingVoteAmount.ToString());
             active = next;
+            if (active?.WorkerPlaced != true || active.MatchId != localPlacement.Match || active.Turn != localPlacement.Turn)
+                localPlacement = default;
             var published = port.Public;
             var state = active?.Preview ?? published;
             hud.text = $"<b>라운드 {state.Round}</b>   ·   {GameScreenText.Phase(state.Phase)}   ·   " +
@@ -364,13 +373,21 @@ namespace StrategyBoardGame.Presentation
                     $"<color=#C1D2EC>생산</color>  {Icon("production_gold", "골드")}+{player.GoldProduction}  {Icon("production_oil", "원유")}+{player.OilProduction}\n" +
                     $"{Icon("worker", "일꾼")}{player.AvailableWorkers}기  {Icon("stat_approval", "지지율")}{player.Support}%  {Icon("stat_military", "군사력")}{player.Military}";
             }
+            bool choosingAction = active?.Preview.Phase == MatchPhase.Development && !active.WorkerPlaced &&
+                active.ChoiceId == Guid.Empty && !pendingVictory;
             foreach (var slot in slots)
             {
                 var definition = rules.Actions.Single(action => action.Id == slot.ActionId);
                 bool legal = active?.LegalSlots.Contains(slot.ActionId) == true;
                 string occupant = state.Slots[slot.ActionId];
                 bool selected = active != null && occupant == state.Actor && occupant != published.Slots[slot.ActionId];
-                slot.Render(DisplayName(slot.ActionId), definition, occupant, state.ExchangeOwner, legal, selected);
+                // Unlimited actions have no public owner. Only the local accepted placement can fill their preview.
+                if (definition.Occupancy == Occupancy.Unlimited && localPlacement.Slot == slot.ActionId)
+                {
+                    occupant = state.Actor;
+                    selected = true;
+                }
+                slot.Render(DisplayName(slot.ActionId), definition, occupant, state.ExchangeOwner, legal, selected, choosingAction);
             }
             exchangeOpen.interactable = active?.CanUseExchange == true;
             reset.interactable = active != null;
@@ -383,7 +400,7 @@ namespace StrategyBoardGame.Presentation
         private void RenderMaintenance(PublicSnapshot state)
         {
             var player = state.Seats.Single(seat => seat.Id == state.Actor);
-            maintenanceSummary.text = $"군사 유지비 정산 · {state.Actor}국\n현재 군사력 {player.Military}\n" +
+            maintenanceSummary.text = $"<b>군사 유지비 정산 · {state.Actor}국</b>\n현재 군사력 {player.Military}\n" +
                 $"보유 원유 {player.Oil}   |   보유 골드 {player.Gold}";
             decreaseMaintenance.interactable = false;
             increaseMaintenance.interactable = false;
@@ -403,7 +420,7 @@ namespace StrategyBoardGame.Presentation
             passIndustry.interactable = advance?.CanPass == true;
             var player = state.Seats.Single(seat => seat.Id == state.Actor);
             int committedStage = port.Public.Seats.Single(seat => seat.Id == state.Actor).Industry;
-            industrySummary.text = $"산업 차례 · {state.Actor}국\n현재 단계 {committedStage}\n" +
+            industrySummary.text = $"<b>산업 차례 · {state.Actor}국</b>\n현재 단계 {committedStage}\n" +
                 $"보유 자원 · {GameScreenText.Cost(new Cost(player.Gold, player.Oil, player.Influence), true)}";
             if (advance == null) return;
 
@@ -590,7 +607,7 @@ namespace StrategyBoardGame.Presentation
             {
                 orderConfirm.interactable = port.Check(Make(Move.Confirm)) == null;
                 orderReset.interactable = port.Check(Make(Move.Reset)) == null;
-                orderHeading.text = $"행동순서 선택 · {active.Preview.Actor}국\n" +
+                orderHeading.text = $"<b>행동순서 선택 · {active.Preview.Actor}국</b>\n" +
                     (orderConfirm.interactable ? "미확정 선택 · 초기화 또는 확정 가능" : "확정 불가 · 행동순서를 선택하세요.");
                 for (int i = 0; i < orderOptions.Length; i++)
                 {

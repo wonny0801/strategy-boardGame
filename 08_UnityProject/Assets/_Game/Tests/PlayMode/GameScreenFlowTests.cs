@@ -98,6 +98,59 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WorkerSlotsShowPreviewResetAndFourConfirmedOwners()
+        {
+            yield return LoadManualGame();
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+
+            var slots = Find<GameScreen>("MainCanvas").GetComponentsInChildren<ActionSlotView>(true);
+            var free = slots.Single(slot => slot.ActionId == "A04");
+            Click("Special menu");
+            var neutral = Workers(free).Single();
+            PressSlot("A04", slots);
+            Assert.That(free.Occupant.text, Is.EqualTo("무제한"));
+            Assert.That(free.Availability.text, Is.EqualTo("미확정"));
+            Assert.That(Workers(free).Single(), Is.Not.EqualTo(neutral));
+            Click("ResetTurn");
+            Assert.That(free.Availability.text, Is.Empty);
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
+            Click("Normal menu");
+
+            var colors = new HashSet<Color>();
+            foreach (string id in new[] { "C02", "A02", "A03", "P01" })
+            {
+                var tile = slots.Single(slot => slot.ActionId == id);
+                int count = id == "C02" ? 2 : 1;
+                Assert.That(Workers(tile), Is.EqualTo(Enumerable.Repeat(neutral, count)), id);
+                PressSlot(id, slots);
+                Assert.That(tile.Availability.text, Is.EqualTo("미확정"), id);
+                var preview = Workers(tile);
+                Assert.That(preview, Has.Length.EqualTo(count), id);
+                Assert.That(preview.Distinct().Count(), Is.EqualTo(1), id);
+                Assert.That(preview[0], Is.Not.EqualTo(neutral), id);
+                Assert.That(colors.Add(preview[0]), Is.True, id);
+                Click("ConfirmTurn");
+                Assert.That(tile.Availability.text, Is.Empty, id);
+                Assert.That(tile.Occupant.text, Is.Empty, id);
+                Assert.That(Workers(tile), Is.EqualTo(preview), id);
+            }
+            var unaffordable = slots.Single(slot => slot.ActionId == "M03");
+            Assert.That(unaffordable.Button.IsInteractable(), Is.False);
+            Assert.That(unaffordable.Availability.text, Is.EqualTo("선택 불가"));
+            Assert.That(Workers(unaffordable), Is.EqualTo(Enumerable.Repeat(neutral, 2)));
+            Click("Special menu");
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
+
+            static Color[] Workers(ActionSlotView tile) => tile.GetComponentsInChildren<Image>()
+                .Where(image => image.name == "WorkerImage" && image.enabled)
+                .Select(image => image.color).ToArray();
+        }
+
+        [UnityTest]
         public IEnumerator ProfilePolishFitsMaximumResourceAmountsAndLargeScores()
         {
             var original = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
@@ -712,6 +765,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(purchase.IsInteractable(), Is.False);
             Assert.That(Find<Button>("Confirm mandatory research").IsInteractable(), Is.False);
             var technology = Find<RectTransform>("Choose a technology");
+            var illustrations = technology.GetComponentsInChildren<Image>()
+                .Where(image => image.name == "Technology artwork" && image.enabled).ToArray();
+            Assert.That(illustrations, Has.Length.EqualTo(4));
+            Assert.That(illustrations.All(image => image.sprite != null), Is.True);
             void ChooseOilTile()
             {
                 var choice = technology.GetComponentsInChildren<Button>().Single(button =>

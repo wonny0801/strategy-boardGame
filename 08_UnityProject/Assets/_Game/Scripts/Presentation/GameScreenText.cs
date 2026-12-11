@@ -23,12 +23,12 @@ namespace StrategyBoardGame.Presentation
 
         internal static string Vote(VoteSide side) => side == VoteSide.Yes ? "찬성" : "반대";
 
-        internal static string Cost(Cost cost)
+        internal static string Cost(Cost cost, bool showZero = false)
         {
             var values = new List<string>(3);
-            if (cost.Gold != 0) values.Add($"{cost.Gold}G");
-            if (cost.Oil != 0) values.Add($"원유 {cost.Oil}");
-            if (cost.Influence != 0) values.Add($"영향력 {cost.Influence}");
+            if (showZero || cost.Gold != 0) values.Add($"{cost.Gold}G");
+            if (showZero || cost.Oil != 0) values.Add($"원유 {cost.Oil}");
+            if (showZero || cost.Influence != 0) values.Add($"영향력 {cost.Influence}");
             return string.Join(" · ", values);
         }
 

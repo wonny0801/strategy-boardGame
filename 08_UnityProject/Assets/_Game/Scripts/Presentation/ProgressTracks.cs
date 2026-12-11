@@ -19,12 +19,27 @@ namespace StrategyBoardGame.Presentation
 
             internal int Position => position;
 
-            internal void Show(IEnumerable<string> seats)
-                => occupants.text = string.Join(" ", seats);
+            internal void Show(IEnumerable<string> seats) => occupants.text = string.Join(" ", seats
+                .Select(seat => SpriteOrText(occupants, seat, seat)));
 
-            internal void MarkReward(bool available)
+            private static string SpriteOrText(TMP_Text label, string name, string text) =>
+                label.spriteAsset != null && label.spriteAsset.GetSpriteIndexFromName(name) >= 0
+                    ? $"<sprite name=\"{name}\">" : text;
+
+            internal void MarkReward(ResearchReward? definition)
             {
-                if (reward != null) reward.gameObject.SetActive(available);
+                reward.gameObject.SetActive(definition.HasValue);
+                if (definition is not ResearchReward item) return;
+                var effect = item.Effect;
+                string text = effect.Kind switch
+                {
+                    EffectKind.Gold => $"+{effect.Amount}G",
+                    EffectKind.Oil => $"원유+{effect.Amount}",
+                    EffectKind.ChooseTechnology or EffectKind.AcquireFinalTechnology => $"기술 {effect.Amount}",
+                    _ => GameScreenText.Effect(effect)
+                };
+                string icon = SpriteOrText(reward, effect.Kind.ToString(), "");
+                reward.text = icon.Length == 0 ? text : $"{icon} {effect.Amount}";
             }
         }
 
@@ -35,9 +50,9 @@ namespace StrategyBoardGame.Presentation
         {
             Validate(research, rules.Bounds.MinimumResearch, rules.Bounds.MaximumResearch);
             Validate(industry, rules.Bounds.MinimumIndustry, rules.Bounds.MaximumIndustry);
-            var rewards = new HashSet<int>(rules.ResearchRewards.Select(reward => reward.Position));
+            var rewards = rules.ResearchRewards.ToDictionary(reward => reward.Position);
             foreach (var cell in research)
-                cell.MarkReward(rewards.Contains(cell.Position));
+                cell.MarkReward(rewards.TryGetValue(cell.Position, out var reward) ? reward : null);
         }
 
         public void Render(PublicSnapshot snapshot)

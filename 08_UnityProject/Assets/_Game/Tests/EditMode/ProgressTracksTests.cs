@@ -30,6 +30,10 @@ namespace StrategyBoardGame.Tests.EditMode
                     .Where(i => Label(research.GetArrayElementAtIndex(i), "reward").gameObject.activeSelf)
                     .Select(i => research.GetArrayElementAtIndex(i).FindPropertyRelative("position").intValue);
                 Assert.That(markers, Is.EquivalentTo(rules.ResearchRewards.Select(reward => reward.Position)));
+                foreach (var reward in rules.ResearchRewards.Where(reward => reward.Effect.Kind is
+                    StrategyBoardGame.Domain.EffectKind.ChooseTechnology or StrategyBoardGame.Domain.EffectKind.AcquireFinalTechnology))
+                    Assert.That(new SerializedObject(Label(research.GetArrayElementAtIndex(reward.Position), "reward"))
+                        .FindProperty("m_text").stringValue, Is.EqualTo($"기술 {reward.Effect.Amount}"));
 
                 var session = TransactionTests.Ready(rules);
                 tracks.Render(session.Public);

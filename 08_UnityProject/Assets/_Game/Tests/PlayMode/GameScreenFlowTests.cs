@@ -33,6 +33,22 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Click("Confirm order");
             }
             AssertHangulMeshesUse(fallback);
+            var profile = Find<RectTransform>("Profile B");
+            Assert.That(profile.GetComponentsInChildren<Image>().Any(image =>
+                image.sprite != null && image.sprite.name.StartsWith("ui_nation_profile_b")), Is.True);
+            var tile = Object.FindObjectsByType<ActionSlotView>().Single(slot => slot.ActionId == "C02");
+            var images = tile.GetComponentsInChildren<Image>().Where(image => image.sprite != null).ToArray();
+            Assert.That(images.Select(image => image.sprite.name), Has.Some.StartsWith("icon_domain_military"));
+            Assert.That(images.Select(image => image.sprite.name), Has.Some.StartsWith("icon_domain_economy"));
+            var cost = tile.GetComponentsInChildren<TMP_Text>().Single(label => label.name == "Cost");
+            Assert.That(cost.text, Does.Contain("icon_resource_gold").And.Contain("30"));
+            cost.ForceMeshUpdate();
+            Assert.That(cost.textInfo.characterInfo.Take(cost.textInfo.characterCount)
+                .Any(info => info.elementType == TMP_TextElementType.Sprite && info.isVisible &&
+                    info.textElement is TMP_SpriteCharacter sprite && sprite.name == "icon_resource_gold" &&
+                    info.topRight.x > info.bottomLeft.x), Is.True);
+            Assert.That(cost.GetComponentsInChildren<TMP_SubMeshUI>().Any(mesh =>
+                mesh.spriteAsset != null && mesh.spriteAsset.spriteSheet != null && mesh.mesh.vertexCount > 0), Is.True);
 
             Click("Special menu");
             AssertHangulMeshesUse(fallback);
@@ -317,7 +333,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(declare.IsInteractable(), Is.False);
             Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("유지비"));
             PressSlot("S01", slots);
-            Assert.That(s01.Occupant.text, Does.Contain("점유"));
+            Assert.That(s01.Occupant.text, Does.Contain("예약").And.Contain("icon_nation_"));
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ConfirmTurn");
             for (int stage = 0; stage < 2; stage++)
@@ -343,7 +359,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ResetTurn");
             Assert.That(exchange.text, Does.Contain("없음"));
-            Assert.That(s01.Occupant.text, Does.Contain("점유"));
+            Assert.That(s01.Occupant.text, Does.Contain("예약").And.Contain("icon_nation_"));
         }
 
         [UnityTest]
@@ -677,7 +693,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Close exchange");
             Click("Advance industry");
             Assert.That(summary.text, Does.Contain("발전 완료"));
-            Assert.That(stageOne.text, Is.EqualTo(first));
+            Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
             Assert.That(advance.IsInteractable(), Is.False);
             Assert.That(purchase.IsInteractable(), Is.True);
             Click("ResetTurn");
@@ -685,7 +701,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(confirm.IsInteractable(), Is.False);
             Click("Advance industry");
             Click("ConfirmTurn");
-            Assert.That(stageOne.text, Is.EqualTo(first));
+            Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
             Click("Open ranking information");
             var industryScore = Find<RectTransform>("RankingPage").GetComponentsInChildren<TMP_Text>()
                 .Single(label => label.text.Contains(first + "국 · 3점"));

@@ -234,8 +234,8 @@ namespace StrategyBoardGame.Presentation
         {
             if (!purchasePopup.activeInHierarchy || active == null) return;
             bool valid = int.TryParse(quantity.text, out int amount) && amount >= 0;
-            oilQuote.text = Quote("원유", rules.Exchange.OilPriceGold, active.MaximumOilPurchase);
-            influenceQuote.text = Quote("영향력", rules.Exchange.InfluencePriceGold, active.MaximumInfluencePurchase);
+            oilQuote.text = Quote($"{GameScreenText.Icon(oilQuote, "icon_resource_oil")} 원유", rules.Exchange.OilPriceGold, active.MaximumOilPurchase);
+            influenceQuote.text = Quote($"{GameScreenText.Icon(influenceQuote, "icon_resource_influence")} 영향력", rules.Exchange.InfluencePriceGold, active.MaximumInfluencePurchase);
 
             string Quote(string name, int price, int limit) =>
                 $"{name} · 개당 {price}G · 최대 {limit}개\n" +
@@ -314,7 +314,9 @@ namespace StrategyBoardGame.Presentation
                     .Select(tile => DisplayName(tile.Key)).ToArray();
                 if (chosen.Length > 0) status.text = $"기술 선택 · {string.Join(" / ", chosen)} · 차례 확정 전";
             }
-            exchange.text = $"거래소\n적립금 {state.Fund}G   |   소유국 {GameScreenText.Country(state.ExchangeOwner, "없음")}";
+            string ownerToken = GameScreenText.CountryToken(exchange, state.ExchangeOwner);
+            exchange.text = $"거래소\n적립금 {GameScreenText.Icon(exchange, "icon_resource_gold")} {state.Fund}G\n" +
+                $"소유국 {ownerToken} {GameScreenText.Country(state.ExchangeOwner, "없음")}";
             RenderResult(published);
             bool showPhasePanel = showAgenda || showIndustry || settlement;
             normalTab.interactable = result == null && !pendingVictory && !showPhasePanel;
@@ -337,17 +339,21 @@ namespace StrategyBoardGame.Presentation
             progressTracks.Render(state);
             for (int i = 0; i < profiles.Length; i++)
             {
-                var p = state.Seats[i];
-                profiles[i].text = $"{p.Id}국   |   승점 {p.VictoryPoints}\n" +
-                    $"골드 {p.Gold} (+{p.GoldProduction})   원유 {p.Oil} (+{p.OilProduction})\n" +
-                    $"영향력 {p.Influence}   일꾼 {p.AvailableWorkers}기\n" +
-                    $"지지율 {p.Support}%   군사력 {p.Military}";
+                var player = state.Seats[i];
+                var label = profiles[i];
+                string Icon(string name, string fallback = "") => GameScreenText.Icon(label, "icon_" + name, fallback);
+                label.text = $"{GameScreenText.CountryToken(label, player.Id)} {player.Id}국   {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점\n" +
+                    $"보유  {Icon("resource_gold", "골드")} {player.Gold}  {Icon("resource_oil", "원유")} {player.Oil}  {Icon("resource_influence", "영향력")} {player.Influence}\n" +
+                    $"생산  {Icon("production_gold", "골드")} +{player.GoldProduction}  {Icon("production_oil", "원유")} +{player.OilProduction}\n" +
+                    $"{Icon("worker", "일꾼")} {player.AvailableWorkers}기  {Icon("stat_approval", "지지율")} {player.Support}%  {Icon("stat_military", "군사력")} {player.Military}";
             }
             foreach (var slot in slots)
             {
                 var definition = rules.Actions.Single(action => action.Id == slot.ActionId);
                 bool legal = active?.LegalSlots.Contains(slot.ActionId) == true;
-                slot.Render(DisplayName(slot.ActionId), definition, state.Slots[slot.ActionId], state.ExchangeOwner, legal);
+                string occupant = state.Slots[slot.ActionId];
+                bool selected = active != null && occupant == state.Actor && occupant != published.Slots[slot.ActionId];
+                slot.Render(DisplayName(slot.ActionId), definition, occupant, state.ExchangeOwner, legal, selected);
             }
             exchangeOpen.interactable = active?.CanUseExchange == true;
             reset.interactable = active != null;

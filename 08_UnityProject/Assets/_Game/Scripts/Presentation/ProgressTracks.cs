@@ -20,11 +20,7 @@ namespace StrategyBoardGame.Presentation
             internal int Position => position;
 
             internal void Show(IEnumerable<string> seats) => occupants.text = string.Join(" ", seats
-                .Select(seat => SpriteOrText(occupants, seat, seat)));
-
-            private static string SpriteOrText(TMP_Text label, string name, string text) =>
-                label.spriteAsset != null && label.spriteAsset.GetSpriteIndexFromName(name) >= 0
-                    ? $"<sprite name=\"{name}\">" : text;
+                .Select(seat => GameScreenText.CountryToken(occupants, seat, seat)));
 
             internal void MarkReward(ResearchReward? definition)
             {
@@ -38,8 +34,14 @@ namespace StrategyBoardGame.Presentation
                     EffectKind.ChooseTechnology or EffectKind.AcquireFinalTechnology => $"기술 {effect.Amount}",
                     _ => GameScreenText.Effect(effect)
                 };
-                string icon = SpriteOrText(reward, effect.Kind.ToString(), "");
-                reward.text = icon.Length == 0 ? text : $"{icon} {effect.Amount}";
+                string name = effect.Kind switch
+                {
+                    EffectKind.Gold => "icon_resource_gold",
+                    EffectKind.Oil => "icon_resource_oil",
+                    _ => ""
+                };
+                string icon = name.Length > 0 ? GameScreenText.Icon(reward, name) : "";
+                reward.text = icon.Length == 0 ? text : $"{icon} +{effect.Amount}";
             }
         }
 

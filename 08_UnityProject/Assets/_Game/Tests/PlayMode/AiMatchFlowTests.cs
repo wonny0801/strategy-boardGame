@@ -39,7 +39,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(session.Public.Priority.First(), Is.EqualTo("C"));
             Assert.That((session.Public.Version, session.Public.Actor), Is.EqualTo((1L, "A")));
             Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
-            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("Your turn").And.Contain("A"));
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("내 차례").And.Contain("A"));
 
             yield return null;
             Assert.That(session.Public.Version, Is.EqualTo(1L), "AI must stop at the human");
@@ -52,8 +52,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             var afterHuman = session.Public;
             Assert.That(afterHuman.Actor, Is.EqualTo("B"));
             Assert.That(GetField<GameSession.ActorPort>(screen, "port"), Is.SameAs(human));
-            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI turn").And.Contain("In progress"));
-            foreach (string name in new[] { "Confirm", "Reset", "Purchase", "Buy oil", "Buy influence",
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI 차례").And.Contain("진행 중"));
+            foreach (string name in new[] { "ConfirmTurn", "ResetTurn", "Purchase", "Buy oil", "Buy influence",
                 "Order 1", "Confirm order", "Reset order", "Choice 1", "Vote yes", "Vote no",
                 "Confirm mandatory research", "Advance industry", "Pass industry", "More gold coverage" })
             {
@@ -67,7 +67,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             for (int frame = 0; session.Public.Result == null; frame++)
             {
                 Assert.That(frame, Is.LessThan(600), $"Match stalled: {Named<TMP_Text>("Status").text}");
-                Assert.That(Named<TMP_Text>("Status").text, Does.Not.Contain("AI error"));
+                Assert.That(Named<TMP_Text>("Status").text, Does.Not.Contain("AI 진행 오류"));
                 if (session.Public.Actor == "A") PlayHumanTurn(human);
                 var version = session.Public.Version;
                 yield return null;
@@ -82,8 +82,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(aiTurns.Select(state => state.Phase), Is.SupersetOf(new[] { MatchPhase.OrderSelection,
                 MatchPhase.Development, MatchPhase.AgendaVoting, MatchPhase.Industry }));
             Assert.That(observed.Select(state => state.AgendaId).Where(id => id != null).Distinct().Count(), Is.EqualTo(6));
-            yield return AssertEndStaysCommitted(session, "Normal victory");
-            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Round 6").And.Contain("Ended"));
+            yield return AssertEndStaysCommitted(session, "승점 승리");
+            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("라운드 6").And.Contain("게임 종료"));
             TestContext.WriteLine($"Approved seed 19: round {final.Round}, {final.Version} turns, " +
                 $"winner {final.Result.Winner}, ranking {string.Join("/", final.Result.Ranking)}");
             human.PublicChanged -= Observe;
@@ -128,7 +128,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(steps[1].Frame, Is.GreaterThan(steps[0].Frame));
             yield return null;
             Assert.That(session.Public.Version, Is.EqualTo(5L));
-            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Development").And.Contain("Seat A"));
+            Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("발전").And.Contain("행동국 A국"));
             Assert.That(Named<Button>("Purchase").IsInteractable(), Is.True);
         }
 
@@ -180,7 +180,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(human.Public.Order, Does.Not.Contain("C"));
             Assert.That(Named<TMP_Text>("HUD").text, Is.EqualTo(hud));
             Assert.That(Named<TMP_Text>("Status").text,
-                Does.Contain("AI error · C · OrderSelection").And.Contain("PolicyDidNotChoose"));
+                Does.Contain("AI 진행 오류 · C국 · 행동순서 선택"));
 
             bootstrap.enabled = false;
             yield return null;
@@ -190,7 +190,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return null;
             Assert.That(session.Public, Is.SameAs(baseline));
             Assert.That(failure.Decisions, Is.EqualTo(2));
-            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI error"));
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("AI 진행 오류"));
         }
 
         [UnityTest]
@@ -225,7 +225,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 }
                 Assert.That((session.Public.ExchangeOwner, session.Public.Actor), Is.EqualTo(("C", "A")));
                 yield return null;
-                Assert.That(Named<TMP_Text>("Fund and prices").text, Does.Contain("Exchange owner   C"));
+                Assert.That(Named<TMP_Text>("Fund and prices").text, Does.Contain("소유국 C국"));
             }
             finally { Object.Destroy(rules); }
         }
@@ -295,7 +295,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                     Is.EqualTo(new[] { (MatchPhase.MilitaryMaintenance, "A"), (MatchPhase.MilitaryMaintenance, "B") }));
                 Assert.That((steps[2].Round, steps[2].Phase), Is.EqualTo((2, MatchPhase.OrderSelection)));
                 yield return null;
-                Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("Round 2"));
+                Assert.That(Named<TMP_Text>("HUD").text, Does.Contain("라운드 2"));
             }
             finally { Object.Destroy(rules); }
         }
@@ -333,7 +333,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Assert.That((session.Public.Result.Kind, session.Public.Result.Winner, session.Public.Version),
                     Is.EqualTo((VictoryKind.Military, "C", before + 1)));
                 Assert.That(session.Public.AgendaId, Is.Null);
-                yield return AssertEndStaysCommitted(session, "Military victory");
+                yield return AssertEndStaysCommitted(session, "군사 즉시 승리");
             }
             finally { Object.Destroy(rules); }
         }
@@ -387,8 +387,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             var final = session.Public;
             var result = Named<TMP_Text>("Military Result");
             Assert.That(result.isActiveAndEnabled, Is.True);
-            Assert.That(result.text, Does.Contain(victory).And.Contain("Winner " + final.Result.Winner));
-            foreach (var name in new[] { "Reset", "Confirm" })
+            Assert.That(result.text, Does.Contain(victory).And.Contain("승리국 " + final.Result.Winner));
+            foreach (var name in new[] { "ResetTurn", "ConfirmTurn" })
             {
                 var button = Named<Button>(name);
                 Assert.That(button.IsInteractable(), Is.False);

@@ -15,6 +15,9 @@ namespace StrategyBoardGame.Infrastructure
         [SerializeField, Tooltip("Effects in execution order.")] private EffectData[] effects;
         [SerializeField] private SpecialRuleData special;
 
+        internal string Id => id;
+        internal string DisplayName => displayName;
+
         internal ActionRule ToRule() => new ActionRule(id, workers, placementCost.ToRule(), occupancy, effects?.Select(effect => effect.ToRule()), special.ToRule());
     }
 }

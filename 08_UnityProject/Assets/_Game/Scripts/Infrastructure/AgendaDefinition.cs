@@ -12,6 +12,9 @@ namespace StrategyBoardGame.Infrastructure
         [SerializeField] private EffectData[] yesEffects;
         [SerializeField] private EffectData[] noEffects;
 
+        internal string Id => id;
+        internal string DisplayName => displayName;
+
         internal AgendaRule ToRule() => new AgendaRule(id, yesEffects?.Select(effect => effect.ToRule()), noEffects?.Select(effect => effect.ToRule()));
     }
 }

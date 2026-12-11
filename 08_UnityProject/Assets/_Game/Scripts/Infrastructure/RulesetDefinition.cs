@@ -31,6 +31,12 @@ namespace StrategyBoardGame.Infrastructure
         [SerializeField] private AgendaDefinition[] agendas;
         [SerializeField] private IndustryDefinition[] industries;
 
+        public IReadOnlyDictionary<string, string> GetDisplayNames() => actions
+            .Select(asset => (asset.Id, asset.DisplayName))
+            .Concat(technologies.Select(asset => (asset.Id, asset.DisplayName)))
+            .Concat(agendas.Select(asset => (asset.Id, asset.DisplayName)))
+            .ToDictionary(entry => entry.Id, entry => entry.DisplayName);
+
         public RuleSet CreateRuleSet()
         {
             var references = new List<(string Field, string Asset)>();

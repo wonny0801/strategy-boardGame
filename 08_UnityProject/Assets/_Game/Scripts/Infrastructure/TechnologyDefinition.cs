@@ -12,6 +12,9 @@ namespace StrategyBoardGame.Infrastructure
         [SerializeField] private int tier;
         [SerializeField, Tooltip("Effects in execution order.")] private EffectData[] effects;
 
+        internal string Id => id;
+        internal string DisplayName => displayName;
+
         internal TechnologyRule ToRule() => new TechnologyRule(id, tier, effects?.Select(effect => effect.ToRule()));
     }
 }

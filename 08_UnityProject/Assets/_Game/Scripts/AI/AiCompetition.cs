@@ -52,7 +52,7 @@ namespace StrategyBoardGame.AI
         private bool BeforeDevelopment => board.Phase == MatchPhase.OrderSelection;
 
         private int Workers(PlayerView player) => BeforeDevelopment
-            ? player.BaseWorkers + TechnologyEffect(player, EffectKind.RoundWorkers)
+            ? rules.Starting.Workers + (board.Round > 1 ? TechnologyEffect(player, EffectKind.RoundWorkers) : 0)
             : player.AvailableWorkers;
 
         private double Cash(PlayerView player) => player.Gold + (BeforeDevelopment ? ProductionCash(player, player.Support) : 0);

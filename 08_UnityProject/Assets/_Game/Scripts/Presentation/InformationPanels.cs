@@ -95,8 +95,8 @@ namespace StrategyBoardGame.Presentation
             {
                 case 0: RenderCountries(snapshot, ownTurn); break;
                 case 1: RenderRanking(snapshot); break;
-                case 2: RenderTechnologies(snapshot); break;
-                case 3: RenderIndustry(snapshot, ownTurn?.Industry); break;
+                case 2: RenderTechnologies(ownTurn?.Preview ?? snapshot); break;
+                case 3: RenderIndustry(ownTurn?.Preview ?? snapshot, ownTurn?.Industry); break;
             }
         }
 

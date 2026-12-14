@@ -894,7 +894,12 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(quantity.text, Is.EqualTo("2"));
             Assert.That(Find<TMP_Text>("Vote draft").text, Does.Contain("반대 2"));
             Assert.That(summary.text, Is.EqualTo(agenda));
+            Assert.That(Find<TMP_Text>("Ballot 4").text, Does.Contain("2표 미확정"));
+            Assert.That(Find<Image>("noBar").rectTransform.anchorMin.x, Is.Zero);
+            Assert.That(session.Public.Votes, Is.Empty);
             Click("ResetTurn");
+            Assert.That(Find<TMP_Text>("Ballot 4").text, Is.Empty);
+            Assert.That(Find<Image>("noBar").rectTransform.anchorMin.x, Is.EqualTo(.5f));
             Assert.That(quantity.text, Is.EqualTo("0"));
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Click("Vote yes");
@@ -926,11 +931,20 @@ namespace StrategyBoardGame.Tests.PlayMode
                 choice.onClick.Invoke();
             }
 
+            void CheckOilBorder(bool expected)
+            {
+                Click("Open technology information");
+                Assert.That(Find<RectTransform>("T1-02").GetComponent<UnityEngine.UI.Outline>().enabled, Is.EqualTo(expected));
+                Click("Close information");
+            }
             ChooseOilTile();
+            CheckOilBorder(true);
             Assert.That(session.Public.Tiles["T1-02"], Is.Null);
             Click("Reset technology turn");
             Assert.That(Find<Button>("Confirm mandatory research").IsInteractable(), Is.False);
+            CheckOilBorder(false);
             ChooseOilTile();
+            CheckOilBorder(true);
             Assert.That(mainInput.blocksRaycasts, Is.False);
             Click("Confirm mandatory research");
             Assert.That(session.Public.Tiles["T1-02"], Is.EqualTo(session.Public.Order[0]));
@@ -980,12 +994,17 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(settlement.Single().Changes.Select(c => c.Stat),
                 Is.EqualTo(new[] { PlayerStat.VictoryPoints }.Concat(Enumerable.Repeat(PlayerStat.Influence, 4))));
             yield return WaitForFeedback(screen);
-            SetFeedback(screen, 0);
             for (int i = 0; i < 4; i++)
             {
                 Click("Vote no");
                 Click("ConfirmTurn");
+                Assert.That(screen.IsPlayingFeedback, Is.EqualTo(i == 3));
             }
+            for (int i = 4; i < 8; i++)
+                Assert.That(Find<TMP_Text>("Ballot " + i).text, Does.Contain("0표").And.Not.Contain("미확정"));
+            Assert.That(Find<TMP_Text>("Agenda Summary").text, Does.Contain("동률"));
+            yield return WaitForFeedback(screen);
+            SetFeedback(screen, 0);
 
             Assert.That(Find<TMP_Text>("Board notice").text, Does.Contain("안건 무효 · 동률"));
             var summary = Find<TMP_Text>("Industry Summary");
@@ -1015,7 +1034,15 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
             Assert.That(advance.IsInteractable(), Is.False);
             Assert.That(purchase.IsInteractable(), Is.True);
+            Click("Open industry information");
+            Assert.That(VisibleProfiles(1).Single().name, Is.EqualTo("Industry portrait " + first));
+            Assert.That(VisibleProfiles(0), Has.Length.EqualTo(3));
+            Click("Close information");
             Click("ResetTurn");
+            Click("Open industry information");
+            Assert.That(VisibleProfiles(1), Is.Empty);
+            Assert.That(VisibleProfiles(0), Has.Length.EqualTo(4));
+            Click("Close information");
             Assert.That(stageOne.text, Is.Empty);
             Assert.That(confirm.IsInteractable(), Is.False);
             SetFeedback(screen);

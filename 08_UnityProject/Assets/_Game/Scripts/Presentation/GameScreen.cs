@@ -53,7 +53,7 @@ namespace StrategyBoardGame.Presentation
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
             progressTracks.Initialize(rules);
-            information.Initialize(rules, DisplayName, ScoreSource, OpenInformation, CloseInformation);
+            information.Initialize(rules, DisplayName, ScoreSource, OpenInformation, CloseInformation, seatColors);
             quantity.onValueChanged.AddListener(_ => UpdatePurchaseQuotes());
             if (slots.Length != rules.Actions.Count || slots.Any(slot => slot == null || !slot.HasRequiredReferences) ||
                 !slots.Select(slot => slot.ActionId).OrderBy(id => id)

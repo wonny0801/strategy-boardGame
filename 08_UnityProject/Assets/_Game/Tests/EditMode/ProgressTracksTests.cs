@@ -35,10 +35,11 @@ namespace StrategyBoardGame.Tests.EditMode
                     Assert.That(new SerializedObject(Label(research.GetArrayElementAtIndex(reward.Position), "reward"))
                         .FindProperty("m_text").stringValue, Is.EqualTo($"기술 {reward.Effect.Amount}"));
 
+                string allSeats = SeatIcons(InitialStateTests.Seats);
                 var session = TransactionTests.Ready(rules);
                 tracks.Render(session.Public);
-                Assert.That(Occupants(research, rules.Starting.Research), Is.EqualTo("A B C D"));
-                Assert.That(Occupants(industry, rules.Starting.Industry), Is.EqualTo("A B C D"));
+                Assert.That(Occupants(research, rules.Starting.Research), Is.EqualTo(allSeats));
+                Assert.That(Occupants(industry, rules.Starting.Industry), Is.EqualTo(allSeats));
 
                 var port = TransactionTests.Actor(session);
                 string actor = port.Active.Preview.Actor;
@@ -46,20 +47,23 @@ namespace StrategyBoardGame.Tests.EditMode
                 int position = TransactionTests.Self(port).Research;
                 Assert.That(position, Is.GreaterThan(rules.Starting.Research));
                 tracks.Render(port.Active.Preview);
-                Assert.That(Occupants(research, position), Is.EqualTo(actor));
+                Assert.That(Occupants(research, position), Is.EqualTo(SeatIcons(actor)));
                 Assert.That(Occupants(research, rules.Starting.Research),
-                    Is.EqualTo(string.Join(" ", InitialStateTests.Seats.Where(seat => seat != actor))));
-                Assert.That(Occupants(industry, rules.Starting.Industry), Is.EqualTo("A B C D"));
+                    Is.EqualTo(SeatIcons(InitialStateTests.Seats.Where(seat => seat != actor).ToArray())));
+                Assert.That(Occupants(industry, rules.Starting.Industry), Is.EqualTo(allSeats));
 
                 tracks.Render(session.Public);
                 Assert.That(Occupants(research, position), Is.Empty);
-                Assert.That(Occupants(research, rules.Starting.Research), Is.EqualTo("A B C D"));
+                Assert.That(Occupants(research, rules.Starting.Research), Is.EqualTo(allSeats));
             }
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        private static string SeatIcons(params string[] seats)
+            => string.Concat(seats.Select(id => $"<sprite name=\"icon_nation_{id.ToLowerInvariant()}\">"));
 
         private static void CheckRange(SerializedProperty cells, int minimum, int maximum)
         {

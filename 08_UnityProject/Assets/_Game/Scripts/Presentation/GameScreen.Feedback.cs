@@ -29,6 +29,8 @@ namespace StrategyBoardGame.Presentation
         private IReadOnlyList<ConfirmedAction> playback;
         private readonly HashSet<ConfirmedAction> shownDraft = new();
         private bool previewing;
+        // Non-null during a published local animation, even when no more effects remain.
+        private ConfirmedAction[] confirmedEffects;
         private int actionIndex, changeIndex;
         private float elapsed;
         private Image actorGlow, tileGlow;
@@ -82,11 +84,16 @@ namespace StrategyBoardGame.Presentation
             var remaining = snapshot.Actions.Where(step => !shownDraft.Contains(step) && step.Move != Move.SelectMaintenanceCoverage &&
                 (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch || step.RoundReport != null || boundary || snapshot.Result != null)).ToArray();
             shownDraft.Clear();
-            if (remaining.Length == 0)
+            if (previewing)
             {
-                if (previewing) StopFeedback();
+                confirmedEffects = remaining;
+                ShowConfirmation(true);
+                if (placing) placing.Availability.text = "";
+                if (playback[actionIndex].Move == Move.AdvanceIndustry)
+                    industrySummary.text = industrySummary.text.Replace(" · 미확정", "");
                 return;
             }
+            if (remaining.Length == 0) return;
             if (isActiveAndEnabled && actionSeconds > 0) StartFeedback(remaining, false);
         }
 
@@ -233,7 +240,7 @@ namespace StrategyBoardGame.Presentation
 
         private IEnumerator<float> Timeline()
         {
-            var state = port.Public;
+            var state = previewing ? active.Preview : port.Public;
             if (playback.Count == 0) yield return OpeningTitle(state.Round);
             for (actionIndex = 0; actionIndex < playback.Count; actionIndex++)
             {
@@ -331,13 +338,13 @@ namespace StrategyBoardGame.Presentation
                     changeIndex = -1;
                     if (growth && change.Stat == PlayerStat.Industry)
                     {
-                        progressTracks.Render(previewing ? port.Active.Preview : state);
+                        progressTracks.Render(state);
                         status.text = $"{action.Actor}국 · 산업 {stage}단계 도달";
                     }
                 }
                 if (growth)
                 {
-                    industrySummary.text += "\n\n<b><color=#94FFC2>발전 완료</color></b>" + (previewing ? " · 미확정" : "");
+                    industrySummary.text += "\n\n<b><color=#94FFC2>발전 완료</color></b>" + (CanEditPreview ? " · 미확정" : "");
                     yield return emphasisSeconds;
                 }
                 if (election)
@@ -419,15 +426,12 @@ namespace StrategyBoardGame.Presentation
                 elapsed = 0;
                 if (!timeline.MoveNext())
                 {
-                    // Only natural completion in LateUpdate may consume a reservation.
-                    var request = queuedConfirm;
+                    var effects = confirmedEffects;
                     StopFeedback();
-                    if (request is Command command && isActiveAndEnabled && port != null &&
-                        port.Check(command) == null)
+                    if (effects != null && effects.Length > 0)
                     {
-                        var error = port.Submit(command);
-                        if (error == null) localPlacement = default;
-                        else status.text = GameScreenText.Failure(error);
+                        StartFeedback(effects, false);
+                        if (IsPlayingFeedback) ShowConfirmation(true);
                     }
                 }
             }
@@ -445,7 +449,8 @@ namespace StrategyBoardGame.Presentation
         private void StopFeedback()
         {
             if (!IsPlayingFeedback) return;
-            SetQueued(null);
+            confirmedEffects = null;
+            ShowConfirmation(false);
             checkPreview = false;
             previewing = false;
             timeline = null;

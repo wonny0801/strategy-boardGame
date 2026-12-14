@@ -163,8 +163,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             free.Button.onClick.Invoke();
             Assert.That(screen.IsPlayingFeedback, Is.True);
             Assert.That(actor.LastPrivateAction.Target, Is.EqualTo("A04"));
-            Click("ConfirmTurn");
-            Assert.That(Named<Button>("ConfirmTurn").interactable, Is.False);
+            Assert.That(Named<Button>("ConfirmTurn").IsInteractable(), Is.True);
             var observer = Enumerable.Range(0, 4).Select(session.BindSeat).First(p => p != actor);
             Assert.That(observer.LastPrivateAction, Is.Null);
             Assert.That(observer.Public, Is.SameAs(previous));
@@ -188,16 +187,26 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Close exchange");
             free.Button.onClick.Invoke();
             Assert.That(screen.IsPlayingFeedback, Is.True);
-            var token = actor.Active.Token;
-            Named<Button>("ConfirmTurn").onClick.Invoke();
-            Assert.That(actor.Active.Token, Is.EqualTo(token));
-            var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
-            bootstrap.enabled = false;
-            bootstrap.enabled = true;
-            yield return null;
-            yield return null;
-            Assert.That(free.Availability.text, Is.EqualTo("미확정"));
+            var timeline = GetField<IEnumerator<float>>(screen, "timeline");
             Click("ConfirmTurn");
+            var published = session.Public;
+            Assert.That(published.Version, Is.EqualTo(previous.Version + 1));
+            Assert.That(observer.Public, Is.SameAs(published));
+            Assert.That(GetField<IEnumerator<float>>(screen, "timeline"), Is.SameAs(timeline));
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            foreach (var name in new[] { "ResetTurn", "ConfirmTurn", "Purchase" })
+            {
+                Assert.That(Named<Button>(name).IsInteractable(), Is.False);
+                Named<Button>(name).onClick.Invoke();
+            }
+            free.Button.onClick.Invoke();
+            Assert.That(session.Public, Is.SameAs(published));
+            Assert.That(ActingPort(session).LastPrivateAction, Is.Null);
+            Click("Open nation information");
+            Assert.That(Named<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
+            yield return WaitForFeedback(screen);
+            Click("Close information");
+            Assert.That(session.Public, Is.SameAs(published));
             var actions = session.Public.Actions;
             Assert.That(actions[0], Is.SameAs(purchase));
             Assert.That(actions.Select(a => a.Move), Is.EqualTo(new[] { Move.BuyOil, Move.Place, Move.Confirm }));

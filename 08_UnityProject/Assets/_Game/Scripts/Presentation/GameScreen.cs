@@ -136,35 +136,35 @@ namespace StrategyBoardGame.Presentation
         [SerializeField, Range(0, 1)] private float highlightStrength = .85f;
         [SerializeField, Range(0, 5)] private float highlightSpeed = 2f;
         private Color confirmBase, labelBase;
-        private Command? queuedConfirm;
+        private bool CanEditPreview => previewing && confirmedEffects == null;
         private bool checkPreview;
 
         private void UpdateConfirmation()
         {
-            if (previewing && checkPreview)
+            if (CanEditPreview && checkPreview)
             {
                 checkPreview = false;
                 confirm.interactable = active != null && active.ChoiceId == Guid.Empty &&
                     active.Preview.Phase != MatchPhase.AgendaResearch && port.Check(Make(Move.Confirm)) == null;
             }
-            bool ready = confirm.IsInteractable() && !queuedConfirm.HasValue && port != null;
+            bool ready = confirm.IsInteractable() && port != null;
             float glow = highlightStrength * (.85f + .15f * Mathf.Cos(Time.unscaledTime * highlightSpeed));
             confirmLabel.color = ready ? Color.Lerp(labelBase, confirmHighlight, glow) : labelBase;
             confirm.image.color = ready ? Color.Lerp(confirmBase, confirmHighlight, glow * .35f) : confirmBase;
         }
 
-        private void SetQueued(Command? command)
+        private void ShowConfirmation(bool completed)
         {
-            queuedConfirm = command;
-            confirmLabel.text = command.HasValue ? "<size=70%>확정\n예약됨</size>" : "확정";
-            if (command.HasValue) confirm.interactable = false;
+            confirmLabel.text = completed ? "<size=70%>확정\n완료</size>" : "확정";
+            if (completed) confirm.interactable = reset.interactable = false;
             confirmLabel.color = labelBase;
             confirm.image.color = confirmBase;
         }
 
         public void Bind(GameSession.ActorPort next, bool aiMatch = false, string localCountry = null)
         {
-            if (next == null || previewing) StopFeedback();
+            // Manual seats rebind synchronously during publication of the same turn.
+            if (next == null || CanEditPreview || (IsPlayingFeedback && next.Public != lastPlayed)) StopFeedback();
             // A disabled bootstrap can detach and restore the same private turn.
             // Retain its display receipts until reset, publication or a fresh binding.
             if (next != null && next.LastPrivateAction == null)
@@ -339,14 +339,7 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
-            if (previewing && move == Move.Confirm && !queuedConfirm.HasValue && !information.IsOpen &&
-                isActiveAndEnabled && !submitting && active != null && active.ChoiceId == Guid.Empty)
-            {
-                var request = Make(Move.Confirm);
-                if (port.Check(request) == null) SetQueued(request);
-                return;
-            }
-            if (IsPlayingFeedback && !(previewing && move == Move.Reset)) return;
+            if (IsPlayingFeedback && !(CanEditPreview && move is Move.Reset or Move.Confirm)) return;
             if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.ActivateSpecial && (overlay.activeSelf || !specialBoard.activeInHierarchy)) return;
@@ -361,6 +354,7 @@ namespace StrategyBoardGame.Presentation
             {
                 var command = Make(move, amount, target);
                 var error = port.Submit(command);
+                if (error == null && move == Move.Confirm && CanEditPreview) PlayConfirmed(port.Public);
                 if (previewing) UpdateConfirmation();
                 if (error == null && move == Move.Place)
                     localPlacement = (command.Match, command.Turn, command.Target);
@@ -544,9 +538,8 @@ namespace StrategyBoardGame.Presentation
                 Reward("production_gold", "골드 생산력", advance.GoldProductionReward);
                 Reward("production_oil", "원유 생산력", advance.OilProductionReward);
                 Reward("stat_victory_points", "승점", advance.VictoryPointsReward);
-                industrySummary.text += $"<b><color=#99DFFF> → {nextStage}단계</color></b>\n\n기본 비용 · {GameScreenText.Cost(advance.BaseCost)}" +
-                    $"   적용 할인 · 골드 {advance.BaseCost.Gold - cost.Gold}G\n" +
-                    $"<color=#FFD69C>{Icon("resource_gold")} 최종 비용 · {cost.Gold}G</color>    " +
+                industrySummary.text += $"<b><color=#99DFFF> → {nextStage}단계</color></b>\n\n" +
+                    $"<color=#FFD69C>비용</color>   {Icon("resource_gold")} {cost.Gold}G    " +
                     $"{Icon("resource_oil")} {cost.Oil}    {Icon("resource_influence")} {cost.Influence}";
                 if (rewards.Count > 0) industrySummary.text += "\n<color=#94FFC2>보상</color>   " + string.Join("   ", rewards);
             }
@@ -752,13 +745,13 @@ namespace StrategyBoardGame.Presentation
         {
             foreach (var slot in slots) slot.Button.interactable = false;
             exchangeOpen.interactable = false;
-            if (!previewing || queuedConfirm.HasValue) confirm.interactable = false;
+            if (!CanEditPreview) confirm.interactable = false;
             activateExchange.interactable = declareWar.interactable = false;
             advanceIndustry.interactable = passIndustry.interactable = false;
             decreaseMaintenance.interactable = increaseMaintenance.interactable = false;
             voteQuantity.interactable = voteYes.interactable = voteNo.interactable = false;
             decreaseVote.interactable = increaseVote.interactable = false;
-            reset.interactable = previewing;
+            reset.interactable = CanEditPreview;
         }
 
         private void RenderPopups()

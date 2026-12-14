@@ -41,6 +41,10 @@ namespace StrategyBoardGame.Tests.EditMode
             Accept(first, Move.Confirm);
 
             var committed = session.Public;
+            var payments = committed.Actions.Last().RoundReport.Payments;
+            Assert.That(payments.Select(p => p.Country), Is.EqualTo(order.Take(2)));
+            Assert.That(payments[0].Payment.GoldSpent, Is.EqualTo(30));
+            Assert.That(payments[1].Payment.OilSpent, Is.EqualTo(3));
             Assert.That(committed.Actor, Is.EqualTo(order[2]));
             Assert.That(committed.Fund, Is.EqualTo(start.Fund + 9));
             Assert.That(committed.Seats.Single(p => p.Id == order[0]).Gold,
@@ -206,6 +210,8 @@ namespace StrategyBoardGame.Tests.EditMode
             {
                 Assert.That(session.Public.Round, Is.EqualTo(round));
                 Assert.That(session.Public.Fund, Is.EqualTo(50 * round));
+                var prepare = session.Public.Actions.Last();
+                Assert.That(prepare.RoundReport.ProductionEnd, Is.EqualTo(prepare.Changes.Count));
                 PlayToIndustry(session, research: true);
                 Assert.That(agendas.Add(session.Public.AgendaId), Is.True);
                 Assert.That(session.Public.UnusedAgendaIds.Count, Is.EqualTo(6 - round));
@@ -213,6 +219,12 @@ namespace StrategyBoardGame.Tests.EditMode
                 int rankPoints = round <= 2 ? 2 : 3;
                 var finalConfirm = FinishIndustry(session);
                 var after = session.Public;
+                var report = after.Actions.Last().RoundReport;
+                Assert.That(report.Round, Is.EqualTo(round));
+                Assert.That(report.FundDue, Is.EqualTo(50 * round));
+                Assert.That(report.Paid, Is.Zero);
+                Assert.That(report.Recipient, Is.Null);
+                Assert.That(report.CleanupEnd, Is.LessThanOrEqualTo(after.Actions.Last().Changes.Count));
                 Assert.That(after.Seats.Sum(p => p.VictoryPointsBySource.GetValueOrDefault("Chair")), Is.EqualTo(5 * round));
                 Assert.That(after.Seats.Sum(p => p.VictoryPointsBySource.GetValueOrDefault("Military rank")),
                     Is.EqualTo(4 * (2 * Math.Min(2, round) + 3 * Math.Max(0, round - 2))));

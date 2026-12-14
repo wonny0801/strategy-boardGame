@@ -83,8 +83,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return LoadGame(feedback: true);
             var session = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
             var screen = Named<GameScreen>("MainCanvas");
+            Assert.That(Named<TMP_Text>("Transition title").text, Does.Contain("1라운드 시작"));
+            Assert.That(Named<TMP_Text>("Transition title").raycastTarget, Is.False);
             float deadline = Time.realtimeSinceStartup + 12;
-            while (screen.IsPlayingFeedback)
+            while (screen.IsPlayingFeedback || session.Public.Version == 0)
             {
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 yield return null;

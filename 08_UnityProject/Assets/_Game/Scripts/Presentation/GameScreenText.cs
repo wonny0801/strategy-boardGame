@@ -1,3 +1,4 @@
+using StrategyBoardGame.Application;
 using System.Collections.Generic;
 using System.Linq;
 using StrategyBoardGame.Domain;
@@ -36,6 +37,10 @@ namespace StrategyBoardGame.Presentation
             MatchPhase.Ended => "게임 종료",
             _ => "단계 확인 불가"
         };
+
+        internal static string SupportWarning(PlayerView player, RuleSet rules) =>
+            player.Support < rules.Politics.NonRiotSupportThreshold ? "<color=#FF927F>폭동 · 골드 제한</color>" :
+            player.Support < rules.Politics.NormalSupportThreshold ? "<color=#FFD18A>골드 생산 제한</color>" : "";
 
         internal static string Vote(VoteSide side) => side == VoteSide.Yes ? "찬성" : "반대";
 

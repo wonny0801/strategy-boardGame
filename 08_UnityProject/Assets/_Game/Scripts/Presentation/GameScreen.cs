@@ -56,6 +56,7 @@ namespace StrategyBoardGame.Presentation
         {
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
+            titleScale = transitionFrame.transform.localScale;
             progressTracks.Initialize(rules);
             information.Initialize(rules, DisplayName, ScoreSource, OpenInformation, CloseInformation, seatColors);
             quantity.onValueChanged.AddListener(_ => UpdatePurchaseQuotes());
@@ -137,7 +138,15 @@ namespace StrategyBoardGame.Presentation
             port.PublicChanged += RequestRefresh;
             port.PrivateChanged += OnPrivateChanged;
             // Bootstrap may run the opening AI turn before the first LateUpdate.
-            if (port.Public.Version == 0 && !IsPlayingFeedback) Refresh();
+            if (port.Public.Version == 0 && !IsPlayingFeedback)
+            {
+                Refresh();
+                if (opening != port.Public)
+                {
+                    opening = port.Public;
+                    if (actionSeconds > 0 && isActiveAndEnabled) StartFeedback(Array.Empty<ConfirmedAction>(), false);
+                }
+            }
         }
 
         public void SetAiFailure(string message)
@@ -384,14 +393,27 @@ namespace StrategyBoardGame.Presentation
                 string Icon(string name, string fallback = "") => GameScreenText.Icon(label, "icon_" + name, fallback);
                 string Resource(string name, string fallback, int value) => $"<nobr>{Icon(name, fallback)}{value}</nobr>";
                 string turn = state.Actor != player.Id ? "" : active != null ? "내 차례" : "행동국";
+                string warning = GameScreenText.SupportWarning(player, rules);
+                string output = warning.Length == 0 ? $"+{player.GoldProduction}" : $"<color=#FFAA87>0/{player.GoldProduction}</color>";
                 label.text = $"<b>{GameScreenText.Country(player.Id)}  {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점</b>" +
                     $"  <color=#FFDEA1>{turn}</color>\n" +
                     $"{Resource("resource_gold", "골드 ", player.Gold)}  {Resource("resource_oil", "원유 ", player.Oil)}  {Resource("resource_influence", "영향력 ", player.Influence)}\n" +
-                    $"<color=#C1D2EC>생산</color>  {Icon("production_gold", "골드")}+{player.GoldProduction}  {Icon("production_oil", "원유")}+{player.OilProduction}\n" +
-                    $"{Icon("worker", "일꾼")}{player.AvailableWorkers}기  {Icon("stat_approval", "지지율")}{player.Support}%  {Icon("stat_military", "군사력")}{player.Military}";
+                    $"<color=#C1D2EC>생산</color>  {Icon("production_gold", "골드")}{output}  {Icon("production_oil", "원유")}+{player.OilProduction}\n" +
+                    $"{Icon("worker", "일꾼")}{player.AvailableWorkers}기  {Icon("stat_approval", "지지율")}{(warning.Length == 0 ? $"{player.Support}%" : $"<color=#FFAA87>{player.Support}%!</color>")}  {Icon("stat_military", "군사력")}{player.Military}";
             }
             bool choosingAction = active?.Preview.Phase == MatchPhase.Development && !active.WorkerPlaced &&
                 active.ChoiceId == Guid.Empty && !pendingVictory;
+            RenderSlots(state, published, choosingAction);
+            exchangeOpen.interactable = active?.CanUseExchange == true;
+            reset.interactable = active != null;
+            if (IsVoting) RenderVoteControls();
+            else confirm.interactable = active != null && state.Phase != MatchPhase.AgendaResearch &&
+                port.Check(Make(Move.Confirm)) == null;
+            RenderPopups();
+        }
+
+        private void RenderSlots(PublicSnapshot state, PublicSnapshot published, bool choosingAction)
+        {
             foreach (var slot in slots)
             {
                 var definition = rules.Actions.Single(action => action.Id == slot.ActionId);
@@ -406,12 +428,6 @@ namespace StrategyBoardGame.Presentation
                 }
                 slot.Render(DisplayName(slot.ActionId), definition, occupant, state.ExchangeOwner, legal, selected, choosingAction);
             }
-            exchangeOpen.interactable = active?.CanUseExchange == true;
-            reset.interactable = active != null;
-            if (IsVoting) RenderVoteControls();
-            else confirm.interactable = active != null && state.Phase != MatchPhase.AgendaResearch &&
-                port.Check(Make(Move.Confirm)) == null;
-            RenderPopups();
         }
 
         private void RenderMaintenance(PublicSnapshot state)
@@ -425,7 +441,7 @@ namespace StrategyBoardGame.Presentation
 
             decreaseMaintenance.interactable = payment.OilCoveredByGold > 0;
             increaseMaintenance.interactable = payment.OilCoveredByGold < active.MaximumMaintenanceCoverage;
-            maintenanceSummary.text += $"\n\n필요 원유 {payment.RequiredOil}   |   골드로 충당할 원유 {payment.OilCoveredByGold} / {active.MaximumMaintenanceCoverage}\n" +
+            maintenanceSummary.text += $"\n\n<color=#FFDEA1>미확정</color> · 필요 원유 {payment.RequiredOil}   |   골드로 충당할 원유 {payment.OilCoveredByGold} / {active.MaximumMaintenanceCoverage}\n" +
                 $"예상 지출 원유 {payment.OilSpent} + 골드 {payment.GoldSpent}   |   거래소 적립금 +{payment.FundAdded}G\n" +
                 $"정산 후 예상 군사력 {player.Military} → {payment.MilitaryAfter}";
         }
@@ -486,6 +502,7 @@ namespace StrategyBoardGame.Presentation
 
         private void RenderAgenda(PublicSnapshot state, bool revealResult = true, string highlight = null)
         {
+            ShowChair(state.Chair);
             var card = rules.Agendas.Single(item => item.Id == state.AgendaId);
             var draft = IsPlayingFeedback ? null : active?.PendingVote;
             int amount = active?.PendingVoteAmount ?? 0;
@@ -532,10 +549,10 @@ namespace StrategyBoardGame.Presentation
             string turn = revealResult && state.AgendaOutcome is AgendaOutcome outcome
                 ? $"<color=#FFDEA1><b>{OutcomeText(outcome)}</b></color>"
                 : state.AgendaOutcome.HasValue ? "투표 종료" : $"현재 투표국 {state.Actor}국";
-            agendaSummary.text = $"<size=125%><b>{DisplayName(card.Id)}</b></size>    의장 {state.Chair}국    {turn}\n" +
+            agendaSummary.text = $"<size=125%><b>{DisplayName(card.Id)}</b></size>    {turn}\n" +
                 $"찬성 {state.YesVotes}표 확정    |    반대 {state.NoVotes}표 확정" +
                 (waiting.Count > 0 ? "     확정 대기  " + string.Join(" ", waiting) : "") +
-                "\n투표 순서   " + string.Join(" → ", state.VoteOrder.Select(id => GameScreenText.Country(id)));
+                "\n투표 순서   " + string.Join(" → ", state.VoteOrder.Select(id => GameScreenText.Country(id) + (id == state.Chair ? "(의장)" : "")));
             voteDraft.gameObject.SetActive(IsVoting && !IsPlayingFeedback);
             voteQuantity.gameObject.SetActive(IsVoting && !IsPlayingFeedback);
             voteYes.gameObject.SetActive(IsVoting && !IsPlayingFeedback);

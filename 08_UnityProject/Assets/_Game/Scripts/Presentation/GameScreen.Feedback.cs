@@ -97,6 +97,8 @@ namespace StrategyBoardGame.Presentation
                 StopFeedback();
                 playback = actions;
                 previewing = preview;
+                checkPreview = preview;
+                confirm.interactable = false;
                 actionIndex = 0;
                 changeIndex = -1;
                 elapsed = 0;
@@ -415,7 +417,19 @@ namespace StrategyBoardGame.Presentation
                 if (t < 1) return;
                 ClearRoundVisuals();
                 elapsed = 0;
-                if (!timeline.MoveNext()) StopFeedback();
+                if (!timeline.MoveNext())
+                {
+                    // Only natural completion in LateUpdate may consume a reservation.
+                    var request = queuedConfirm;
+                    StopFeedback();
+                    if (request is Command command && isActiveAndEnabled && port != null &&
+                        port.Check(command) == null)
+                    {
+                        var error = port.Submit(command);
+                        if (error == null) localPlacement = default;
+                        else status.text = GameScreenText.Failure(error);
+                    }
+                }
             }
             catch (Exception error) { AbortFeedback(error); }
         }
@@ -431,6 +445,8 @@ namespace StrategyBoardGame.Presentation
         private void StopFeedback()
         {
             if (!IsPlayingFeedback) return;
+            SetQueued(null);
+            checkPreview = false;
             previewing = false;
             timeline = null;
             playback = null; // Release the gate before touching transient Unity objects.

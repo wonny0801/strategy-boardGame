@@ -351,12 +351,16 @@ namespace StrategyBoardGame.Tests.PlayMode
                 var box = symbol.rectTransform.rect;
                 Assert.That(box.width / box.height, Is.EqualTo(symbol.sprite.rect.width / symbol.sprite.rect.height).Within(.02f));
             }
+            var menu = Find<RectTransform>("InformationMenu");
+            Assert.That(menu.childCount, Is.EqualTo(5));
+            Assert.That(menu.Cast<RectTransform>().Select(t => t.anchoredPosition.x).Distinct().Count(), Is.EqualTo(1));
+            AssertGroupFits(menu.Cast<RectTransform>(), menu, menu.rect, Vector2.one);
             var dialog = Find<RectTransform>("InformationDialog");
             var close = Find<Button>("Close information");
             Assert.That(close.transition, Is.EqualTo(Selectable.Transition.None));
             Assert.That(close.image.color.a, Is.Zero);
             Assert.That(close.GetComponentInChildren<TMP_Text>(true), Is.Null);
-            foreach (string page in new[] { "nation", "ranking", "technology", "industry" })
+            foreach (string page in new[] { "nation", "ranking", "technology", "industry", "military" })
             {
                 Click("Open " + page + " information");
                 yield return null;
@@ -424,6 +428,35 @@ namespace StrategyBoardGame.Tests.PlayMode
             var final = Find<RectTransform>("T4-01").GetComponentInChildren<TMP_Text>();
             Assert.That(final.text, Does.Contain("A국 · B국 · C국 · D국"));
             AssertTextFits(final, 4);
+            Click("Close information");
+        }
+
+        [UnityTest]
+        public IEnumerator MilitaryDetailsUsePublicDiscountAndExtendIntervals()
+        {
+            yield return LoadManualGame();
+            Click("Open military information");
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var screen = Find<GameScreen>("MainCanvas");
+            var rules = (RuleSet)typeof(GameScreen).GetField("rules", flags).GetValue(screen);
+            var snapshot = new GameSession(rules, new[] { "A", "B", "C", "D" }, 19).Public;
+            var owners = snapshot.Tiles.ToDictionary(pair => pair.Key, pair => pair.Value);
+            owners["T3-03"] = "D";
+            typeof(PublicSnapshot).GetField("<Tiles>k__BackingField", flags).SetValue(snapshot, owners);
+            int[] strengths = { 25, 26, 51, 101 };
+            for (int i = 0; i < strengths.Length; i++)
+                typeof(PlayerView).GetField("<Military>k__BackingField", flags).SetValue(snapshot.Seats[i], strengths[i]);
+            var info = Find<RectTransform>("InformationDialog").GetComponent<InformationPanels>();
+            typeof(InformationPanels).GetMethod("Render", flags).Invoke(info, new object[] { snapshot, null });
+            int discount = rules.Technologies.Single(t => t.Id == "T3-03").Effects.Single().Amount;
+            foreach (var seat in snapshot.Seats)
+            {
+                int due = rules.Military.RequiredOil(seat.Military, seat.Id == "D" ? discount : 0);
+                var row = Find<TMP_Text>("Military details " + seat.Id);
+                Assert.That(row.text, Does.Contain($"필요 원유 {due}</b>"));
+            }
+            Click("Next intervals");
+            Assert.That(Find<TMP_Text>("Maintenance intervals").text, Does.Contain("101~125  →  원유 4"));
             Click("Close information");
         }
 
@@ -718,26 +751,54 @@ namespace StrategyBoardGame.Tests.PlayMode
             var result = Find<TMP_Text>("Military Result");
             Assert.That(result.gameObject.activeInHierarchy, Is.True);
             Assert.That(result.text, Does.Contain("군사 즉시 승리").And.Contain("선포 확정 시점"));
-            CheckFinalDetails(screen, session.Public);
+            yield return CheckFinalDetails(screen, session.Public);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
         }
 
-        private static void CheckFinalDetails(GameScreen screen, PublicSnapshot state)
+        private static IEnumerator CheckFinalDetails(GameScreen screen, PublicSnapshot state)
         {
             for (int i = 0; i < state.Result.Ranking.Count; i++)
             {
                 var id = state.Result.Ranking[i];
                 var seat = state.Seats.Single(s => s.Id == id);
                 Assert.That(seat.VictoryPointsBySource.Values.Sum(), Is.EqualTo(seat.VictoryPoints));
+                var bar = Find<TMP_Text>($"Final rank {i + 1}").transform.Find($"Score bar {i + 1}");
+                var total = bar.Find("Score total").GetComponent<TMP_Text>();
+                Assert.That(total.text, Does.Contain($"{seat.VictoryPoints}점"));
+                float width = bar.GetComponentsInChildren<Image>().Sum(image => image.rectTransform.rect.width);
+                float axis = ((RectTransform)bar).rect.width - total.rectTransform.rect.width;
+                Assert.That(width, Is.EqualTo(axis * seat.VictoryPoints / Mathf.Max(1, state.Seats.Max(p => p.VictoryPoints))).Within(.01f));
                 Assert.That(Find<TMP_Text>($"Final rank {i + 1}").text,
                     Does.Contain($"{i + 1}. {id}국").And.Contain($"{seat.VictoryPoints}점"));
             }
-            foreach (string page in new[] { "nation", "ranking", "technology", "industry" })
+            void PointerClick(string name)
             {
-                Click($"Open {page} information");
+                Canvas.ForceUpdateCanvases();
+                var target = Find<Button>(name);
+                var rect = (RectTransform)target.transform;
+                var pointer = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)),
+                    button = PointerEventData.InputButton.Left
+                };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                Assert.That(hits.First().gameObject, Is.EqualTo(target.gameObject), name);
+                ExecuteEvents.Execute(target.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            }
+            foreach (string page in new[] { "nation", "ranking", "technology", "industry", "military" })
+            {
+                yield return null;
+                PointerClick($"Open {page} information");
+                yield return null;
+                Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
+                if (page == "military")
+                    Assert.That(Find<TMP_Text>("Maintenance intervals").text, Does.Contain("0~25").And.Contain("26~50"));
                 if (page == "ranking")
                     Assert.That(Find<RectTransform>("Rank 1").GetComponentInChildren<TMP_Text>().text, Does.Contain("1위").And.Contain(state.Result.Winner));
-                Click("Close information");
+                PointerClick("Close information");
+                yield return null;
+                Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeSelf, Is.False);
                 screen.PlayConfirmed(state);
                 Assert.That(screen.IsPlayingFeedback, Is.False);
                 Assert.That(Find<Button>("New game").isActiveAndEnabled, Is.True);
@@ -1050,9 +1111,9 @@ namespace StrategyBoardGame.Tests.PlayMode
             var stageOne = Find<RectTransform>("Industry 1").GetComponentsInChildren<TMP_Text>()
                 .Single(label => label.gameObject.name == "Seats");
             string first = hud.text.Split('\n')[0].Split(' ').Last().TrimEnd('국');
-            Assert.That(summary.text, Does.Contain("산업 차례 · " + first + "국").And.Contain("현재 단계 0")
-                .And.Contain("다음 단계 1").And.Contain("기본 비용 · 35G").And.Contain("최종 비용 · 35G")
-                .And.Contain("보유 자원").And.Contain("적용 할인").And.Contain("승점 +3").And.Contain("발전 가능"));
+            Assert.That(summary.text, Does.Contain("산업 차례 · " + first + "국").And.Contain("현재 0단계")
+                .And.Contain("→ 1단계").And.Contain("기본 비용 · 35G").And.Contain("최종 비용 · 35G")
+                .And.Not.Contain("보유 자원").And.Contain("적용 할인").And.Contain("승점 +3").And.Contain("발전 가능"));
             Assert.That(confirm.IsInteractable(), Is.False);
             Assert.That(Find<Button>("Special menu").IsInteractable(), Is.False);
 
@@ -1082,9 +1143,15 @@ namespace StrategyBoardGame.Tests.PlayMode
             SetFeedback(screen);
             Click("Advance industry");
             Assert.That(screen.IsPlayingFeedback, Is.True);
-            yield return WaitForFeedback(screen);
+            Assert.That(confirm.IsInteractable(), Is.True);
             Click("ConfirmTurn");
-            Assert.That(screen.IsPlayingFeedback, Is.False);
+            confirm.onClick.Invoke();
+            Assert.That(confirm.IsInteractable(), Is.False);
+            Assert.That(confirm.GetComponentInChildren<TMP_Text>().text, Does.Contain("예약됨"));
+            Click("Open military information");
+            yield return WaitForFeedback(screen);
+            Assert.That(Find<RectTransform>("MilitaryPage").gameObject.activeInHierarchy, Is.True);
+            Click("Close information");
             SetFeedback(screen, 0);
             Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
             Click("Open industry information");
@@ -1274,7 +1341,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(result.isActiveAndEnabled, Is.True);
             Assert.That(result.text, Does.Contain("승점 승리").And.Contain("승리국 " + final.Result.Winner)
                 .And.Contain("6라운드"));
-            CheckFinalDetails(screen, final);
+            yield return CheckFinalDetails(screen, final);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.False);
             screen.Bind(session.BindSeat(2));

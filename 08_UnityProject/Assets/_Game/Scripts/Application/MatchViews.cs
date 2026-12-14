@@ -16,6 +16,7 @@ namespace StrategyBoardGame.Application
         public int Amount { get; }
         public IReadOnlyList<StatChange> Changes { get; }
 
+        public RoundReport RoundReport { get; }
         public bool MandatoryResearch { get; }
 
         // Research before a mandatory choice is private until that country's confirmation.
@@ -27,8 +28,9 @@ namespace StrategyBoardGame.Application
             Changes = changes.AsReadOnly();
         }
 
-        internal ConfirmedAction(Command command, List<StatChange> changes)
+        internal ConfirmedAction(Command command, List<StatChange> changes, RoundReport report = null)
         {
+            RoundReport = report;
             Actor = command.Actor;
             Move = command.Move;
             Target = Move is Move.Place or Move.ActivateSpecial or Move.ChooseTechnology ? command.Target : null;

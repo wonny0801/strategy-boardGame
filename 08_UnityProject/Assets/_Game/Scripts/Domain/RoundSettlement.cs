@@ -4,8 +4,28 @@ using System.Linq;
 
 namespace StrategyBoardGame.Domain
 {
+    // Offsets refer to the same ordered StatChange list as the confirmed command.
+    // A single confirmation can settle several countries or skip the payment prompt entirely.
+    public sealed class RoundReport
+    {
+        internal RoundReport(int round) => Round = round;
+        public int Round { get; }
+        public int? ProductionEnd { get; internal set; }
+        public int? RankStart { get; internal set; }
+        public int CleanupStart { get; internal set; }
+        public int CleanupEnd { get; internal set; }
+        public int FundDue { get; internal set; }
+        public string Recipient { get; internal set; }
+        public int Paid { get; internal set; }
+        private readonly List<(string Country, MilitaryMaintenance Payment)> payments = new();
+        public IReadOnlyList<(string Country, MilitaryMaintenance Payment)> Payments => payments.AsReadOnly();
+        internal void Record(string country, MilitaryMaintenance payment) => payments.Add((country, payment));
+    }
+
     internal sealed partial class GameState
     {
+        internal RoundReport Report;
+        private int ChangeCount => Players[0].Changes.Count;
         internal int MaintenanceCoverage { get; private set; }
         private int maintenanceIndex;
 
@@ -35,9 +55,12 @@ namespace StrategyBoardGame.Domain
                 maintenanceIndex++;
             }
 
+            if (Report != null) Report.RankStart = ChangeCount;
             AwardMilitaryRankPoints();
             PayExchangeFund();
+            if (Report != null) Report.CleanupStart = ChangeCount;
             ClearRoundState();
+            if (Report != null) Report.CleanupEnd = ChangeCount;
 
             if (Round == Rules.Rounds)
             {
@@ -81,10 +104,18 @@ namespace StrategyBoardGame.Domain
         private void PayExchangeFund()
         {
             string recipient = ExchangeFundRecipient();
+            if (Report != null)
+            {
+                Report.FundDue = Fund;
+                Report.Recipient = recipient;
+            }
             if (recipient == null) return;
 
-            Apply(Players.Single(player => player.Id == recipient),
+            var beneficiary = Players.Single(player => player.Id == recipient);
+            int before = beneficiary.Gold;
+            Apply(beneficiary,
                 new Effect(EffectKind.Gold, Fund, EffectTarget.ActingCountry, EffectTiming.RoundSettlement), false);
+            if (Report != null) Report.Paid = beneficiary.Gold - before;
             Fund = 0;
         }
 
@@ -136,6 +167,7 @@ namespace StrategyBoardGame.Domain
                 Fund += Rules.Exchange.RoundFundGold;
             }
 
+            if (Report != null) Report.ProductionEnd = ChangeCount;
             int first = Array.FindIndex(Order, seat => Players[seat].Workers > 0);
             Actor = first < 0 ? -1 : Order[first];
             Phase = first < 0 ? MatchPhase.AgendaBoundary : MatchPhase.Development;

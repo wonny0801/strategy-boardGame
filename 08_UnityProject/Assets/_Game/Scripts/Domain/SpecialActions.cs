@@ -81,6 +81,7 @@ namespace StrategyBoardGame.Domain
         {
             int nextFund = checked(Fund + payment.FundAdded);
             var player = Players[seat];
+            Report?.Record(player.Id, payment);
             player.Oil -= payment.OilSpent;
             player.Gold -= payment.GoldSpent;
             player.Military = payment.MilitaryAfter;

@@ -152,7 +152,14 @@ namespace StrategyBoardGame.Application
                 var changes = submit ? new List<StatChange>() : null;
                 foreach (var player in next.Players) player.Changes = changes;
                 List<StatChange> mandatory = null;
+                var report = submit && cmd.Move == Move.Confirm &&
+                    next.Phase is MatchPhase.OrderSelection or MatchPhase.Industry or MatchPhase.MilitaryMaintenance
+                    ? new RoundReport(next.Round) : null;
+                next.Report = report;
                 ApplyMove(next, cmd);
+                next.Report = null;
+                if (report != null && !report.ProductionEnd.HasValue && !report.RankStart.HasValue &&
+                    next.Phase != MatchPhase.MilitaryMaintenance) report = null;
                 if ((cmd.Move is Move.BuyOil or Move.BuyInfluence) && cmd.Amount == 0)
                 {
                     if (submit) accepted.Add(cmd.Id);
@@ -188,7 +195,7 @@ namespace StrategyBoardGame.Application
                 if (cmd.Move != Move.Reset || changes.Count > 0)
                     draft.Add(cmd.Move == Move.Reset
                         ? new ConfirmedAction(next.Players[next.Actor].Id, changes)
-                        : new ConfirmedAction(cmd, changes));
+                        : new ConfirmedAction(cmd, changes, report));
                 accepted.Add(cmd.Id);
                 revision++;
                 token = Guid.NewGuid();

@@ -874,6 +874,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             session.BindSeat(0).PublicChanged += BindCurrent;
             yield return null;
 
+            Assert.That(Find<TMP_Text>("Chair name").text, Does.Contain("의장 " + session.Public.Chair + "국"));
+            Assert.That(Find<Image>("Chair portrait").sprite, Is.Not.Null);
             var summary = Find<TMP_Text>("Agenda Summary");
             Assert.That(summary.text, Does.Contain("국제 기술 협력").And.Contain("의장").And.Contain("현재 투표국"));
             Assert.That(Find<TMP_Text>("Yes effect").text, Does.Contain("연구 1칸 전진"));
@@ -1127,7 +1129,19 @@ namespace StrategyBoardGame.Tests.PlayMode
                     System.Guid.NewGuid(), move, amount, target)), Is.Null);
             }
 
-            session.BindSeat(0).PublicChanged += BindCurrent;
+            var title = Find<TMP_Text>("Transition title");
+            foreach (var field in new[] { "phaseSeconds", "roundSeconds", "endSeconds", "groupSeconds", "changeSeconds" })
+                typeof(GameScreen).GetField(field, System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).SetValue(screen, .08f);
+            void Publish()
+            {
+                bool roundStep = session.Public.Actions.Last().RoundReport != null;
+                SetFeedback(screen, roundStep ? .08f : 0);
+                screen.PlayConfirmed(session.Public);
+                SetFeedback(screen, 0);
+                BindCurrent();
+            }
+            session.BindSeat(0).PublicChanged += Publish;
             BindCurrent();
             var summary = Find<TMP_Text>("Maintenance Summary");
             var purchase = Find<Button>("Purchase");
@@ -1142,6 +1156,8 @@ namespace StrategyBoardGame.Tests.PlayMode
                     Send(Move.SelectOrder, i);
                     Send(Move.Confirm);
                 }
+                yield return WaitForFeedback(screen);
+                Assert.That(title.text, Does.Contain("발전 단계"));
                 for (int i = 0; i < 4; i++)
                 {
                     Send(Move.Place, target: "A04");
@@ -1158,6 +1174,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                     Send(Move.Confirm);
                 }
 
+                yield return WaitForFeedback(screen);
                 if (round == 1)
                 {
                     yield return null;
@@ -1177,11 +1194,18 @@ namespace StrategyBoardGame.Tests.PlayMode
                     Click("More gold coverage");
                     Assert.That(more.IsInteractable(), Is.False);
                     Click("ConfirmTurn");
+                    yield return WaitForFeedback(screen);
                     Assert.That(session.Public.Actor, Is.Not.EqualTo(first));
                     Assert.That(session.Public.Seats.Single(seat => seat.Id == first).Military, Is.EqualTo(90));
                 }
                 while (session.Public.Phase == MatchPhase.MilitaryMaintenance)
+                {
                     Send(Move.Confirm);
+                    yield return WaitForFeedback(screen);
+                }
+                Assert.That(title.text, Does.Contain(round == 6 ? "6라운드 종료" : $"{round + 1}라운드 시작"));
+                screen.PlayConfirmed(session.Public);
+                Assert.That(screen.IsPlayingFeedback, Is.False);
             }
 
             yield return null;
@@ -1199,7 +1223,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             yield return null;
             Assert.That(session.Public, Is.SameAs(final));
             Assert.That(result.text, Does.Contain("승점 승리"));
-            session.BindSeat(0).PublicChanged -= BindCurrent;
+            session.BindSeat(0).PublicChanged -= Publish;
         }
 
         private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)

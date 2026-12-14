@@ -121,7 +121,7 @@ namespace StrategyBoardGame.Presentation
                 countries[i].text = $"<b>{GameScreenText.Country(player.Id)}</b> · {(preview ? "내 차례 상태" : "확정 상태")}\n\n" +
                     $"골드 {player.Gold}   |   원유 {player.Oil}   |   영향력 {player.Influence}\n" +
                     $"골드 생산력 {player.GoldProduction}   |   원유 생산력 {player.OilProduction}\n" +
-                    $"지지율 {player.Support}%   |   군사력 {player.Military}\n" +
+                    $"지지율 {player.Support}% {GameScreenText.SupportWarning(player, rules)}   |   군사력 {player.Military}\n" +
                     $"기본 일꾼 {player.BaseWorkers}기   |   가용 일꾼 {player.AvailableWorkers}기\n" +
                     $"연구 위치 {player.Research}   |   산업 {player.Industry}단계   |   승점 {player.VictoryPoints}\n" +
                     $"거래소 소유 · {(visible.ExchangeOwner == player.Id ? "소유" : "없음")}\n" +

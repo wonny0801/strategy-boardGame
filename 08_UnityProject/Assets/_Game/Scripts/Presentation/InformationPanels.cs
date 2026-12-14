@@ -85,6 +85,8 @@ namespace StrategyBoardGame.Presentation
         }
 
         [SerializeField] private GameObject menu;
+        [SerializeField] private Button openRulebook;
+        [SerializeField] private RulebookView rulebook;
         [SerializeField] private Button[] openButtons;
         [SerializeField] private Button closeButton;
         [SerializeField] private GameObject[] pages;
@@ -133,6 +135,7 @@ namespace StrategyBoardGame.Presentation
         private Func<string, string> scoreSource;
 
         internal bool IsOpen => page >= 0;
+        internal bool IsReadingRules => page == pages.Length;
 
         internal Sprite TechnologyArtwork(string id) => technologies.Single(card => card.TechnologyId == id).SelectionArtwork;
 
@@ -157,6 +160,8 @@ namespace StrategyBoardGame.Presentation
                 int selected = index;
                 openButtons[index].onClick.AddListener(() => open(selected));
             }
+            openRulebook.onClick.AddListener(() => open(pages.Length));
+            rulebook.Initialize(close.Invoke);
             strengths = new int[militaryRows.Length];
             militaryBands.text = "<b>군사력별 기본 유지비</b>";
             previousBands.onClick.AddListener(() => ShiftBands(-1));
@@ -176,8 +181,12 @@ namespace StrategyBoardGame.Presentation
             }
             for (int i = 0; i < pages.Length; i++)
                 pages[i].SetActive(i == page);
-            if (IsOpen) heading.text = Titles[page];
-            gameObject.SetActive(IsOpen);
+            if (IsReadingRules) rulebook.Open();
+            else rulebook.gameObject.SetActive(false);
+
+            bool showDetails = IsOpen && !IsReadingRules;
+            if (showDetails) heading.text = Titles[page];
+            gameObject.SetActive(showDetails);
         }
 
         internal void SetMenuInteractable(bool available)

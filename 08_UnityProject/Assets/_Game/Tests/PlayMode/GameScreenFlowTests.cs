@@ -353,9 +353,23 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Assert.That(box.width / box.height, Is.EqualTo(symbol.sprite.rect.width / symbol.sprite.rect.height).Within(.02f));
             }
             var menu = Find<RectTransform>("InformationMenu");
-            Assert.That(menu.childCount, Is.EqualTo(5));
+            Assert.That(menu.childCount, Is.EqualTo(6));
+            Assert.That(menu.GetChild(0).name, Is.EqualTo("Open rulebook"));
+            var tab = (RectTransform)menu.GetChild(0);
+            var nation = (RectTransform)menu.GetChild(1);
+            Assert.That(tab.anchoredPosition.y - tab.rect.height - nation.anchoredPosition.y, Is.EqualTo(24f));
             Assert.That(menu.Cast<RectTransform>().Select(t => t.anchoredPosition.x).Distinct().Count(), Is.EqualTo(1));
             AssertGroupFits(menu.Cast<RectTransform>(), menu, menu.rect, Vector2.one);
+            var tabPointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, tab.TransformPoint(tab.rect.center))
+            };
+            var tabHits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(tabPointer, tabHits);
+            Assert.That(tabHits.First().gameObject, Is.EqualTo(tab.gameObject));
+            ExecuteEvents.Execute(tab.gameObject, tabPointer, ExecuteEvents.pointerClickHandler);
+            Assert.That(Find<RulebookView>("Rulebook").gameObject.activeInHierarchy, Is.True);
+            Click("close");
             var dialog = Find<RectTransform>("InformationDialog");
             var close = Find<Button>("Close information");
             Assert.That(close.transition, Is.EqualTo(Selectable.Transition.None));

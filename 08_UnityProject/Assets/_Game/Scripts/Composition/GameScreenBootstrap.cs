@@ -104,7 +104,8 @@ namespace StrategyBoardGame.Composition
         private void Update()
         {
             // Each Update owns at most one turn. Session notifications only refresh or rebind the view.
-            if (aiTurns == null || session.Public.Result != null || screen == null || !screen.isActiveAndEnabled || screen.IsPlayingFeedback) return;
+            if (aiTurns == null || session.Public.Result != null || screen == null || !screen.isActiveAndEnabled ||
+                screen.IsPlayingFeedback || screen.IsReadingRules) return;
             if (aiTurns.Advance() is string failure)
             {
                 Debug.LogWarning(failure, this);

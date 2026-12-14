@@ -14,6 +14,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace StrategyBoardGame.Tests.PlayMode
 {
@@ -323,6 +324,101 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(status.text, Does.Contain("내 차례"));
         }
 
+        private static Image[] VisibleProfiles(int stage) =>
+            Find<RectTransform>("Industry details " + stage).GetComponentsInChildren<Image>()
+                .Where(image => image.enabled && image.name.StartsWith("Industry portrait ")).ToArray();
+
+        [UnityTest]
+        public IEnumerator DetailArtworkAndHitAreasFollowTheSavedLayout()
+        {
+            yield return LoadManualGame();
+            for (int i = 1; i <= 4; i++) { Click("Order " + i); Click("Confirm order"); }
+            foreach (var name in new[] { "ResetTurn", "ConfirmTurn", "Reset order", "Reset technology turn",
+                "Confirm order", "Confirm mandatory research" })
+            {
+                var button = Find<Button>(name);
+                var symbol = button.transform.Find("Button symbol").GetComponent<Image>();
+                Assert.That(symbol.preserveAspect, Is.True);
+                Assert.That(symbol.type, Is.EqualTo(Image.Type.Simple));
+                var box = symbol.rectTransform.rect;
+                Assert.That(box.width / box.height, Is.EqualTo(symbol.sprite.rect.width / symbol.sprite.rect.height).Within(.02f));
+            }
+            var dialog = Find<RectTransform>("InformationDialog");
+            var close = Find<Button>("Close information");
+            Assert.That(close.transition, Is.EqualTo(Selectable.Transition.None));
+            Assert.That(close.image.color.a, Is.Zero);
+            Assert.That(close.GetComponentInChildren<TMP_Text>(true), Is.Null);
+            foreach (string page in new[] { "nation", "ranking", "technology", "industry" })
+            {
+                Click("Open " + page + " information");
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                var x = Rect.PointToNormalized(dialog.rect, dialog.InverseTransformPoint(close.transform.position));
+                Assert.That(Vector2.Distance(x, new Vector2(.939f, .915f)), Is.LessThan(.002f));
+                var pointer = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(null, dialog.TransformPoint(
+                        Rect.NormalizedToPoint(dialog.rect, new Vector2(.939f, .915f)))),
+                    button = PointerEventData.InputButton.Left
+                };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                Assert.That(hits.First().gameObject, Is.EqualTo(close.gameObject), page);
+                ExecuteEvents.Execute(hits.First().gameObject, pointer, ExecuteEvents.pointerClickHandler);
+                Assert.That(dialog.gameObject.activeSelf, Is.False);
+            }
+
+            Click("Open industry information");
+            var profiles = VisibleProfiles(0);
+            Assert.That(profiles.Select(p => p.name.Last()), Is.EqualTo("ABCD".ToCharArray()));
+            Assert.That(profiles.All(p => p.preserveAspect && p.sprite && p.rectTransform.anchoredPosition.y ==
+                profiles[0].rectTransform.anchoredPosition.y), Is.True);
+            for (int stage = 0; stage < 6; stage++)
+            {
+                if (stage > 0) Assert.That(VisibleProfiles(stage), Is.Empty);
+                var label = Find<RectTransform>("Industry details " + stage).GetComponentInChildren<TMP_Text>();
+                Assert.That(label.text, Does.Not.Contain("해당 국가 없음"));
+                AssertTextFits(label, 3);
+                Assert.That(label.rectTransform.anchoredPosition.y - label.rectTransform.rect.height,
+                    Is.GreaterThanOrEqualTo(profiles[0].rectTransform.anchoredPosition.y));
+            }
+
+            // Use an isolated display fixture, leaving the running match and its private turn untouched.
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var info = dialog.GetComponent<InformationPanels>();
+            var screen = Find<GameScreen>("MainCanvas");
+            var palette = (Color[])typeof(GameScreen).GetField("seatColors", flags).GetValue(screen);
+            var rules = (RuleSet)typeof(GameScreen).GetField("rules", flags).GetValue(screen);
+            var snapshot = new GameSession(rules, new[] { "A", "B", "C", "D" }, 19).Public;
+            var render = typeof(InformationPanels).GetMethod("Render", flags);
+            for (int i = 0; i < 4; i++)
+            {
+                typeof(PlayerView).GetField("<Industry>k__BackingField", flags).SetValue(snapshot.Seats[i], 1);
+                render.Invoke(info, new object[] { snapshot, null });
+                Assert.That(VisibleProfiles(1), Has.Length.EqualTo(i + 1));
+                Assert.That(VisibleProfiles(0), Has.Length.EqualTo(3 - i));
+            }
+            Click("Close information");
+            Click("Open technology information");
+            var owners = snapshot.Tiles.ToDictionary(pair => pair.Key, pair => pair.Value);
+            for (int i = 0; i < 4; i++) owners["T1-0" + (i + 1)] = snapshot.Seats[i].Id;
+            owners["T4-01"] = "C";
+            typeof(PublicSnapshot).GetField("<Tiles>k__BackingField", flags).SetValue(snapshot, owners);
+            foreach (var seat in snapshot.Seats)
+                typeof(PlayerView).GetField("<Research>k__BackingField", flags).SetValue(seat, rules.Bounds.MaximumResearch);
+            render.Invoke(info, new object[] { snapshot, null });
+            foreach (var pair in owners)
+            {
+                var border = Find<RectTransform>(pair.Key).GetComponent<UnityEngine.UI.Outline>();
+                Assert.That(border.enabled, Is.EqualTo(pair.Value != null));
+                if (border.enabled) Assert.That(border.effectColor, Is.EqualTo(palette[pair.Value[0] - 'A']));
+            }
+            var final = Find<RectTransform>("T4-01").GetComponentInChildren<TMP_Text>();
+            Assert.That(final.text, Does.Contain("A국 · B국 · C국 · D국"));
+            AssertTextFits(final, 4);
+            Click("Close information");
+        }
+
         [UnityTest]
         public IEnumerator SavedInformationMenusShowReadOnlyDetails()
         {
@@ -368,7 +464,9 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Open technology information");
             var tiles = Details("TechnologiesPage");
             Assert.That(tiles.Length, Is.EqualTo(13));
-            Assert.That(tiles.All(label => label.text.Contains("미선점")), Is.True);
+            Assert.That(tiles.All(label => !label.text.Contains("미선점") &&
+                !label.GetComponentInParent<UnityEngine.UI.Outline>(true).enabled), Is.True);
+            foreach (var tile in tiles) AssertTextFits(tile, 4);
             Assert.That(tiles.Single(label => label.text.Contains("특이점 돌파")).text, Does.Contain("최종 위치 도달"));
             Click("Close information");
             Click("Open industry information");
@@ -811,7 +909,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(mainInput.blocksRaycasts, Is.True);
             Click("Open technology information");
             var acquired = Find<RectTransform>("T1-02").GetComponentInChildren<TMP_Text>();
-            Assert.That(acquired.text, Does.Contain("획득국 " + session.Public.Order[0] + "국").And.Contain("독점"));
+            Assert.That(acquired.text, Does.Not.Contain("획득국"));
+            Assert.That(acquired.GetComponentInParent<UnityEngine.UI.Outline>(true).enabled, Is.True);
             Click("Close information");
             session.BindSeat(0).PublicChanged -= BindCurrent;
         }
@@ -880,6 +979,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Advance industry");
             Click("ConfirmTurn");
             Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
+            Click("Open industry information");
+            Assert.That(VisibleProfiles(0), Has.Length.EqualTo(3));
+            Assert.That(VisibleProfiles(1).Single().name, Is.EqualTo("Industry portrait " + first));
+            Click("Close information");
             Click("Open ranking information");
             var industryScore = Find<RectTransform>("RankingPage").GetComponentsInChildren<TMP_Text>()
                 .Single(label => label.text.Contains(first + "국 · 3점"));

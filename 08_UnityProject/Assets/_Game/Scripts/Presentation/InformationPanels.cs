@@ -16,6 +16,13 @@ namespace StrategyBoardGame.Presentation
             [SerializeField] private string technologyId;
             [SerializeField] private TMP_Text caption;
             [SerializeField] private Sprite selectionArtwork;
+            [SerializeField] private UnityEngine.UI.Outline border;
+
+            internal void ShowOwner(Color? color)
+            {
+                if (color.HasValue) border.effectColor = color.Value;
+                border.enabled = color.HasValue;
+            }
 
             internal string TechnologyId => technologyId;
             internal TMP_Text Caption => caption;
@@ -28,6 +35,8 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private TMP_Text heading;
         [SerializeField] private TMP_Text[] countries, ranking, industry;
         [SerializeField] private TMP_Text industryNotice;
+        [SerializeField] private Image[] industryProfiles;
+        private Color[] seatColors;
         [SerializeField] private TechnologyCard[] technologies;
         private static readonly string[] Titles = { "국가 정보", "현재 승점 순위", "기술타일", "산업 발전" };
         private int page = -1;
@@ -40,12 +49,14 @@ namespace StrategyBoardGame.Presentation
         internal Sprite TechnologyArtwork(string id) => technologies.Single(card => card.TechnologyId == id).SelectionArtwork;
 
         internal void Initialize(RuleSet definition, Func<string, string> name, Func<string, string> source,
-            Action<int> open, Action close)
+            Action<int> open, Action close, Color[] colors)
         {
             rules = definition;
+            seatColors = colors;
             displayName = name;
             scoreSource = source;
             if (openButtons.Length != Titles.Length || pages.Length != Titles.Length ||
+                seatColors.Length != rules.CountryCount || industryProfiles.Length != industry.Length * rules.CountryCount ||
                 countries.Length != rules.CountryCount || ranking.Length != rules.CountryCount ||
                 industry.Length != rules.Bounds.MaximumIndustry - rules.Bounds.MinimumIndustry + 1 ||
                 !technologies.Select(card => card.TechnologyId).OrderBy(id => id)
@@ -142,9 +153,12 @@ namespace StrategyBoardGame.Presentation
                 bool final = technology.Tier == finalReward.Effect.Amount;
                 string eligibility = final ? $"{technology.Tier}단계 · 연구 {finalReward.Position} 최초 도달"
                     : $"기술 {technology.Tier}단계 · 국가당 1종";
-                string ownership = owner == null ? "미선점" : $"획득국 {GameScreenText.Country(owner)} · 독점";
+                int seat = -1;
+                for (int i = 0; i < snapshot.Seats.Count; i++)
+                    if (snapshot.Seats[i].Id == owner) seat = i;
+                card.ShowOwner(seat < 0 ? null : seatColors[seat]);
                 card.Caption.text = $"<b>{displayName(technology.Id)}</b>\n{eligibility}\n" +
-                    string.Join(" · ", technology.Effects.Select(GameScreenText.TechnologyEffect)) + $"\n{ownership}";
+                    string.Join(" · ", technology.Effects.Select(GameScreenText.TechnologyEffect));
                 if (final)
                 {
                     string reached = string.Join(" · ", snapshot.Seats.Where(player => player.Research >= finalReward.Position)
@@ -163,12 +177,13 @@ namespace StrategyBoardGame.Presentation
             {
                 int stage = rules.Bounds.MinimumIndustry + i;
                 var step = rules.Industries.FirstOrDefault(item => item.Stage == stage);
-                string occupants = string.Join(" · ", snapshot.Seats.Where(player => player.Industry == stage)
-                    .Select(player => GameScreenText.Country(player.Id)));
+                // Scene slots use the same fixed A-D seat order as the national profiles.
+                for (int seat = 0; seat < rules.CountryCount; seat++)
+                    industryProfiles[i * rules.CountryCount + seat].enabled = snapshot.Seats[seat].Industry == stage;
                 string details = step == null ? "시작 단계" :
                     $"기본 비용 · {GameScreenText.Cost(step.Cost, showZero: true)}\n" +
                     $"골드 생산력 +{Reward(EffectKind.GoldProduction)}   |   원유 생산력 +{Reward(EffectKind.OilProduction)}   |   승점 +{Reward(EffectKind.VictoryPoints)}";
-                industry[i].text = $"<b>{stage}단계</b> · {(occupants.Length == 0 ? "해당 국가 없음" : occupants)}\n{details}";
+                industry[i].text = $"<b>{stage}단계</b>\n{details}";
 
                 int Reward(EffectKind kind) => step.Rewards.FirstOrDefault(effect => effect.Kind == kind).Amount;
             }

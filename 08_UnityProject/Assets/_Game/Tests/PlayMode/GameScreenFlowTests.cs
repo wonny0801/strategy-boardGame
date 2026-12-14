@@ -57,6 +57,166 @@ namespace StrategyBoardGame.Tests.PlayMode
             AssertHangulMeshesUse(fallback);
         }
 
+        [UnityTest]
+        public IEnumerator BoardPolishKeepsTitlesAndSharedTrackTokensInsideTheirLabels()
+        {
+            yield return LoadManualGame();
+            foreach (string track in new[] { "Research 0", "Industry 0" })
+            {
+                var seats = Find<RectTransform>(track).GetComponentsInChildren<TMP_Text>()
+                    .Single(label => label.name == "Seats");
+                seats.ForceMeshUpdate();
+                var tokens = seats.textInfo.characterInfo.Take(seats.textInfo.characterCount)
+                    .Where(character => character.isVisible && character.elementType == TMP_TextElementType.Sprite)
+                    .ToArray();
+                Assert.That(tokens.Select(token => ((TMP_SpriteCharacter)token.textElement).name).Distinct().Count(),
+                    Is.EqualTo(4), track);
+                Assert.That(tokens.All(token => token.topRight.x - token.bottomLeft.x >= 18), Is.True, track);
+                AssertTextFits(seats, 1);
+            }
+
+            for (int order = 1; order <= 4; order++)
+            {
+                Click("Order " + order);
+                Click("Confirm order");
+            }
+            foreach (string menu in new[] { "Normal menu", "Special menu" })
+            {
+                Click(menu);
+                foreach (var slot in Object.FindObjectsByType<ActionSlotView>())
+                {
+                    AssertTextFits(slot.Caption, 1);
+                    foreach (var label in slot.GetComponentsInChildren<TMP_Text>().Where(label => label != slot.Caption))
+                        AssertTextFits(label, 1);
+                    if (slot.Button.interactable)
+                        Assert.That(slot.Availability.text, Does.Not.Contain("선택 가능"));
+                }
+            }
+
+            foreach (string name in new[] { "ResetTurn", "ConfirmTurn" })
+                AssertTextFits(Find<Button>(name).GetComponentInChildren<TMP_Text>(), 1);
+        }
+
+        [UnityTest]
+        public IEnumerator WorkerSlotsShowPreviewResetAndFourConfirmedOwners()
+        {
+            yield return LoadManualGame();
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+
+            var slots = Find<GameScreen>("MainCanvas").GetComponentsInChildren<ActionSlotView>(true);
+            var free = slots.Single(slot => slot.ActionId == "A04");
+            Click("Special menu");
+            const string neutral = "worker_slot_empty";
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
+            PressSlot("A04", slots);
+            Assert.That(free.Occupant.text, Is.EqualTo("무제한"));
+            Assert.That(free.Availability.text, Is.EqualTo("미확정"));
+            Assert.That(Workers(free).Single(), Is.EqualTo(CurrentWorker()));
+            Click("ResetTurn");
+            Assert.That(free.Availability.text, Is.Empty);
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
+            Click("Normal menu");
+
+            var owners = new HashSet<string>();
+            foreach (string id in new[] { "C02", "A02", "A03", "P01" })
+            {
+                var tile = slots.Single(slot => slot.ActionId == id);
+                int count = id == "C02" ? 2 : 1;
+                Assert.That(Workers(tile), Is.EqualTo(Enumerable.Repeat(neutral, count)), id);
+                PressSlot(id, slots);
+                Assert.That(tile.Availability.text, Is.EqualTo("미확정"), id);
+                var preview = Workers(tile);
+                Assert.That(preview, Has.Length.EqualTo(count), id);
+                Assert.That(preview.Distinct().Count(), Is.EqualTo(1), id);
+                Assert.That(preview[0], Is.EqualTo(CurrentWorker()), id);
+                Assert.That(owners.Add(preview[0]), Is.True, id);
+                Click("ConfirmTurn");
+                Assert.That(tile.Availability.text, Is.Empty, id);
+                Assert.That(tile.Occupant.text, Is.Empty, id);
+                Assert.That(Workers(tile), Is.EqualTo(preview), id);
+            }
+            var unaffordable = slots.Single(slot => slot.ActionId == "M03");
+            Assert.That(unaffordable.Button.IsInteractable(), Is.False);
+            Assert.That(unaffordable.Availability.text, Is.EqualTo("선택 불가"));
+            Assert.That(Workers(unaffordable), Is.EqualTo(Enumerable.Repeat(neutral, 2)));
+            Click("Special menu");
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
+        }
+
+        private static string CurrentWorker()
+        {
+            string actor = Find<TMP_Text>("HUD").text.Split('\n')[0].Split(' ').Last().TrimEnd('국');
+            return "worker_nation_" + actor.ToLowerInvariant();
+        }
+
+        private static string[] Workers(ActionSlotView tile) => tile.GetComponentsInChildren<Image>()
+                .Where(image => image.name == "WorkerImage" && image.enabled)
+                .Select(image =>
+                {
+                    Assert.That(image.color, Is.EqualTo(Color.white));
+                    Assert.That(image.sprite, Is.Not.Null);
+                    return image.sprite.name;
+                }).ToArray();
+
+        [UnityTest]
+        public IEnumerator ProfilePolishFitsMaximumResourceAmountsAndLargeScores()
+        {
+            var original = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesetDefinition>(
+                "Assets/_Game/Data/Rules/Ruleset-v0.3.asset");
+            var testRules = Object.Instantiate(original);
+            try
+            {
+                using var serialized = new UnityEditor.SerializedObject(testRules);
+                var starting = serialized.FindProperty("starting");
+                foreach (string field in new[] { "gold", "oil", "influence", "military" })
+                    starting.FindPropertyRelative(field).intValue = int.MaxValue;
+                starting.FindPropertyRelative("goldProduction").intValue = 0;
+                starting.FindPropertyRelative("oilProduction").intValue = 0;
+                starting.FindPropertyRelative("victoryPoints").intValue = 245;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                yield return LoadGame(bootstrap =>
+                {
+                    SetBootstrapField(bootstrap, "editorManualSeats", true);
+                    SetBootstrapField(bootstrap, "ruleset", testRules);
+                });
+
+                foreach (var profile in new[] { "Profile A", "Profile B", "Profile C", "Profile D" })
+                {
+                    var label = Find<RectTransform>(profile).GetComponentInChildren<TMP_Text>();
+                    Assert.That(label.text.Split(int.MaxValue.ToString()).Length - 1, Is.EqualTo(4));
+                    Assert.That(label.text, Does.Contain("245점"));
+                    AssertTextFits(label, 5);
+                }
+            }
+            finally
+            {
+                Object.Destroy(testRules);
+            }
+        }
+
+        private static void AssertTextFits(TMP_Text label, int maxLines)
+        {
+            if (string.IsNullOrWhiteSpace(label.text)) return;
+            Canvas.ForceUpdateCanvases();
+            label.ForceMeshUpdate();
+            Assert.That(label.textInfo.lineCount, Is.LessThanOrEqualTo(maxLines),
+                $"{label.transform.parent.name}/{label.name} · {label.text}");
+            var bounds = label.rectTransform.rect;
+            foreach (var glyph in label.textInfo.characterInfo.Take(label.textInfo.characterCount)
+                         .Where(character => character.isVisible))
+            {
+                const float paddingTolerance = 1f;
+                Assert.That(glyph.bottomLeft.x, Is.GreaterThanOrEqualTo(bounds.xMin - paddingTolerance), label.text);
+                Assert.That(glyph.topRight.x, Is.LessThanOrEqualTo(bounds.xMax + paddingTolerance), label.text);
+                Assert.That(glyph.bottomLeft.y, Is.GreaterThanOrEqualTo(bounds.yMin - paddingTolerance), label.text);
+                Assert.That(glyph.topRight.y, Is.LessThanOrEqualTo(bounds.yMax + paddingTolerance), label.text);
+            }
+        }
+
         private static void AssertHangulMeshesUse(TMP_FontAsset fallback)
         {
             static bool IsHangul(char value) => value is >= '\uAC00' and <= '\uD7A3';
@@ -333,6 +493,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(declare.IsInteractable(), Is.False);
             Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("유지비"));
             PressSlot("S01", slots);
+            Assert.That(Workers(s01), Is.Not.Empty.And.All.EqualTo(CurrentWorker()));
             Assert.That(s01.Occupant.text, Does.Contain("예약").And.Contain("icon_nation_"));
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ConfirmTurn");
@@ -340,8 +501,11 @@ namespace StrategyBoardGame.Tests.PlayMode
             {
                 for (int seat = 0; seat < 3; seat++)
                 {
+                    var free = slots.Single(slot => slot.ActionId == "A04");
                     PressSlot("A04", slots);
+                    Assert.That(Workers(free).Single(), Is.EqualTo(CurrentWorker()));
                     Click("ConfirmTurn");
+                    Assert.That(Workers(free).Single(), Is.EqualTo("worker_slot_empty"));
                 }
                 Click("Normal menu");
                 PressSlot(stage == 0 ? "A03" : "A02", slots);
@@ -355,6 +519,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Special menu");
             Click("Acquire exchange");
             Assert.That(s01.Availability.text, Does.Contain("폐쇄"));
+            Assert.That(Workers(s01), Is.Not.Empty.And.All.EqualTo("worker_slot_empty"));
             Assert.That(exchange.text, Does.Not.Contain("없음"));
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ResetTurn");
@@ -617,6 +782,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(purchase.IsInteractable(), Is.False);
             Assert.That(Find<Button>("Confirm mandatory research").IsInteractable(), Is.False);
             var technology = Find<RectTransform>("Choose a technology");
+            var illustrations = technology.GetComponentsInChildren<Image>()
+                .Where(image => image.name == "Technology artwork" && image.enabled).ToArray();
+            Assert.That(illustrations, Has.Length.EqualTo(4));
+            Assert.That(illustrations.All(image => image.sprite != null), Is.True);
             void ChooseOilTile()
             {
                 var choice = technology.GetComponentsInChildren<Button>().Single(button =>
@@ -656,8 +825,13 @@ namespace StrategyBoardGame.Tests.PlayMode
 
             var screen = Find<GameScreen>("MainCanvas");
             var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
+            var treasury = slots.Single(slot => slot.ActionId == "A02");
+            string owner = CurrentWorker();
+            PressSlot("A02", slots);
+            Click("ConfirmTurn");
+            Assert.That(Workers(treasury).Single(), Is.EqualTo(owner));
             Click("Special menu");
-            for (int i = 0; i < 20; i++)
+            for (int i = 1; i < 20; i++)
             {
                 PressSlot("A04", slots);
                 Click("ConfirmTurn");
@@ -735,6 +909,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             Assert.That(hud.text, Does.Contain("라운드 2").And.Contain("발전"));
             Assert.That(mainInput.blocksRaycasts, Is.True);
+            Assert.That(Workers(treasury).Single(), Is.EqualTo("worker_slot_empty"));
             PressSlot("P01", slots);
             Click("ConfirmTurn");
         }

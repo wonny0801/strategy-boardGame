@@ -12,7 +12,11 @@ namespace StrategyBoardGame.Presentation
             if (label.spriteAsset == null) return fallback;
             TMP_SpriteAsset.SearchForSpriteByHashCode(label.spriteAsset, TMP_TextUtilities.GetHashCode(name),
                 includeFallbacks: true, out int index);
-            return index < 0 ? fallback : $"<sprite name=\"{name}\">";
+            if (index < 0) return fallback;
+            string sprite = $"<sprite name=\"{name}\">";
+            // The oil artwork has a dark silhouette even at full tint.
+            return name is "icon_resource_oil" or "icon_production_oil"
+                ? $"<mark=#8BAAC4>{sprite}</mark>" : sprite;
         }
 
         internal static string CountryToken(TMP_Text label, string id, string fallback = "") => id == null

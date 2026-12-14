@@ -82,21 +82,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_production_oil
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 86
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 7
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 16
+      m_Y: 11
+      m_Width: 201
+      m_Height: 235
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -144,21 +144,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_research_progress
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 110
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
-      m_HorizontalAdvance: 100
+      m_HorizontalBearingX: 3
+      m_HorizontalBearingY: 77
+      m_HorizontalAdvance: 116
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 31
+      m_Y: 37
+      m_Width: 195
+      m_Height: 178
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -206,21 +206,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_industry
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 95
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
-      m_HorizontalAdvance: 100
+      m_HorizontalBearingX: 3
+      m_HorizontalBearingY: 77
+      m_HorizontalAdvance: 101
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 10
+      m_Y: 10
+      m_Width: 229
+      m_Height: 242
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -350,21 +350,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_approval
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 117
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
-      m_HorizontalAdvance: 100
+      m_HorizontalBearingX: 3
+      m_HorizontalBearingY: 77
+      m_HorizontalAdvance: 123
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 11
+      m_Y: 28
+      m_Width: 230
+      m_Height: 196
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -412,21 +412,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_resource_influence
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 92
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 4
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
+      m_X: 12
       m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_Width: 230
+      m_Height: 249
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -474,21 +474,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_resource_gold
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 113
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
-      m_HorizontalAdvance: 100
+      m_HorizontalBearingX: 3
+      m_HorizontalBearingY: 77
+      m_HorizontalAdvance: 119
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 29
+      m_Y: 36
+      m_Width: 197
+      m_Height: 175
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -536,21 +536,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_production_gold
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 92
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 4
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 15
+      m_Y: 9
+      m_Width: 220
+      m_Height: 240
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -736,7 +736,7 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.14
     m_Name: icon_nation_d
   m_GlyphTable:
   - m_Index: 0
@@ -744,7 +744,7 @@ MonoBehaviour:
       m_Width: 100
       m_Height: 100
       m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
       m_X: 0
@@ -798,7 +798,7 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.14
     m_Name: icon_nation_c
   m_GlyphTable:
   - m_Index: 0
@@ -806,7 +806,7 @@ MonoBehaviour:
       m_Width: 100
       m_Height: 100
       m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
       m_X: 0
@@ -942,21 +942,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_military
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 71
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 14.5
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 50
+      m_Y: 10
+      m_Width: 168
+      m_Height: 238
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -1004,7 +1004,7 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.14
     m_Name: icon_nation_b
   m_GlyphTable:
   - m_Index: 0
@@ -1012,7 +1012,7 @@ MonoBehaviour:
       m_Width: 100
       m_Height: 100
       m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
       m_X: 0
@@ -1230,21 +1230,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_victory_points
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 104
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
-      m_HorizontalAdvance: 100
+      m_HorizontalBearingX: 3
+      m_HorizontalBearingY: 77
+      m_HorizontalAdvance: 110
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 19
+      m_Y: 12
+      m_Width: 217
+      m_Height: 209
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -1379,21 +1379,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_stat_workers
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 87
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 6.5
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 27
+      m_Y: 12
+      m_Width: 202
+      m_Height: 232
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0
@@ -1441,7 +1441,7 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.14
     m_Name: icon_nation_a
   m_GlyphTable:
   - m_Index: 0
@@ -1449,7 +1449,7 @@ MonoBehaviour:
       m_Width: 100
       m_Height: 100
       m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
       m_X: 0
@@ -1585,21 +1585,21 @@ MonoBehaviour:
   - m_ElementType: 2
     m_Unicode: 65534
     m_GlyphIndex: 0
-    m_Scale: 1
+    m_Scale: 1.28
     m_Name: icon_resource_oil
   m_GlyphTable:
   - m_Index: 0
     m_Metrics:
-      m_Width: 100
+      m_Width: 83
       m_Height: 100
-      m_HorizontalBearingX: 0
-      m_HorizontalBearingY: 83
+      m_HorizontalBearingX: 8.5
+      m_HorizontalBearingY: 77
       m_HorizontalAdvance: 100
     m_GlyphRect:
-      m_X: 0
-      m_Y: 0
-      m_Width: 256
-      m_Height: 256
+      m_X: 41
+      m_Y: 20
+      m_Width: 174
+      m_Height: 210
     m_Scale: 1
     m_AtlasIndex: 0
     m_ClassDefinitionType: 0

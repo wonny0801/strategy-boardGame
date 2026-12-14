@@ -19,7 +19,7 @@ namespace StrategyBoardGame.Presentation
 
             internal int Position => position;
 
-            internal void Show(IEnumerable<string> seats) => occupants.text = string.Join(" ", seats
+            internal void Show(IEnumerable<string> seats) => occupants.text = string.Concat(seats
                 .Select(seat => GameScreenText.CountryToken(occupants, seat, seat)));
 
             internal void MarkReward(ResearchReward? definition)
@@ -41,7 +41,7 @@ namespace StrategyBoardGame.Presentation
                     _ => ""
                 };
                 string icon = name.Length > 0 ? GameScreenText.Icon(reward, name) : "";
-                reward.text = icon.Length == 0 ? text : $"{icon} +{effect.Amount}";
+                reward.text = icon.Length == 0 ? text : $"{icon}+{effect.Amount}";
             }
         }
 

@@ -21,7 +21,11 @@ namespace StrategyBoardGame.Presentation
             new(.38f,.7f,1), new(1,.4f,.34f), new(.42f,.92f,.53f), new(1,.8f,.31f)
         };
 
+        [SerializeField, Range(.2f, 1.5f)] private float emphasisSeconds = .85f;
+        [SerializeField, Range(.3f, 2)] private float resultSeconds = 1.1f;
         private PublicSnapshot lastPlayed;
+        private MatchPhase previousPhase;
+        private IEnumerator<float> timeline;
         private IReadOnlyList<ConfirmedAction> playback;
         private readonly HashSet<ConfirmedAction> shownDraft = new();
         private bool previewing;
@@ -48,6 +52,13 @@ namespace StrategyBoardGame.Presentation
                 return;
             }
 
+            if (step.Move is Move.VoteYes or Move.VoteNo or Move.PassIndustry)
+            {
+                shownDraft.RemoveWhere(a => a.Move is Move.VoteYes or Move.VoteNo);
+                shownDraft.Add(step);
+                return;
+            }
+
             // Replaceable choices already have immediate selection controls. Only applied
             // effects and acquisitions need a separate animation before confirmation.
             if (!isActiveAndEnabled || actionSeconds <= 0 ||
@@ -62,11 +73,14 @@ namespace StrategyBoardGame.Presentation
         public void PlayConfirmed(PublicSnapshot snapshot)
         {
             if (snapshot == lastPlayed || snapshot != port?.Public || snapshot.Actions.Count == 0) return;
+            previousPhase = lastPlayed?.Phase ?? snapshot.Phase;
             lastPlayed = snapshot;
+            bool boundary = previousPhase != snapshot.Phase &&
+                snapshot.Phase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch or MatchPhase.Industry;
             // Session publishes the same immutable steps in order. Identity distinguishes
             // repeated equal purchases; remote seats never received any of these steps.
             var remaining = snapshot.Actions.Where(step => !shownDraft.Contains(step) &&
-                (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch)).ToArray();
+                (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch || boundary)).ToArray();
             shownDraft.Clear();
             if (remaining.Length == 0)
             {
@@ -87,7 +101,8 @@ namespace StrategyBoardGame.Presentation
                 changeIndex = -1;
                 elapsed = 0;
                 RenderPopups();
-                BeginAction();
+                timeline = Timeline();
+                if (!timeline.MoveNext()) StopFeedback();
             }
             catch (Exception error) { AbortFeedback(error); }
         }
@@ -111,8 +126,7 @@ namespace StrategyBoardGame.Presentation
         {
             var action = playback[actionIndex];
             int seat = Seat(action.Actor);
-            if (!actorGlow) actorGlow = Glow(profiles[seat].rectTransform, seatColors[seat]);
-            if (tileGlow) Destroy(tileGlow.gameObject);
+            Focus(action.Actor);
             placing = null;
             if (action.Move is Move.Place or Move.ActivateSpecial)
             {
@@ -141,7 +155,7 @@ namespace StrategyBoardGame.Presentation
                 Move.VoteYes => $"찬성 {action.Amount}표",
                 Move.VoteNo => $"반대 {action.Amount}표",
                 Move.AdvanceIndustry => "산업 발전",
-                Move.PassIndustry => "산업 통과",
+                Move.PassIndustry => "산업 패스",
                 Move.SelectMaintenanceCoverage => "군사 유지비",
                 _ => "차례 확정"
             };
@@ -206,6 +220,126 @@ namespace StrategyBoardGame.Presentation
             badge.enabled = true;
         }
 
+        private void Focus(string country, RectTransform target = null)
+        {
+            if (actorGlow) Destroy(actorGlow.gameObject);
+            if (tileGlow) Destroy(tileGlow.gameObject);
+            int seat = Seat(country);
+            actorGlow = Glow(profiles[seat].rectTransform, seatColors[seat]);
+            tileGlow = target ? Glow(target, seatColors[seat]) : null;
+        }
+
+        private IEnumerator<float> Timeline()
+        {
+            var state = port.Public;
+            for (actionIndex = 0; actionIndex < playback.Count; actionIndex++)
+            {
+                var action = playback[actionIndex];
+                bool confirmStep = action.Move == Move.Confirm && !action.MandatoryResearch;
+                bool election = confirmStep && previousPhase == MatchPhase.Development && state.Phase == MatchPhase.AgendaVoting;
+                bool vote = confirmStep && previousPhase == MatchPhase.AgendaVoting;
+                bool result = vote && state.AgendaOutcome.HasValue;
+                bool enter = confirmStep && state.Phase == MatchPhase.Industry &&
+                    previousPhase is MatchPhase.AgendaVoting or MatchPhase.AgendaResearch;
+                bool growth = action.Move == Move.AdvanceIndustry;
+                int stage = growth ? action.Changes.Single(c => c.Stat == PlayerStat.Industry).TrackPosition.Value : 0;
+                changeIndex = -1;
+                BeginAction();
+                if (election)
+                {
+                    Focus(state.Chair);
+                    status.text = $"의장 선출 · {state.Chair}국";
+                    yield return emphasisSeconds;
+                }
+                else if (vote)
+                {
+                    RenderAgenda(state, false);
+                    LockGameCommands();
+                    status.text = $"{action.Actor}국 · 투표 확정";
+                }
+                else if (action.Move is Move.VoteYes or Move.VoteNo)
+                {
+                    RenderAgenda(state, false, action.Actor);
+                    LockGameCommands();
+                    yield return Mathf.Max(.35f, actionSeconds);
+                }
+                else if (growth)
+                {
+                    ShowStage(stage);
+                    Focus(action.Actor, industryArt.rectTransform);
+                    industrySummary.text = $"<b>{action.Actor}국 · 산업 발전</b>\n\n{stage - 1}단계 → <color=#FFDEA1>{stage}단계</color>";
+                    yield return actionSeconds;
+                }
+                else if (!enter || action.Changes.Count > 0)
+                    yield return action.Move == Move.PassIndustry ? .18f : actionSeconds;
+
+                // ConfirmVote debits a nonzero ballot before resolving the adopted effects.
+                int payment = result && state.Votes.Last().Amount > 0 ? 1 : 0;
+                for (int i = 0; i <= action.Changes.Count; i++)
+                {
+                    if (result && i == payment)
+                    {
+                        RenderAgenda(state);
+                        LockGameCommands();
+                        status.text = OutcomeText(state.AgendaOutcome.Value);
+                        tileGlow = Glow(agendaSummary.rectTransform, new Color(1,.8f,.3f));
+                        yield return resultSeconds;
+                        if (tileGlow) Destroy(tileGlow.gameObject);
+                        tileGlow = null;
+                        if (state.IndustryGoldDiscount > 0)
+                        {
+                            status.text = $"산업 발전 비용 · 골드 −{state.IndustryGoldDiscount}G";
+                            yield return emphasisSeconds;
+                        }
+                    }
+                    if (i == action.Changes.Count) break;
+                    var change = action.Changes[i];
+                    if (election || result || action.MandatoryResearch)
+                    {
+                        Focus(change.Country);
+                        status.text = $"{change.Country}국 · " + (election ? "의장 선출 및 영향력 지급" :
+                            i < payment ? "투표 영향력 지불" : "안건 효과");
+                    }
+                    changeIndex = i;
+                    BeginChange(change);
+                    yield return changeSeconds * Mathf.Clamp(6f / action.Changes.Count, .5f, 1);
+                    badge.enabled = false;
+                    changeIndex = -1;
+                    if (growth && change.Stat == PlayerStat.Industry)
+                    {
+                        progressTracks.Render(previewing ? port.Active.Preview : state);
+                        status.text = $"{action.Actor}국 · 산업 {stage}단계 도달";
+                    }
+                }
+                if (growth)
+                {
+                    industrySummary.text += "\n\n<b><color=#94FFC2>발전 완료</color></b>" + (previewing ? " · 미확정" : "");
+                    yield return emphasisSeconds;
+                }
+                if (election)
+                {
+                    normalBoard.SetActive(false);
+                    specialBoard.SetActive(false);
+                    agendaPanel.SetActive(true);
+                    RenderAgenda(state);
+                    LockGameCommands();
+                    Focus(state.Chair, agendaArt.rectTransform);
+                    status.text = $"안건 공개 · {DisplayName(state.AgendaId)}";
+                    yield return emphasisSeconds;
+                }
+                if (enter)
+                {
+                    agendaPanel.SetActive(false);
+                    industryPanel.SetActive(true);
+                    ShowStage(Math.Max(1, state.Seats[Seat(state.Actor)].Industry));
+                    Focus(state.Actor, industryArt.rectTransform);
+                    industrySummary.text = $"<size=140%><b>산업 단계</b></size>\n\n{state.Actor}국 차례";
+                    status.text = $"산업 단계 · {state.Actor}국";
+                    yield return emphasisSeconds * .65f;
+                }
+            }
+        }
+
         private void TickFeedback()
         {
             if (!IsPlayingFeedback) return;
@@ -213,11 +347,13 @@ namespace StrategyBoardGame.Presentation
             {
                 elapsed += Time.unscaledDeltaTime * (previewing ? previewSpeed : 1f);
                 var action = playback[actionIndex];
-                float duration = changeIndex < 0 ? actionSeconds : changeSeconds;
-                // Keep automatic production and settlement sequences short without netting changes.
-                if (changeIndex >= 0 && action.Changes.Count > 6)
-                    duration *= Mathf.Max(.5f, 6f / action.Changes.Count);
-                float t = Mathf.Clamp01(elapsed / Mathf.Clamp(duration, .05f, 1f));
+                float t = Mathf.Clamp01(elapsed / Mathf.Max(.05f, timeline.Current));
+                if (tileGlow && changeIndex < 0)
+                {
+                    var tint = tileGlow.color;
+                    tint.a = highlightAlpha * (.55f + .65f * Mathf.Sin(t * Mathf.PI));
+                    tileGlow.color = tint;
+                }
                 if (placing && changeIndex < 0)
                     placing.ShowPlacement(action.Actor, workerCount,
                         Mathf.Lerp(.45f, 1, t * 2) + workerPulse * Mathf.Sin(t * Mathf.PI));
@@ -231,16 +367,7 @@ namespace StrategyBoardGame.Presentation
                 }
                 if (t < 1) return;
                 elapsed = 0;
-                if (++changeIndex < action.Changes.Count)
-                {
-                    BeginChange(action.Changes[changeIndex]);
-                    return;
-                }
-                if (badge) badge.enabled = false;
-                changeIndex = -1;
-                if (++actionIndex >= playback.Count)
-                    StopFeedback();
-                else BeginAction();
+                if (!timeline.MoveNext()) StopFeedback();
             }
             catch (Exception error) { AbortFeedback(error); }
         }
@@ -257,6 +384,7 @@ namespace StrategyBoardGame.Presentation
         {
             if (!IsPlayingFeedback) return;
             previewing = false;
+            timeline = null;
             playback = null; // Release the gate before touching transient Unity objects.
             RequestRefresh();
             if (actorGlow) Destroy(actorGlow.gameObject);

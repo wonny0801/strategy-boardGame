@@ -26,6 +26,58 @@ namespace StrategyBoardGame.Tests.PlayMode
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator ObserverSeesOnlyPublishedBallotsGrowthAndPass()
+        {
+            yield return LoadGame();
+            var screen = Named<GameScreen>("MainCanvas");
+            var session = new GameSession(GetField<RuleSet>(screen, "rules"), new[] { "A", "B", "C", "D" }, 9);
+            SetOrder(session, "ABCD");
+            while (session.Public.Phase == MatchPhase.Development) PlayPlacement(session, "A04");
+            var observer = session.BindSeat(2);
+            screen.Bind(observer);
+            observer.PublicChanged += () => screen.PlayConfirmed(session.Public);
+            typeof(GameScreen).GetField("actionSeconds", PrivateInstance).SetValue(screen, .1f);
+            typeof(GameScreen).GetField("changeSeconds", PrivateInstance).SetValue(screen, .1f);
+            yield return null;
+
+            for (int i = 0; i < 4; i++)
+            {
+                var voter = ActingPort(session);
+                Send(voter, Move.VoteYes, 0);
+                Send(voter, Move.VoteNo, i == 3 ? 1 : 0);
+                yield return null;
+                if (voter != observer)
+                {
+                    Assert.That(Named<TMP_Text>("Ballot " + (4 + i)).text, Is.Empty);
+                    Assert.That(screen.IsPlayingFeedback, Is.False);
+                }
+                Send(voter, Move.Confirm);
+                if (voter != observer) Assert.That(screen.IsPlayingFeedback, Is.True);
+                yield return WaitForFeedback(screen);
+            }
+            Assert.That(session.Public.AgendaOutcome, Is.EqualTo(AgendaOutcome.No));
+            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Industry));
+            var investor = ActingPort(session);
+            Send(investor, Move.AdvanceIndustry);
+            Click("Open industry information");
+            var portraits = Named<RectTransform>("Industry details 1").GetComponentsInChildren<Image>()
+                .Where(image => image.name.StartsWith("Industry portrait ")).ToArray();
+            Assert.That(portraits.Count(image => image.enabled), Is.Zero);
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            Send(investor, Move.Confirm);
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Assert.That(portraits.Single(image => image.enabled).name, Is.EqualTo("Industry portrait A"));
+            yield return WaitForFeedback(screen);
+            Click("Close information");
+            var next = ActingPort(session);
+            Send(next, Move.PassIndustry);
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            Send(next, Move.Confirm);
+            Assert.That(Named<TMP_Text>("Status").text, Does.Contain("B국 · 산업 패스"));
+            yield return WaitForFeedback(screen);
+        }
+
+        [UnityTest]
         public IEnumerator FeedbackLocksHumanAndConsecutiveAiUntilComplete()
         {
             yield return LoadGame(feedback: true);

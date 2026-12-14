@@ -93,7 +93,7 @@ namespace StrategyBoardGame.Presentation
             return timing.Length == 0 ? Effect(effect) : $"{Effect(effect)} ({timing})";
         }
 
-        internal static string AgendaEffects(IReadOnlyList<Effect> effects)
+        internal static string AgendaEffects(IReadOnlyList<Effect> effects, TMP_Text label)
         {
             if (effects.Count == 0) return "효과 없음";
             return string.Join(" · ", effects.Select(effect =>
@@ -106,7 +106,17 @@ namespace StrategyBoardGame.Presentation
                     EffectTarget.NoVoters => "반대 진영",
                     _ => "행동국"
                 };
-                return $"{target} {Effect(effect)}";
+                string icon = effect.Kind switch
+                {
+                    EffectKind.Gold or EffectKind.ForceGoldLoss => "resource_gold",
+                    EffectKind.Oil or EffectKind.ForceOilLoss => "resource_oil",
+                    EffectKind.Support or EffectKind.ForceSupportLoss => "stat_approval",
+                    EffectKind.Military => "stat_military",
+                    EffectKind.ResearchAdvance => "stat_research_progress",
+                    EffectKind.ReduceIndustryGoldCost => "stat_industry",
+                    _ => null
+                };
+                return $"{target} {(icon == null ? "" : Icon(label, "icon_" + icon))} {Effect(effect)}";
             }));
         }
 

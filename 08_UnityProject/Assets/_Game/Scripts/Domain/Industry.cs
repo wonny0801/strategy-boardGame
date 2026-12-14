@@ -74,7 +74,7 @@ namespace StrategyBoardGame.Domain
             player.Industry = advance.NextStage.Value;
             player.GoldProduction += advance.GoldProductionReward;
             player.OilProduction += advance.OilProductionReward;
-            player.Points.Add($"Industry {player.Industry}", advance.VictoryPointsReward);
+            player.Award($"Industry {player.Industry}", advance.VictoryPointsReward);
             player.IndustryAdvancedThisRound = true;
         }
 

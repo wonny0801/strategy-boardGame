@@ -96,7 +96,7 @@ namespace StrategyBoardGame.Domain
                         break;
                     case EffectKind.VictoryPoints:
                         _ = p.Points.Values.Sum() + effect.Amount;
-                        p.Points.Add("T4-01", effect.Amount);
+                        p.Award("T4-01", effect.Amount);
                         break;
                     case EffectKind.GoldProduction: p.GoldProduction += effect.Amount; break;
                     case EffectKind.OilProduction: p.OilProduction += effect.Amount; break;

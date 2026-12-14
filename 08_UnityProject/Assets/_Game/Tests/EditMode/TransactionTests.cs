@@ -45,6 +45,29 @@ namespace StrategyBoardGame.Tests.EditMode
         }
 
         [Test]
+        public void FeedbackKeepsCostsAndRewardsInExecutionOrder()
+        {
+            var actions = InitialStateTests.Rules.Actions.Select(a => a.Id == "A02"
+                ? new ActionRule(a.Id, a.Workers, new Cost(10, 0, 0), a.Occupancy, a.Effects, a.Special)
+                : a);
+            var session = Ready(Edited(actions: actions));
+            var actor = Actor(session);
+            var before = Self(actor);
+            var spectator = Enumerable.Range(0, 4).Select(session.BindSeat).First(p => p != actor);
+            var published = spectator.Public;
+            Assert.That(Send(actor, Move.Place, target: "A02"), Is.Null);
+            Assert.That(spectator.Public, Is.SameAs(published));
+            Assert.That(Send(actor, Move.Confirm), Is.Null);
+            var step = spectator.Public.Actions.First();
+            Assert.That(step.Actor, Is.EqualTo(before.Id));
+            Assert.That(step.Changes.Select(c => (c.Stat, c.Delta)), Is.EqualTo(new[]
+            {
+                (PlayerStat.Gold, -10), (PlayerStat.Workers, -1), (PlayerStat.Gold, 50)
+            }));
+            Assert.That(spectator.Public.Seats.Single(p => p.Id == before.Id).Gold, Is.EqualTo(before.Gold + 40));
+        }
+
+        [Test]
         public void RiotAllowsFreePlacementAndOverflowLeavesPreviewIntact()
         {
             var poor = Actor(Ready(Edited(support:10,gold:0)));

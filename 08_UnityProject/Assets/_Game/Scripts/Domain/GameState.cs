@@ -13,8 +13,37 @@ namespace StrategyBoardGame.Domain
     internal sealed class PlayerState
     {
         internal string Id;
-        internal int Gold, Oil, Influence, GoldProduction, OilProduction, Support, Military, Research, Industry;
-        internal int BaseWorkers, AvailableBase, TemporaryWorkers;
+        internal int BaseWorkers;
+        internal List<StatChange> Changes;
+        private int gold, oil, influence, goldProduction, oilProduction, support, military, research, industry, availableBase, temporaryWorkers;
+        internal int Gold { get => gold; set => Set(ref gold, value, PlayerStat.Gold); }
+        internal int Oil { get => oil; set => Set(ref oil, value, PlayerStat.Oil); }
+        internal int Influence { get => influence; set => Set(ref influence, value, PlayerStat.Influence); }
+        internal int GoldProduction { get => goldProduction; set => Set(ref goldProduction, value, PlayerStat.GoldProduction); }
+        internal int OilProduction { get => oilProduction; set => Set(ref oilProduction, value, PlayerStat.OilProduction); }
+        internal int Support { get => support; set => Set(ref support, value, PlayerStat.Support); }
+        internal int Military { get => military; set => Set(ref military, value, PlayerStat.Military); }
+        internal int Research { get => research; set => Set(ref research, value, PlayerStat.Research); }
+        internal int Industry { get => industry; set => Set(ref industry, value, PlayerStat.Industry); }
+        internal int AvailableBase { get => availableBase; set => Set(ref availableBase, value, PlayerStat.Workers); }
+        internal int TemporaryWorkers { get => temporaryWorkers; set => Set(ref temporaryWorkers, value, PlayerStat.Workers); }
+
+        private void Set(ref int field, int value, PlayerStat stat)
+        {
+            if (field != value) Changes?.Add(new StatChange(Id, stat, field, value));
+            field = value;
+        }
+
+        internal void Award(string source, int amount)
+        {
+            Points.Add(source, amount);
+            RecordPoints(amount);
+        }
+
+        internal void RecordPoints(int amount)
+        {
+            if (amount != 0) Changes?.Add(new StatChange(Id, PlayerStat.VictoryPoints, 0, amount));
+        }
         internal bool IndustryAdvancedThisRound;
         internal int Workers => checked(AvailableBase + TemporaryWorkers);
         internal Dictionary<string, int> Points = new();
@@ -23,6 +52,7 @@ namespace StrategyBoardGame.Domain
         internal PlayerState Copy()
         {
             var copy = (PlayerState)MemberwiseClone();
+            copy.Changes = null;
             copy.Points = new Dictionary<string, int>(Points);
             copy.Claimed = new HashSet<int>(Claimed);
             return copy;

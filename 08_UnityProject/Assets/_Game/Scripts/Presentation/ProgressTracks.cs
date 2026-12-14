@@ -17,6 +17,7 @@ namespace StrategyBoardGame.Presentation
             [SerializeField] private TMP_Text occupants;
             [SerializeField] private TMP_Text reward;
 
+            internal RectTransform Anchor => occupants.rectTransform;
             internal int Position => position;
 
             internal void Show(IEnumerable<string> seats) => occupants.text = string.Concat(seats
@@ -56,6 +57,9 @@ namespace StrategyBoardGame.Presentation
             foreach (var cell in research)
                 cell.MarkReward(rewards.TryGetValue(cell.Position, out var reward) ? reward : null);
         }
+
+        internal RectTransform Anchor(PlayerStat stat, int position) =>
+            (stat == PlayerStat.Research ? research : industry).FirstOrDefault(c => c.Position == position)?.Anchor;
 
         public void Render(PublicSnapshot snapshot)
         {

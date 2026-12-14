@@ -8,6 +8,61 @@ using UnityEngine.UI;
 
 namespace StrategyBoardGame.Presentation
 {
+    [Serializable]
+    internal sealed class ScoreChart
+    {
+        [SerializeField] private TMP_Text legend;
+        [SerializeField] private Image[] segments;
+        [SerializeField] private TMP_Text[] totals;
+        private static readonly string[] Names = { "산업 발전", "군사력 순위", "의장", "최종 연구", "기술 보상", "거래소 인수", "기타" };
+        private static readonly string[] Colors = { "73D893", "FF857D", "CA9BFF", "81AEFF", "53DDDC", "FFCE67", "CECED6" };
+
+        private static int Category(string source, RuleSet rules) => source switch
+        {
+            "Military rank" => 1,
+            "Chair" => 2,
+            "Final research" => 3,
+            _ when source.StartsWith("Industry ", StringComparison.Ordinal) => 0,
+            _ when rules.Technologies.Any(t => t.Id == source) => 4,
+            _ when rules.Actions.Any(a => a.Id == source && a.Special.Kind == SpecialKind.ExchangeAcquisition) => 5,
+            _ => 6
+        };
+
+        internal void Draw(PlayerView[] players, RuleSet rules)
+        {
+            legend.text = string.Join("   ", Names.Select((label, i) => $"<color=#{Colors[i]}><b>{label}</b></color>"));
+            int maximum = Math.Max(1, players.Max(p => p.VictoryPoints));
+            for (int row = 0; row < players.Length; row++)
+            {
+                var player = players[row];
+                var values = new int[Names.Length];
+                foreach (var entry in player.VictoryPointsBySource)
+                    values[Category(entry.Key, rules)] += entry.Value;
+                var total = totals[row];
+                float scale = (((RectTransform)total.transform.parent).rect.width - total.rectTransform.rect.width) / maximum;
+                int sum = 0;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    var segment = segments[row * Names.Length + i];
+                    segment.gameObject.SetActive(values[i] > 0);
+                    if (values[i] == 0) continue;
+                    ColorUtility.TryParseHtmlString("#" + Colors[i], out var tint);
+                    segment.color = tint;
+                    float width = values[i] * scale;
+                    segment.rectTransform.anchoredPosition = new Vector2(sum * scale, 0);
+                    segment.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                    var label = segment.GetComponentInChildren<TMP_Text>(true);
+                    string number = values[i].ToString();
+                    label.text = width >= number.Length * 11 + 8 ? $"<color=#101D30><b>{number}</b></color>" : "";
+                    sum += values[i];
+                }
+                Debug.Assert(sum == player.VictoryPoints, "Score ledger differs from total");
+                total.rectTransform.anchoredPosition = new Vector2(sum * scale, 0);
+                total.text = $"<b> {sum}점</b>";
+            }
+        }
+    }
+
     public sealed class InformationPanels : MonoBehaviour
     {
         [Serializable]
@@ -37,9 +92,14 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private TMP_Text[] countries, ranking, industry;
         [SerializeField] private TMP_Text industryNotice;
         [SerializeField] private Image[] industryProfiles;
+        [SerializeField] private TMP_Text[] militaryRows;
+        [SerializeField] private TMP_Text militaryBands;
+        [SerializeField] private Button previousBands, nextBands;
+        [SerializeField] private ScoreChart rankingChart;
+        private int bandPage, maximumOil;
         private Color[] seatColors;
         [SerializeField] private TechnologyCard[] technologies;
-        private static readonly string[] Titles = { "국가 정보", "현재 승점 순위", "기술타일", "산업 발전" };
+        private static readonly string[] Titles = { "국가 정보", "현재 승점 순위", "기술타일", "산업 발전", "군사 정보" };
         private int page = -1;
         private RuleSet rules;
         private Func<string, string> displayName;
@@ -69,6 +129,8 @@ namespace StrategyBoardGame.Presentation
                 int selected = index;
                 openButtons[index].onClick.AddListener(() => open(selected));
             }
+            previousBands.onClick.AddListener(() => ShowBands(bandPage - 1));
+            nextBands.onClick.AddListener(() => ShowBands(bandPage + 1));
             closeButton.onClick.AddListener(() => close());
             SetPage(-1);
         }
@@ -76,6 +138,7 @@ namespace StrategyBoardGame.Presentation
         internal void SetPage(int selected)
         {
             page = selected;
+            bandPage = 0;
             for (int i = 0; i < pages.Length; i++)
                 pages[i].SetActive(i == page);
             if (IsOpen) heading.text = Titles[page];
@@ -97,7 +160,47 @@ namespace StrategyBoardGame.Presentation
                 case 1: RenderRanking(snapshot); break;
                 case 2: RenderTechnologies(ownTurn?.Preview ?? snapshot); break;
                 case 3: RenderIndustry(ownTurn?.Preview ?? snapshot, ownTurn?.Industry); break;
+                case 4: RenderMilitary(snapshot, ownTurn); break;
             }
+        }
+
+        private void RenderMilitary(PublicSnapshot snapshot, ActiveTurnView own)
+        {
+            maximumOil = 3;
+            for (int i = 0; i < snapshot.Seats.Count; i++)
+            {
+                var player = snapshot.Seats[i];
+                bool mine = own?.Preview.Actor == player.Id;
+                if (mine) player = own.Position.Player;
+                var tiles = mine ? own.Preview.Tiles : snapshot.Tiles;
+                int discount = rules.Technologies.Where(t => tiles[t.Id] == player.Id)
+                    .SelectMany(t => t.Effects).Where(e => e.Kind == EffectKind.ReduceMilitaryOilCost).Sum(e => e.Amount);
+                int basic = rules.Military.RequiredOil(player.Military, 0);
+                int due = mine ? own.MaintenanceByCountry[player.Id].RequiredOil : rules.Military.RequiredOil(player.Military, discount);
+                maximumOil = Math.Max(maximumOil, basic);
+                militaryRows[i].text = $"<b><color=#{ColorUtility.ToHtmlStringRGB(seatColors[i])}>{player.Id}국</color>   군사력 {player.Military}</b>" +
+                    $"<pos=28%>기본 원유 {basic}<pos=49%>기술 감소 {basic - due} (최대 {discount})<pos=81%><b>필요 원유 {due}</b>";
+            }
+            ShowBands(bandPage);
+        }
+
+        private void ShowBands(int pageIndex)
+        {
+            const int count = 4;
+            bandPage = Mathf.Clamp(pageIndex, 0, maximumOil / count);
+            previousBands.interactable = bandPage > 0;
+            nextBands.interactable = bandPage < maximumOil / count;
+            var military = rules.Military;
+            long interval = military.MaintenanceInterval;
+            var bands = Enumerable.Range(bandPage * count, count).Select(index =>
+            {
+                long end = ((long)military.ExemptIntervals + index) * interval;
+                long start = index == 0 ? 0 : end - interval + 1;
+                return start > int.MaxValue ? "" :
+                    $"{start}~{Math.Min(int.MaxValue, end)}  →  원유 {military.RequiredOil((int)start, 0)}";
+            });
+            militaryBands.text = $"<b>군사력별 기본 유지비   {bandPage + 1} / {maximumOil / count + 1}</b>\n" +
+                string.Join("      ", bands) + $"\n원유 부족 시 1개당 {rules.Exchange.OilPriceGold}G로 대납 가능 · 미납 시 군사력 감소";
         }
 
         private void RenderCountries(PublicSnapshot snapshot, ActiveTurnView ownTurn)
@@ -137,6 +240,7 @@ namespace StrategyBoardGame.Presentation
                 ? "최종 순위 · 군사 승리국 우선" : "최종 순위 · 승점 내역";
             var ordered = result == null ? snapshot.Seats.OrderByDescending(player => player.VictoryPoints).ToArray()
                 : result.Ranking.Select(id => snapshot.Seats.Single(player => player.Id == id)).ToArray();
+            rankingChart.Draw(ordered, rules);
             for (int i = 0; i < ordered.Length; i++)
             {
                 var player = ordered[i];

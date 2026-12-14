@@ -64,6 +64,8 @@ namespace StrategyBoardGame.Presentation
         {
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
+            confirmBase = confirm.image.color;
+            labelBase = confirmLabel.color;
             artworkScale = victoryArtwork.transform.localScale;
             newGame.onClick.AddListener(() =>
             {
@@ -126,6 +128,38 @@ namespace StrategyBoardGame.Presentation
                         Submit(Move.ChooseTechnology, target: active.TechnologyChoices[index]);
                 });
             }
+        }
+
+        [Header("Confirmation")]
+        [SerializeField] private TMP_Text confirmLabel;
+        [SerializeField] private Color confirmHighlight = new Color(1f, .78f, .28f);
+        [SerializeField, Range(0, 1)] private float highlightStrength = .85f;
+        [SerializeField, Range(0, 5)] private float highlightSpeed = 2f;
+        private Color confirmBase, labelBase;
+        private Command? queuedConfirm;
+        private bool checkPreview;
+
+        private void UpdateConfirmation()
+        {
+            if (previewing && checkPreview)
+            {
+                checkPreview = false;
+                confirm.interactable = active != null && active.ChoiceId == Guid.Empty &&
+                    active.Preview.Phase != MatchPhase.AgendaResearch && port.Check(Make(Move.Confirm)) == null;
+            }
+            bool ready = confirm.IsInteractable() && !queuedConfirm.HasValue && port != null;
+            float glow = highlightStrength * (.85f + .15f * Mathf.Cos(Time.unscaledTime * highlightSpeed));
+            confirmLabel.color = ready ? Color.Lerp(labelBase, confirmHighlight, glow) : labelBase;
+            confirm.image.color = ready ? Color.Lerp(confirmBase, confirmHighlight, glow * .35f) : confirmBase;
+        }
+
+        private void SetQueued(Command? command)
+        {
+            queuedConfirm = command;
+            confirmLabel.text = command.HasValue ? "<size=70%>확정\n예약됨</size>" : "확정";
+            if (command.HasValue) confirm.interactable = false;
+            confirmLabel.color = labelBase;
+            confirm.image.color = confirmBase;
         }
 
         public void Bind(GameSession.ActorPort next, bool aiMatch = false, string localCountry = null)
@@ -195,6 +229,7 @@ namespace StrategyBoardGame.Presentation
         {
             TickFeedback();
             if (!IsPlayingFeedback && refreshPending && !submitting) Refresh();
+            UpdateConfirmation();
         }
 
         private void ShowBoard(bool special)
@@ -304,6 +339,13 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
+            if (previewing && move == Move.Confirm && !queuedConfirm.HasValue && !information.IsOpen &&
+                isActiveAndEnabled && !submitting && active != null && active.ChoiceId == Guid.Empty)
+            {
+                var request = Make(Move.Confirm);
+                if (port.Check(request) == null) SetQueued(request);
+                return;
+            }
             if (IsPlayingFeedback && !(previewing && move == Move.Reset)) return;
             if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
@@ -319,6 +361,7 @@ namespace StrategyBoardGame.Presentation
             {
                 var command = Make(move, amount, target);
                 var error = port.Submit(command);
+                if (previewing) UpdateConfirmation();
                 if (error == null && move == Move.Place)
                     localPlacement = (command.Match, command.Turn, command.Target);
                 else if (error == null && (move == Move.Reset || move == Move.Confirm))
@@ -482,8 +525,7 @@ namespace StrategyBoardGame.Presentation
             int committedStage = port.Public.Seats.Single(seat => seat.Id == state.Actor).Industry;
             ShowStage(advance is { AdvancedThisRound: false, NextStage: int target } ? target : player.Industry);
             string Icon(string name) => GameScreenText.Icon(industrySummary, "icon_" + name);
-            industrySummary.text = $"<b>산업 차례 · {state.Actor}국</b>     <color=#FFDEA1>현재 단계 {committedStage}</color>\n" +
-                $"보유 자원 · {GameScreenText.Cost(new Cost(player.Gold, player.Oil, player.Influence), true)}";
+            industrySummary.text = $"<b>산업 차례 · {state.Actor}국</b>     <color=#FFDEA1>현재 {committedStage}단계</color>";
             if (advance == null) return;
             if (advance.AdvancedThisRound)
             {
@@ -502,7 +544,7 @@ namespace StrategyBoardGame.Presentation
                 Reward("production_gold", "골드 생산력", advance.GoldProductionReward);
                 Reward("production_oil", "원유 생산력", advance.OilProductionReward);
                 Reward("stat_victory_points", "승점", advance.VictoryPointsReward);
-                industrySummary.text += $"\n\n<b><color=#99DFFF>다음 단계 {nextStage}</color></b>   기본 비용 · {GameScreenText.Cost(advance.BaseCost)}" +
+                industrySummary.text += $"<b><color=#99DFFF> → {nextStage}단계</color></b>\n\n기본 비용 · {GameScreenText.Cost(advance.BaseCost)}" +
                     $"   적용 할인 · 골드 {advance.BaseCost.Gold - cost.Gold}G\n" +
                     $"<color=#FFD69C>{Icon("resource_gold")} 최종 비용 · {cost.Gold}G</color>    " +
                     $"{Icon("resource_oil")} {cost.Oil}    {Icon("resource_influence")} {cost.Influence}";
@@ -661,6 +703,9 @@ namespace StrategyBoardGame.Presentation
 
         private string CountryColor(string id) => ColorUtility.ToHtmlStringRGB(seatColors[Seat(id)]);
 
+        [SerializeField] private ScoreChart finalChart;
+        [SerializeField] private GameObject finalLegend;
+
         private void RenderResult(PublicSnapshot state, bool reveal = false)
         {
             var result = state.Result;
@@ -670,6 +715,8 @@ namespace StrategyBoardGame.Presentation
             SetRevealAlpha(1);
             if (result == null) return;
 
+            finalLegend.SetActive(!reveal);
+            if (!reveal) finalChart.Draw(result.Ranking.Select(id => state.Seats[Seat(id)]).ToArray(), rules);
             bool military = result.Kind == VictoryKind.Military;
             var winner = state.Seats[Seat(result.Winner)];
             winnerPortrait.sprite = Portrait(winner.Id);
@@ -704,7 +751,8 @@ namespace StrategyBoardGame.Presentation
         private void LockGameCommands()
         {
             foreach (var slot in slots) slot.Button.interactable = false;
-            exchangeOpen.interactable = confirm.interactable = false;
+            exchangeOpen.interactable = false;
+            if (!previewing || queuedConfirm.HasValue) confirm.interactable = false;
             activateExchange.interactable = declareWar.interactable = false;
             advanceIndustry.interactable = passIndustry.interactable = false;
             decreaseMaintenance.interactable = increaseMaintenance.interactable = false;

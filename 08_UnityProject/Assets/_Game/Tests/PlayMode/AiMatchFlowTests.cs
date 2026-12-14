@@ -160,6 +160,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             free.Button.onClick.Invoke();
             Assert.That(screen.IsPlayingFeedback, Is.True);
             Assert.That(actor.LastPrivateAction.Target, Is.EqualTo("A04"));
+            Click("ConfirmTurn");
+            Assert.That(Named<Button>("ConfirmTurn").interactable, Is.False);
             var observer = Enumerable.Range(0, 4).Select(session.BindSeat).First(p => p != actor);
             Assert.That(observer.LastPrivateAction, Is.Null);
             Assert.That(observer.Public, Is.SameAs(previous));
@@ -186,7 +188,6 @@ namespace StrategyBoardGame.Tests.PlayMode
             var token = actor.Active.Token;
             Named<Button>("ConfirmTurn").onClick.Invoke();
             Assert.That(actor.Active.Token, Is.EqualTo(token));
-            yield return WaitForFeedback(screen);
             var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
             bootstrap.enabled = false;
             bootstrap.enabled = true;

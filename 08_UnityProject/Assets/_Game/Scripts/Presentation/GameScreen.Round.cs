@@ -11,6 +11,7 @@ namespace StrategyBoardGame.Presentation
 {
     public sealed partial class GameScreen
     {
+        [SerializeField, Min(.1f)] private float maintenanceResultSeconds = 2f;
         [Header("Round transitions")]
         [SerializeField] private Image transitionFrame, chairSeal, chairPortrait;
         [SerializeField] private TMP_Text transitionTitle, chairName;
@@ -123,16 +124,17 @@ namespace StrategyBoardGame.Presentation
             foreach (var (id, paid) in report.Payments)
             {
                 if (paid.RequiredOil == 0) continue;
-                string line = $"유지비 {Symbol("resource_oil")} {paid.RequiredOil}";
-                if (paid.OilSpent > 0) line += $"\n{Symbol("resource_oil")} −{paid.OilSpent}";
-                if (paid.GoldSpent > 0) line += $"  {Symbol("resource_gold")} −{paid.GoldSpent} (대납)";
-                if (!paid.IsFullyPaid) line += "\n<color=#FFAA99>미납 · 군사력 감소</color>";
+                int delta = step.Changes.Take(report.RankStart ?? step.Changes.Count)
+                    .Where(change => change.Country == id && change.Stat == PlayerStat.Military).Sum(change => change.Delta);
+                string line = $"군사력 {paid.MilitaryAfter - delta} → {paid.MilitaryAfter}\n" +
+                    $"필요 원유 {paid.RequiredOil} · 납부 {Symbol("resource_oil")} {paid.OilSpent}  대납 {Symbol("resource_gold")} {paid.GoldSpent}\n" +
+                    (paid.IsFullyPaid ? "완납" : $"<color=#FFAA99>미납 · 군사력 {delta}</color>");
                 FloatAtProfile(id, line);
             }
             if (groupLabels.Count > 0)
             {
                 status.text = $"유지비 납부 · 거래소 적립금 +{report.Payments.Sum(p => p.Payment.FundAdded)}G";
-                yield return groupSeconds;
+                yield return maintenanceResultSeconds;
             }
             int rank = report.RankStart ?? step.Changes.Count;
             for (int i = 0; i < rank; i++)

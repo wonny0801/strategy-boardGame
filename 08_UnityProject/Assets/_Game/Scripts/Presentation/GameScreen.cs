@@ -110,21 +110,27 @@ namespace StrategyBoardGame.Presentation
 
         public void Bind(GameSession.ActorPort next, bool aiMatch = false)
         {
-            if (next == null) StopFeedback();
+            if (next == null || previewing) StopFeedback();
+            // A disabled bootstrap can detach and restore the same private turn.
+            // Retain its display receipts until reset, publication or a fresh binding.
+            if (next != null && next.LastPrivateAction == null)
+            {
+                shownDraft.Clear();
+                localPlacement = default;
+            }
             Unsubscribe();
             port = next;
             this.aiMatch = aiMatch;
             aiFailure = null;
             active = null;
-            localPlacement = default;
             purchaseOpen = false;
-            if (next != null && information.IsOpen) information.SetPage(-1);
+            if (next == null && information.IsOpen) information.SetPage(-1);
             RequestRefresh();
             if (port == null) return;
             voteQuantity.SetTextWithoutNotify("0");
             if (!IsPlayingFeedback) status.text = "";
             port.PublicChanged += RequestRefresh;
-            port.PrivateChanged += RequestRefresh;
+            port.PrivateChanged += OnPrivateChanged;
             // Bootstrap may run the opening AI turn before the first LateUpdate.
             if (port.Public.Version == 0 && !IsPlayingFeedback) Refresh();
         }
@@ -147,7 +153,7 @@ namespace StrategyBoardGame.Presentation
         {
             if (port == null) return;
             port.PublicChanged -= RequestRefresh;
-            port.PrivateChanged -= RequestRefresh;
+            port.PrivateChanged -= OnPrivateChanged;
         }
 
         private void OnDestroy() => Unsubscribe();
@@ -163,7 +169,7 @@ namespace StrategyBoardGame.Presentation
 
         private void ShowBoard(bool special)
         {
-            if (IsPlayingFeedback || overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
+            if (overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
             RenderBoardSelection();
@@ -188,7 +194,7 @@ namespace StrategyBoardGame.Presentation
 
         private void OpenInformation(int page)
         {
-            if (IsPlayingFeedback || !isActiveAndEnabled || port == null || overlay.activeSelf) return;
+            if (!isActiveAndEnabled || port == null || port.Public.Result != null) return;
             information.SetPage(page);
             RenderPopups();
         }
@@ -268,7 +274,8 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
-            if (IsPlayingFeedback || !isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
+            if (IsPlayingFeedback && !(previewing && move == Move.Reset)) return;
+            if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.ActivateSpecial && (overlay.activeSelf || !specialBoard.activeInHierarchy)) return;
             if (move == Move.Place)
@@ -477,6 +484,7 @@ namespace StrategyBoardGame.Presentation
         {
             int influence = active.MaximumVoteAmount.Value;
             bool valid = TryVoteAmount(out int amount);
+            voteQuantity.interactable = true;
             voteYes.interactable = valid;
             voteNo.interactable = valid;
             decreaseVote.interactable = valid && amount > 0;
@@ -585,26 +593,41 @@ namespace StrategyBoardGame.Presentation
                 }));
         }
 
+        // Board tabs remain usable. Reset is the only command that can interrupt a local preview.
+        private void LockGameCommands()
+        {
+            foreach (var slot in slots) slot.Button.interactable = false;
+            exchangeOpen.interactable = confirm.interactable = false;
+            activateExchange.interactable = declareWar.interactable = false;
+            advanceIndustry.interactable = passIndustry.interactable = false;
+            decreaseMaintenance.interactable = increaseMaintenance.interactable = false;
+            voteQuantity.interactable = voteYes.interactable = voteNo.interactable = false;
+            decreaseVote.interactable = increaseVote.interactable = false;
+            reset.interactable = previewing;
+        }
+
         private void RenderPopups()
         {
-            bool order = active?.Preview.Phase == MatchPhase.OrderSelection;
+            bool informationAvailable = port != null && port.Public.Result == null;
+            if (!informationAvailable && information.IsOpen) information.SetPage(-1);
+            information.SetMenuInteractable(informationAvailable);
+            // Suspend command dialogs, retaining their selection until reading or playback ends.
+            bool commandsVisible = !information.IsOpen && !IsPlayingFeedback;
+            bool order = commandsVisible && active?.Preview.Phase == MatchPhase.OrderSelection;
             bool mandatory = active?.Preview.Phase == MatchPhase.AgendaResearch;
-            bool technology = mandatory || (active != null && active.ChoiceId != Guid.Empty);
-            bool purchase = purchaseOpen && active?.CanUseExchange == true;
+            bool technology = commandsVisible && (mandatory || (active != null && active.ChoiceId != Guid.Empty));
+            bool purchase = commandsVisible && purchaseOpen && active?.CanUseExchange == true;
             bool wasModal = overlay.activeSelf;
             bool changedPopup = orderPopup.activeSelf != order || technologyPopup.activeSelf != technology ||
                 purchasePopup.activeSelf != purchase;
-            bool informationAvailable = port != null && port.Public.Result == null;
-            information.SetMenuInteractable(informationAvailable);
-            if ((order || technology || purchase || !informationAvailable) && information.IsOpen)
-                information.SetPage(-1);
             bool modal = order || technology || purchase || information.IsOpen;
-            if (information.IsOpen) information.Render(port.Public, active);
+            if (information.IsOpen) information.Render(port.Public, port.Active);
             orderPopup.SetActive(order);
             purchasePopup.SetActive(purchase);
             technologyPopup.SetActive(technology);
             overlay.SetActive(modal);
-            mainInput.interactable = !modal && !IsPlayingFeedback;
+            mainInput.interactable = !modal;
+            if (IsPlayingFeedback) LockGameCommands();
             mainInput.blocksRaycasts = !modal;
             if ((wasModal != modal || changedPopup) && UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);

@@ -63,6 +63,11 @@ namespace StrategyBoardGame.Application
                 ? new ActiveTurnView(owner.MatchId, owner.turn, owner.token, owner.working, Public.Version) : null;
             public string Submit(Command command) => owner.Process(this, command, true);
             public string Check(Command command) => owner.Process(this, command, false);
+            // Only the acting seat can read the latest accepted private command.
+            // Reset clears pending even when mandatory research rebuilds the draft.
+            public ConfirmedAction LastPrivateAction => owner.working.Actor == Seat && owner.pending.Count > 0
+                ? owner.draft[owner.draft.Count - 1] : null;
+
             public event Action PublicChanged;
             public event Action PrivateChanged;
             internal void Notify(bool published)

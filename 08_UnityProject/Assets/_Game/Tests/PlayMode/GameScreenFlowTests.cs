@@ -312,13 +312,21 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             Assert.That(hud.text, Is.EqualTo(current));
             Click("Normal menu");
+            SetFeedback(screen);
             PressSlot("C04", slots);
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            yield return WaitForFeedback(screen);
             Assert.That(Find<Button>("Reset technology turn").isActiveAndEnabled, Is.True);
-            Find<Button>("Open technology information").onClick.Invoke();
-            Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.False);
+            Click("Open technology information");
+            Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
+            Click("Close information");
+            Assert.That(Find<Button>("Reset technology turn").isActiveAndEnabled, Is.True);
             Assert.That(Find<CanvasGroup>("MainInput").blocksRaycasts, Is.False);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
-            Click("Reset technology turn");
+            Click("Choice 1");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Click("ResetTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.False);
             Assert.That(blocker.gameObject.activeInHierarchy, Is.False);
             Assert.That(Find<Button>("ConfirmTurn").interactable, Is.False);
             Assert.That(status.text, Does.Contain("내 차례"));
@@ -429,8 +437,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             var initial = ((GameSession.ActorPort)portField.GetValue(screen)).Public;
             var nations = Find<Button>("Open nation information");
             var dialog = Find<RectTransform>("InformationDialog");
-            Assert.That(nations.IsInteractable(), Is.False);
+            Assert.That(nations.IsInteractable(), Is.True);
             nations.onClick.Invoke();
+            Assert.That(dialog.gameObject.activeInHierarchy, Is.True);
+            Click("Close information");
             Assert.That(dialog.gameObject.activeInHierarchy, Is.False);
 
             for (int i = 1; i <= 4; i++)
@@ -537,6 +547,20 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(Find<Button>("Order 1").IsInteractable(), Is.False);
             Assert.That(Find<Button>("Order 2").IsInteractable(), Is.True);
         }
+
+        internal static IEnumerator WaitForFeedback(GameScreen screen)
+        {
+            float deadline = Time.realtimeSinceStartup + 8;
+            while (screen.IsPlayingFeedback)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
+        }
+
+        private static void SetFeedback(GameScreen screen, float seconds = .15f) =>
+            typeof(GameScreen).GetField("actionSeconds", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).SetValue(screen, seconds);
 
         private static IEnumerator LoadManualGame(bool useBuildIndex = false) =>
             LoadGame(bootstrap => SetBootstrapField(bootstrap, "editorManualSeats", true), useBuildIndex);
@@ -758,6 +782,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             AssertPlacement(turnControls, Vector2.right, Vector2.right, Vector2.right);
             Assert.That(turnControls.anchoredPosition, Is.EqualTo(new Vector2(-390, 30)));
             Assert.That(turnControls.sizeDelta, Is.EqualTo(new Vector2(320, 60)));
+            Assert.That(informationMenu.parent, Is.EqualTo(popup));
             AssertPlacement(informationMenu, Vector2.zero, Vector2.zero, Vector2.zero);
             foreach (var button in buttons) Assert.That(button.parent, Is.EqualTo(turnControls));
 
@@ -772,8 +797,13 @@ namespace StrategyBoardGame.Tests.PlayMode
                 // in canvas units so the test does not need an actual window or screen resize.
                 float scale = Mathf.Min(resolution.x / reference.x, resolution.y / reference.y);
                 var canvas = new Rect(Vector2.zero, resolution / scale);
-                AssertGroupFits(profiles.Concat(new[] { hud, exchange, tracks, area, turnControls, informationMenu }), main, canvas, resolution);
-                AssertGroupFits(informationMenu.Cast<RectTransform>(), informationMenu, ResolveBounds(informationMenu, main, canvas), resolution);
+                var board = profiles.Concat(new[] { hud, exchange, tracks, area, turnControls }).ToArray();
+                AssertGroupFits(board, main, canvas, resolution);
+                var menuBounds = ResolveBounds(informationMenu, popup, canvas);
+                AssertContained(menuBounds, canvas, $"Information menu at {resolution}");
+                foreach (var region in board)
+                    Assert.That(menuBounds.Overlaps(ResolveBounds(region, main, canvas)), Is.False, region.name);
+                AssertGroupFits(informationMenu.Cast<RectTransform>(), informationMenu, menuBounds, resolution);
                 AssertGroupFits(buttons, turnControls, ResolveBounds(turnControls, main, canvas), resolution);
                 var actionBounds = ResolveBounds(area, main, canvas);
                 Assert.That(ResolveBounds(normal, area, actionBounds), Is.EqualTo(ResolveBounds(special, area, actionBounds)));
@@ -934,11 +964,23 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("ConfirmTurn");
             Assert.That(Workers(treasury).Single(), Is.EqualTo(owner));
             Click("Special menu");
-            for (int i = 1; i < 20; i++)
+            for (int i = 1; i < 19; i++)
             {
                 PressSlot("A04", slots);
                 Click("ConfirmTurn");
             }
+            SetFeedback(screen);
+            PressSlot("A04", slots);
+            yield return WaitForFeedback(screen);
+            Click("ConfirmTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            var settlement = (IReadOnlyList<ConfirmedAction>)typeof(GameScreen).GetField("playback",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(screen);
+            Assert.That(settlement.Single().Move, Is.EqualTo(Move.Confirm));
+            Assert.That(settlement.Single().Changes.Select(c => c.Stat),
+                Is.EqualTo(new[] { PlayerStat.VictoryPoints }.Concat(Enumerable.Repeat(PlayerStat.Influence, 4))));
+            yield return WaitForFeedback(screen);
+            SetFeedback(screen, 0);
             for (int i = 0; i < 4; i++)
             {
                 Click("Vote no");
@@ -976,8 +1018,13 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("ResetTurn");
             Assert.That(stageOne.text, Is.Empty);
             Assert.That(confirm.IsInteractable(), Is.False);
+            SetFeedback(screen);
             Click("Advance industry");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            yield return WaitForFeedback(screen);
             Click("ConfirmTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            SetFeedback(screen, 0);
             Assert.That(stageOne.text, Does.Contain($"icon_nation_{first.ToLowerInvariant()}"));
             Click("Open industry information");
             Assert.That(VisibleProfiles(0), Has.Length.EqualTo(3));

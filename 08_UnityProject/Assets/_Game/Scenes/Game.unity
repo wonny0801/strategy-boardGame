@@ -13217,7 +13217,6 @@ RectTransform:
   - {fileID: 205004624}
   - {fileID: 7039055812204710001}
   - {fileID: 7039055812204710011}
-  - {fileID: 820000000000000001}
   m_Father: {fileID: 1087205280}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -21305,6 +21304,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1586997874}
+  - {fileID: 820000000000000001}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -26843,7 +26843,7 @@ RectTransform:
   - {fileID: 820000000000000012}
   - {fileID: 820000000000000021}
   - {fileID: 820000000000000030}
-  m_Father: {fileID: 994846507}
+  m_Father: {fileID: 1669572581}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -34587,6 +34587,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 315e48c4999b455bb0108985d2513033, type: 3}
   m_Name:
   m_EditorClassIdentifier: StrategyBoardGame.Presentation::StrategyBoardGame.Presentation.InformationPanels
+  menu: {fileID: 820000000000000000}
   openButtons:
   - {fileID: 820000000000000006}
   - {fileID: 820000000000000015}

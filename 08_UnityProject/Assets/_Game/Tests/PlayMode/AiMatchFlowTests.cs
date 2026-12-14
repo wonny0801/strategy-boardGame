@@ -26,6 +26,39 @@ namespace StrategyBoardGame.Tests.PlayMode
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator RulebookPreservesOrderSelectionAndHoldsAiTurnsUntilClosed()
+        {
+            yield return LoadGame();
+            var session = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
+            var human = session.BindSeat(0);
+            var screen = Named<GameScreen>("MainCanvas");
+            Click("Order " + human.Active.OrderChoices.First());
+            var token = human.Active.Token;
+            Click("Open rulebook");
+            yield return null;
+            Assert.That(screen.IsReadingRules, Is.True);
+            Assert.That(Named<CanvasGroup>("MainInput").blocksRaycasts, Is.False);
+            Assert.That(Named<Button>("Confirm order").isActiveAndEnabled, Is.False);
+            Assert.That(Named<TMP_Text>("PageCounter").text, Is.EqualTo("1 / 10"));
+            Click("next");
+            Assert.That(Named<TMP_Text>("PageCounter").text, Is.EqualTo("2 / 10"));
+            Click("close");
+            Assert.That(human.Active.Token, Is.EqualTo(token));
+            Click("Confirm order");
+
+            var beforeAi = session.Public;
+            Assert.That(human.Active, Is.Null);
+            Click("Open rulebook");
+            yield return null;
+            yield return null;
+            Assert.That(session.Public, Is.SameAs(beforeAi));
+            Assert.That(Named<TMP_Text>("PageCounter").text, Is.EqualTo("1 / 10"));
+            Click("close");
+            yield return null;
+            Assert.That(session.Public.Version, Is.GreaterThan(beforeAi.Version));
+        }
+
+        [UnityTest]
         public IEnumerator ObserverSeesOnlyPublishedBallotsGrowthAndPass()
         {
             yield return LoadGame();

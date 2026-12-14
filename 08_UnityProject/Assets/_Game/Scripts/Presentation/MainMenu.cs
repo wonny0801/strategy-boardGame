@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,28 +14,13 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private GameObject notice;
         [SerializeField] private Button accept;
 
-        [Header("Rulebook")]
-        [SerializeField] private GameObject book;
-        [SerializeField] private TMP_Text counter;
-        [SerializeField] private Button previous;
-        [SerializeField] private Button next;
-        [SerializeField] private Button close;
-        [SerializeField] private GameObject[] pages;
-
-        private int index;
+        [SerializeField] private RulebookView rulebook;
 
         private void Awake()
         {
             play.onClick.AddListener(StartMatch);
-            rules.interactable = pages != null && pages.Length > 0;
-            rules.onClick.AddListener(() =>
-            {
-                Show(book);
-                DisplayPage(0);
-            });
-            previous.onClick.AddListener(() => DisplayPage(index - 1));
-            next.onClick.AddListener(() => DisplayPage(index + 1));
-            close.onClick.AddListener(() => Show(home));
+            rulebook.Initialize(() => Show(home));
+            rules.onClick.AddListener(() => Show(rulebook.gameObject));
             tutorial.onClick.AddListener(() => Show(notice));
             accept.onClick.AddListener(() => Show(home));
             Show(home);
@@ -51,19 +35,9 @@ namespace StrategyBoardGame.Presentation
         private void Show(GameObject screen)
         {
             home.SetActive(screen == home);
-            book.SetActive(screen == book);
+            if (screen == rulebook.gameObject) rulebook.Open();
+            else rulebook.gameObject.SetActive(false);
             notice.SetActive(screen == notice);
-        }
-
-        private void DisplayPage(int number)
-        {
-            index = Mathf.Clamp(number, 0, pages.Length - 1);
-            for (int i = 0; i < pages.Length; i++)
-                pages[i].SetActive(i == index);
-
-            counter.text = $"{index + 1} / {pages.Length}";
-            previous.interactable = index > 0;
-            next.interactable = index < pages.Length - 1;
         }
     }
 }

@@ -257,6 +257,8 @@ namespace StrategyBoardGame.Presentation
             RenderPopups();
         }
 
+        public bool IsReadingRules => information.IsReadingRules;
+
         private void OpenInformation(int page)
         {
             if (!isActiveAndEnabled || port == null) return;

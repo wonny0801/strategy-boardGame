@@ -143,7 +143,7 @@ namespace StrategyBoardGame.Domain
 
             var player = Players[Actor];
             var cost = action.Special.FixedCost;
-            player.Points.Add(id, action.Special.Effect.Amount);
+            player.Award(id, action.Special.Effect.Amount);
             player.Gold -= cost.Gold;
             player.Oil -= cost.Oil;
             player.Influence -= cost.Influence;

@@ -13,6 +13,7 @@ namespace StrategyBoardGame.Presentation
         private sealed class WorkerSlot
         {
             [SerializeField] private Image frame, worker;
+            internal Image Image => worker;
             internal bool IsReady => frame != null && worker != null;
 
             internal void Show(bool needed, Sprite sprite)
@@ -43,6 +44,7 @@ namespace StrategyBoardGame.Presentation
 
         internal void Render(string title, ActionRule definition, string occupyingCountry, string exchangeOwner, bool legal, bool selected, bool showUnavailable)
         {
+            firstWorker.Image.transform.localScale = secondWorker.Image.transform.localScale = Vector3.one;
             caption.text = title;
             bool acquisition = definition.Special.Kind == SpecialKind.ExchangeAcquisition;
             string placement = CostIcons(definition.PlacementCost);
@@ -65,6 +67,14 @@ namespace StrategyBoardGame.Presentation
             availability.text = closed ? "폐쇄" : selected ? "미확정"
                 : showUnavailable && !legal && workerCountry == null ? "선택 불가" : "";
             button.interactable = legal;
+        }
+
+        internal void ShowPlacement(string country, int count, float scale)
+        {
+            var sprite = WorkerSprite(country);
+            firstWorker.Show(true, sprite);
+            secondWorker.Show(count == 2, sprite);
+            firstWorker.Image.transform.localScale = secondWorker.Image.transform.localScale = Vector3.one * scale;
         }
 
         private Sprite WorkerSprite(string country) => country switch

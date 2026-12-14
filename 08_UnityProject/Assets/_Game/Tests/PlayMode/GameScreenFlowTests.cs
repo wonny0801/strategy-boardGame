@@ -443,16 +443,20 @@ namespace StrategyBoardGame.Tests.PlayMode
         private static IEnumerator LoadManualGame(bool useBuildIndex = false) =>
             LoadGame(bootstrap => SetBootstrapField(bootstrap, "editorManualSeats", true), useBuildIndex);
 
-        internal static IEnumerator LoadGame(System.Action<GameScreenBootstrap> configure = null, bool useBuildIndex = false)
+        internal static IEnumerator LoadGame(System.Action<GameScreenBootstrap> configure = null, bool useBuildIndex = false, bool feedback = false)
         {
             const string path = "Assets/_Game/Scenes/Game.unity";
             void Configure(Scene scene, LoadSceneMode mode)
             {
-                if (scene.path == path)
-                    configure(Object.FindObjectsByType<GameScreenBootstrap>().Single());
+                if (scene.path != path) return;
+                // Existing synchronous button tests exercise the instant presentation path.
+                if (!feedback)
+                    typeof(GameScreen).GetField("actionSeconds", System.Reflection.BindingFlags.Instance |
+                        System.Reflection.BindingFlags.NonPublic).SetValue(Object.FindObjectsByType<GameScreen>().Single(), 0f);
+                configure?.Invoke(Object.FindObjectsByType<GameScreenBootstrap>().Single());
             }
 
-            if (configure != null) SceneManager.sceneLoaded += Configure;
+            SceneManager.sceneLoaded += Configure;
             try
             {
                 yield return useBuildIndex ? SceneManager.LoadSceneAsync(0, LoadSceneMode.Single)
@@ -461,7 +465,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             finally
             {
-                if (configure != null) SceneManager.sceneLoaded -= Configure;
+                SceneManager.sceneLoaded -= Configure;
             }
         }
 

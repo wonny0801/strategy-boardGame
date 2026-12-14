@@ -68,16 +68,22 @@ namespace StrategyBoardGame.Composition
 
         private void AttachScreen()
         {
+            notificationPort = session.BindSeat(localSeat);
+            notificationPort.PublicChanged += OnConfirmed;
             if (aiTurns == null)
             {
-                notificationPort = session.BindSeat(localSeat);
-                notificationPort.PublicChanged += BindManualSeat;
                 BindManualSeat();
                 return;
             }
 
             BindSeat(localSeat);
             screen.SetAiFailure(aiTurns.Failure);
+        }
+
+        private void OnConfirmed()
+        {
+            try { screen.PlayConfirmed(session.Public); }
+            finally { if (aiTurns == null) BindManualSeat(); }
         }
 
         private void BindManualSeat()
@@ -98,7 +104,7 @@ namespace StrategyBoardGame.Composition
         private void Update()
         {
             // Each Update owns at most one turn. Session notifications only refresh or rebind the view.
-            if (aiTurns == null || screen == null || !screen.isActiveAndEnabled) return;
+            if (aiTurns == null || screen == null || !screen.isActiveAndEnabled || screen.IsPlayingFeedback) return;
             if (aiTurns.Advance() is string failure)
             {
                 Debug.LogWarning(failure, this);
@@ -110,7 +116,7 @@ namespace StrategyBoardGame.Composition
         {
             if (notificationPort != null)
             {
-                notificationPort.PublicChanged -= BindManualSeat;
+                notificationPort.PublicChanged -= OnConfirmed;
                 notificationPort = null;
             }
             if (screen != null && boundSeat >= 0) screen.Bind(null);

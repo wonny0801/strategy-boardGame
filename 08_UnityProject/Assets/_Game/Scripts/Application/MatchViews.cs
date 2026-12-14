@@ -6,6 +6,37 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
+    // No command IDs, turn tokens, candidate plans or private choice handles.
+    public sealed class ConfirmedAction
+    {
+        public string Actor { get; }
+        public Move Move { get; }
+        public string Target { get; }
+        public int Amount { get; }
+        public IReadOnlyList<StatChange> Changes { get; }
+
+        public bool MandatoryResearch { get; }
+
+        // Research before a mandatory choice is private until that country's confirmation.
+        internal ConfirmedAction(string country, List<StatChange> changes)
+        {
+            Actor = country;
+            Move = Move.Confirm;
+            MandatoryResearch = true;
+            Changes = changes.AsReadOnly();
+        }
+
+        internal ConfirmedAction(Command command, List<StatChange> changes)
+        {
+            Actor = command.Actor;
+            Move = command.Move;
+            Target = Move is Move.Place or Move.ActivateSpecial or Move.ChooseTechnology ? command.Target : null;
+            Amount = Move is Move.SelectOrder or Move.BuyOil or Move.BuyInfluence or Move.VoteYes
+                or Move.VoteNo or Move.SelectMaintenanceCoverage ? command.Amount : 0;
+            Changes = changes.AsReadOnly();
+        }
+    }
+
     public sealed class PlayerView
     {
         public string Id { get; }
@@ -55,6 +86,7 @@ namespace StrategyBoardGame.Application
     public sealed class PublicSnapshot
     {
         public long Version { get; }
+        public IReadOnlyList<ConfirmedAction> Actions { get; internal set; } = Array.Empty<ConfirmedAction>();
         public int Round { get; }
         public MatchPhase Phase { get; }
         public string Actor { get; }

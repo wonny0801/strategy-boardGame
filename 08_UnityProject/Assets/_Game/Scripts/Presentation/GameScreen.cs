@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace StrategyBoardGame.Presentation
 {
-    public sealed class GameScreen : MonoBehaviour
+    public sealed partial class GameScreen : MonoBehaviour
     {
         [SerializeField] private TMP_Text hud, exchange, status, purchaseLimit;
         [SerializeField] private TMP_Text oilQuote, influenceQuote, purchaseFeedback;
@@ -110,6 +110,7 @@ namespace StrategyBoardGame.Presentation
 
         public void Bind(GameSession.ActorPort next, bool aiMatch = false)
         {
+            if (next == null) StopFeedback();
             Unsubscribe();
             port = next;
             this.aiMatch = aiMatch;
@@ -121,9 +122,11 @@ namespace StrategyBoardGame.Presentation
             RequestRefresh();
             if (port == null) return;
             voteQuantity.SetTextWithoutNotify("0");
-            status.text = "";
+            if (!IsPlayingFeedback) status.text = "";
             port.PublicChanged += RequestRefresh;
             port.PrivateChanged += RequestRefresh;
+            // Bootstrap may run the opening AI turn before the first LateUpdate.
+            if (port.Public.Version == 0 && !IsPlayingFeedback) Refresh();
         }
 
         public void SetAiFailure(string message)
@@ -154,12 +157,13 @@ namespace StrategyBoardGame.Presentation
         // Session events are published while its command guard is still held.
         private void LateUpdate()
         {
-            if (refreshPending && !submitting) Refresh();
+            TickFeedback();
+            if (!IsPlayingFeedback && refreshPending && !submitting) Refresh();
         }
 
         private void ShowBoard(bool special)
         {
-            if (overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
+            if (IsPlayingFeedback || overlay.activeSelf || port?.Public.Phase != MatchPhase.Development || active?.MilitaryVictoryPending == true) return;
             normalBoard.SetActive(!special);
             specialBoard.SetActive(special);
             RenderBoardSelection();
@@ -174,6 +178,7 @@ namespace StrategyBoardGame.Presentation
 
         private void ShowPurchase(bool open)
         {
+            if (IsPlayingFeedback) return;
             if (open && (overlay.activeSelf || active?.CanUseExchange != true))
                 return;
             purchaseOpen = open;
@@ -183,7 +188,7 @@ namespace StrategyBoardGame.Presentation
 
         private void OpenInformation(int page)
         {
-            if (!isActiveAndEnabled || port == null || overlay.activeSelf) return;
+            if (IsPlayingFeedback || !isActiveAndEnabled || port == null || overlay.activeSelf) return;
             information.SetPage(page);
             RenderPopups();
         }
@@ -263,7 +268,7 @@ namespace StrategyBoardGame.Presentation
 
         private void Submit(Move move, int amount = 0, string target = null)
         {
-            if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
+            if (IsPlayingFeedback || !isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.ActivateSpecial && (overlay.activeSelf || !specialBoard.activeInHierarchy)) return;
             if (move == Move.Place)
@@ -283,7 +288,7 @@ namespace StrategyBoardGame.Presentation
                     localPlacement = default;
                 if (error == null && (move == Move.Reset || move == Move.Confirm) && IsVoting)
                     voteQuantity.SetTextWithoutNotify("0");
-                if (refreshPending) Refresh();
+                if (!IsPlayingFeedback && refreshPending) Refresh();
                 if (error == null) return;
                 string message = GameScreenText.Failure(error);
                 status.text = message;
@@ -599,7 +604,7 @@ namespace StrategyBoardGame.Presentation
             purchasePopup.SetActive(purchase);
             technologyPopup.SetActive(technology);
             overlay.SetActive(modal);
-            mainInput.interactable = !modal;
+            mainInput.interactable = !modal && !IsPlayingFeedback;
             mainInput.blocksRaycasts = !modal;
             if ((wasModal != modal || changedPopup) && UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);

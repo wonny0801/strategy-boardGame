@@ -26,6 +26,108 @@ namespace StrategyBoardGame.Tests.PlayMode
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator FeedbackLocksHumanAndConsecutiveAiUntilComplete()
+        {
+            yield return LoadGame(feedback: true);
+            var session = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
+            var screen = Named<GameScreen>("MainCanvas");
+            float deadline = Time.realtimeSinceStartup + 12;
+            while (screen.IsPlayingFeedback)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
+            Click("Order " + session.BindSeat(0).Active.OrderChoices.First());
+            Click("Confirm order");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Named<Button>("Confirm order").onClick.Invoke();
+            Assert.That(session.Public.Version, Is.EqualTo(2));
+            var held = new HashSet<long>();
+            while (session.Public.Version < 5)
+            {
+                long version = session.Public.Version;
+                bool locked = screen.IsPlayingFeedback;
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+                // LateUpdate can finish a playback between this yield and the next Update.
+                if (locked && session.Public.Version == version) held.Add(version);
+                Assert.That(session.Public.Version - version, Is.InRange(0L, 1L));
+            }
+            Assert.That(held, Is.SupersetOf(new long[] { 2, 3, 4 }));
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Assert.That(session.Public.Actions.Any(a => a.Move == Move.Place), Is.True);
+            var current = session.Public;
+            screen.PlayConfirmed(current);
+            Assert.That(session.Public, Is.SameAs(current));
+            screen.enabled = false;
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            screen.enabled = true;
+            yield return LoadGame(feedback: true);
+            Assert.That(GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session").MatchId,
+                Is.Not.EqualTo(session.MatchId));
+        }
+
+        [UnityTest]
+        public IEnumerator FeedbackPublishesOnlyAcceptedCostsAndRestoresUnlimitedSlot()
+        {
+            yield return LoadGame(b => SetBootstrapField(b, "editorManualSeats", true));
+            var session = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
+            for (int i = 1; i <= 4; i++) { Click("Order " + i); Click("Confirm order"); }
+            var screen = Named<GameScreen>("MainCanvas");
+            typeof(GameScreen).GetField("actionSeconds", PrivateInstance).SetValue(screen, .15f);
+            var actor = ActingPort(session);
+            var previous = session.Public;
+            var view = actor.Active;
+            Command Place(string target) => new(view.MatchId, view.Preview.Actor, view.Turn, view.Token,
+                Guid.NewGuid(), Move.Place, target: target);
+            Assert.That(actor.Check(Place("A04")), Is.Null);
+            Assert.That(actor.Project(view, Place("A04")), Is.Not.Null);
+            Assert.That(actor.Submit(Place("missing")), Is.Not.Null);
+            Send(actor, Move.Place, target: "A04");
+            Send(actor, Move.Reset);
+            Assert.That(session.Public, Is.SameAs(previous));
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            Send(actor, Move.BuyOil, 1);
+            Send(actor, Move.Place, target: "A04");
+            Send(actor, Move.Confirm);
+            var actions = session.Public.Actions;
+            Assert.That(actions.Select(a => a.Move), Is.EqualTo(new[] { Move.BuyOil, Move.Place, Move.Confirm }));
+            Assert.That(actions[0].Changes.Select(c => c.Stat), Is.EqualTo(new[] { PlayerStat.Gold, PlayerStat.Oil }));
+            Assert.That(actions[0].Changes[0].Delta, Is.LessThan(0));
+            Assert.That(actions[0].Changes[1].Delta, Is.EqualTo(1));
+            Assert.That(actions[1].Target, Is.EqualTo("A04"));
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            float deadline = Time.realtimeSinceStartup + 8;
+            while (screen.IsPlayingFeedback)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
+            Assert.That(session.Public.Slots["A04"], Is.Null);
+            var slot = screen.GetComponentsInChildren<ActionSlotView>(true).Single(s => s.ActionId == "A04");
+            Assert.That(slot.GetComponentsInChildren<Image>().Any(i => i.sprite && i.sprite.name == "worker_slot_empty"), Is.True);
+            Click("Normal menu");
+            var pair = screen.GetComponentsInChildren<ActionSlotView>(true).Single(s => s.ActionId == "C02");
+            pair.Button.onClick.Invoke();
+            Assert.That(pair.Availability.text, Is.EqualTo("미확정"));
+            string owner = session.Public.Actor;
+            Click("ConfirmTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            var next = ActingPort(session);
+            var token = next.Active.Token;
+            Named<Button>("ResetTurn").onClick.Invoke();
+            Assert.That(next.Active.Token, Is.EqualTo(token));
+            while (screen.IsPlayingFeedback)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
+            Assert.That(session.Public.Slots["C02"], Is.EqualTo(owner));
+            Assert.That(pair.GetComponentsInChildren<Image>().Count(i => i.sprite &&
+                i.sprite.name == "worker_nation_" + owner.ToLowerInvariant()), Is.EqualTo(2));
+        }
+
+        [UnityTest]
         public IEnumerator SavedSceneCompletesSixRoundsWithThreeAiSeatsAndStartsFreshOnReentry()
         {
             yield return LoadGame();

@@ -148,6 +148,7 @@ namespace StrategyBoardGame.Domain
             _ = checked(VictoryPoints(player) + points);
             player.Points.TryGetValue(source, out int previous);
             player.Points[source] = checked(previous + points);
+            player.RecordPoints(points);
         }
 
         private void EndMatch(VictoryKind kind, IEnumerable<string> ranking)

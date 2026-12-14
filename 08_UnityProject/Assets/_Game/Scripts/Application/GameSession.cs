@@ -27,6 +27,7 @@ namespace StrategyBoardGame.Application
     {
         private GameState committed, baseline, working;
         private readonly HashSet<Guid> accepted = new();
+        private readonly List<ConfirmedAction> draft = new();
         private readonly List<Command> pending = new();
         private readonly List<Command[]> history = new();
         private readonly ActorPort[] ports;
@@ -143,6 +144,9 @@ namespace StrategyBoardGame.Application
             try
             {
                 var next = cmd.Move == Move.Reset ? baseline.Copy() : working.Copy();
+                var changes = submit ? new List<StatChange>() : null;
+                foreach (var player in next.Players) player.Changes = changes;
+                List<StatChange> mandatory = null;
                 ApplyMove(next, cmd);
                 if ((cmd.Move is Move.BuyOil or Move.BuyInfluence) && cmd.Amount == 0)
                 {
@@ -157,15 +161,29 @@ namespace StrategyBoardGame.Application
                     while (next.Phase == MatchPhase.AgendaResearch)
                     {
                         nextWorking = next.Copy();
+                        mandatory = submit ? new List<StatChange>() : null;
+                        foreach (var player in nextWorking.Players) player.Changes = mandatory;
                         nextWorking.BeginMandatoryResearch();
                         if (nextWorking.ChoiceTier != 0) break;
                         nextWorking.Confirm();
+                        changes?.AddRange(mandatory);
+                        mandatory = null;
                         next = nextWorking;
                     }
                     if (next.Phase != MatchPhase.AgendaResearch) nextWorking = next;
                     nextPublic = new PublicSnapshot(next, Public.Version + 1);
                 }
                 if (!submit) return null;
+                foreach (var player in nextWorking.Players) player.Changes = null;
+                if (cmd.Move == Move.Reset) draft.Clear();
+                // Only the final selection in a replaceable input group takes effect.
+                if (cmd.Move is Move.SelectOrder or Move.VoteYes or Move.VoteNo or Move.SelectMaintenanceCoverage)
+                    draft.RemoveAll(a => a.Move == cmd.Move ||
+                        (cmd.Move is Move.VoteYes or Move.VoteNo && a.Move is Move.VoteYes or Move.VoteNo));
+                if (cmd.Move != Move.Reset || changes.Count > 0)
+                    draft.Add(cmd.Move == Move.Reset
+                        ? new ConfirmedAction(next.Players[next.Actor].Id, changes)
+                        : new ConfirmedAction(cmd, changes));
                 accepted.Add(cmd.Id);
                 revision++;
                 token = Guid.NewGuid();
@@ -178,6 +196,9 @@ namespace StrategyBoardGame.Application
                     committed = next.Copy();
                     baseline = committed.Copy();
                     turn++;
+                    nextPublic.Actions = Array.AsReadOnly(draft.ToArray());
+                    draft.Clear();
+                    if (mandatory != null) draft.Add(new ConfirmedAction(nextWorking.Players[nextWorking.Actor].Id, mandatory));
                     Public = nextPublic;
                     foreach (var observer in ports) observer.Notify(true);
                 }

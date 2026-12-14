@@ -99,6 +99,9 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Open ranking information");
             Assert.That(Named<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
             Click("Close information");
+            Click("Open military information");
+            Assert.That(Named<TMP_Text>("Strength value 0").text, Does.EndWith("  " + session.Public.Seats.Max(s => s.Military)));
+            Click("Close information");
             Click("Open nation information");
             var info = Named<RectTransform>("InformationDialog");
             var summaries = info.GetComponentsInChildren<TMP_Text>().Where(t => t.name == "Details").ToArray();

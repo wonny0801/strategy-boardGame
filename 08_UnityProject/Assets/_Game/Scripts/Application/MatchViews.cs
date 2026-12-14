@@ -100,6 +100,7 @@ namespace StrategyBoardGame.Application
         public string RulesVersion { get; }
         public string RulesHash { get; }
         public IReadOnlyList<PlayerView> Seats { get; }
+        public IReadOnlyList<int> MilitaryAfterUpkeep { get; }
         public IReadOnlyList<string> Priority { get; }
         public IReadOnlyList<string> Order { get; }
         public IReadOnlyList<string> UnusedAgendaIds { get; }
@@ -120,6 +121,11 @@ namespace StrategyBoardGame.Application
             RulesId = state.Rules.Id; RulesVersion = state.Rules.Version; RulesHash = state.Rules.ContentHash;
             Actor = state.Actor < 0 ? null : state.Players[state.Actor].Id;
             Seats = Array.AsReadOnly(state.Players.Select(p => new PlayerView(p)).ToArray());
+            // Countries before the current payer have already settled this round.
+            int payer = state.Phase == MatchPhase.MilitaryMaintenance ? Array.IndexOf(state.Order, state.Actor) : -1;
+            MilitaryAfterUpkeep = Array.AsReadOnly(state.Players.Select((player, seat) =>
+                state.Result != null || (payer >= 0 && Array.IndexOf(state.Order, seat) < payer)
+                    ? player.Military : state.QuoteMilitaryMaintenance(seat).MilitaryAfter).ToArray());
             Priority = Array.AsReadOnly(state.Priority.Select(i => state.Players[i].Id).ToArray());
             Order = Array.AsReadOnly(state.Order.Select(i => i < 0 ? null : state.Players[i].Id).ToArray());
             var used = state.Deck.Take(state.DeckPosition).ToHashSet();

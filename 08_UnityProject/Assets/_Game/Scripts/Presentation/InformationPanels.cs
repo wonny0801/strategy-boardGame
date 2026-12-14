@@ -95,14 +95,16 @@ namespace StrategyBoardGame.Presentation
         [Serializable]
         private sealed class MilitaryRow
         {
-            public Image portrait, bar;
-            public TMP_Text country, amount;
+            public Image portrait;
+            public TMP_Text country, amount, forecast;
         }
 
         [Serializable]
         private sealed class OilBand
         {
+            public RectTransform column;
             public Image bar;
+            public Image[] segments;
             public TMP_Text amount, range;
         }
 
@@ -112,7 +114,16 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private TMP_Text militaryBands;
         [SerializeField] private Button previousBands, nextBands;
         [SerializeField] private ScoreChart rankingChart;
-        private int bandPage, maximumOil;
+        [SerializeField] private ScrollRect militaryScroll;
+        [SerializeField] private Color[] intervalColors =
+        {
+            new Color(.16f, .71f, .92f), new Color(.47f, .83f, .49f),
+            new Color(.98f, .8f, .33f), new Color(1f, .54f, .25f),
+            new Color(.94f, .33f, .39f), new Color(.76f, .51f, .96f)
+        };
+        private int[] strengths;
+        private int intervalCount;
+        private float IntervalWidth => oilBands[0].column.rect.width;
         private Color[] seatColors;
         [SerializeField] private TechnologyCard[] technologies;
         private static readonly string[] Titles = { "국가 정보", "현재 승점 순위", "기술타일", "산업 발전", "군사 정보" };
@@ -146,8 +157,11 @@ namespace StrategyBoardGame.Presentation
                 int selected = index;
                 openButtons[index].onClick.AddListener(() => open(selected));
             }
-            previousBands.onClick.AddListener(() => ShowBands(bandPage - 1));
-            nextBands.onClick.AddListener(() => ShowBands(bandPage + 1));
+            strengths = new int[militaryRows.Length];
+            militaryBands.text = "<b>군사력별 기본 유지비</b>";
+            previousBands.onClick.AddListener(() => ShiftBands(-1));
+            nextBands.onClick.AddListener(() => ShiftBands(1));
+            militaryScroll.onValueChanged.AddListener(_ => DrawBands());
             closeButton.onClick.AddListener(() => close());
             SetPage(-1);
         }
@@ -155,7 +169,11 @@ namespace StrategyBoardGame.Presentation
         internal void SetPage(int selected)
         {
             page = selected;
-            bandPage = 0;
+            if (selected == 4)
+            {
+                militaryScroll.StopMovement();
+                militaryScroll.content.anchoredPosition = Vector2.zero;
+            }
             for (int i = 0; i < pages.Length; i++)
                 pages[i].SetActive(i == page);
             if (IsOpen) heading.text = Titles[page];
@@ -187,48 +205,72 @@ namespace StrategyBoardGame.Presentation
             var ordered = snapshot.Seats.Select((player, seat) =>
                 (Player: own?.Preview.Actor == player.Id ? own.Position.Player : player, Seat: seat))
                 .OrderByDescending(entry => entry.Player.Military).ToArray();
-            int maximum = Math.Max(1, ordered[0].Player.Military);
+            var projected = ordered.Select(entry => entry.Player.Id == own?.Preview.Actor
+                ? own.SettlementPayment?.MilitaryAfter ?? own.Position.Maintenance.MilitaryAfter
+                : snapshot.MilitaryAfterUpkeep[entry.Seat]).ToArray();
+            var award = rules.RankAwards.Single(a => a.FirstRound <= snapshot.Round && snapshot.Round <= a.LastRound);
             for (int i = 0; i < ordered.Length; i++)
             {
                 var (player, seat) = ordered[i];
                 var row = militaryRows[i];
                 row.portrait.sprite = militaryPortraits[seat];
                 row.country.text = GameScreenText.Country(player.Id);
-                row.country.color = row.bar.color = seatColors[seat];
-                row.amount.text = player.Military.ToString();
-                row.bar.rectTransform.anchorMax = new Vector2((float)player.Military / maximum, 1);
+                row.country.color = seatColors[seat];
+                row.amount.text = $"<size=70%>군사력</size>  {player.Military}";
+                int army = projected[i];
+                int points = army == 0 ? 0 : award.SharedPoints(projected.Count(value => value > army),
+                    projected.Count(value => value == army));
+                row.forecast.text = snapshot.Result == null
+                    ? $"{snapshot.Round}라운드 예상 승점 <color=#FFDA85>+{points}</color>" : "";
+                strengths[i] = player.Military;
             }
-            maximumOil = rules.Military.RequiredOil(ordered[0].Player.Military, 0);
-            ShowBands(bandPage);
+            int interval = rules.Military.MaintenanceInterval;
+            intervalCount = Math.Max(oilBands.Length, (int)(((long)strengths[0] + interval - 1) / interval));
+            militaryScroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, intervalCount * IntervalWidth);
+            ShiftBands(0);
         }
 
-        private void ShowBands(int pageIndex)
+        private float ScrollLimit => Mathf.Max(0, militaryScroll.content.rect.width - militaryScroll.viewport.rect.width);
+
+        private void ShiftBands(int direction)
         {
-            int count = oilBands.Length;
-            int lastPage = maximumOil / count;
-            bandPage = Mathf.Clamp(pageIndex, 0, lastPage);
-            previousBands.interactable = bandPage > 0;
-            nextBands.interactable = bandPage < lastPage;
-            militaryBands.text = $"<b>군사력별 기본 유지비</b>    {bandPage + 1} / {lastPage + 1}";
+            if (direction != 0) militaryScroll.StopMovement();
+            var content = militaryScroll.content;
+            float x = Mathf.Clamp(-content.anchoredPosition.x + direction * IntervalWidth, 0, ScrollLimit);
+            content.anchoredPosition = new Vector2(-x, 0);
+            DrawBands();
+        }
+
+        private void DrawBands()
+        {
+            if (page != 4 || intervalCount == 0) return;
+            float offset = -militaryScroll.content.anchoredPosition.x;
+            previousBands.interactable = offset > .1f;
+            nextBands.interactable = offset < ScrollLimit - .1f;
+            // Reuse the saved columns as the visible window moves along the shared axis.
+            int first = Mathf.Clamp(Mathf.FloorToInt(offset / IntervalWidth), 0, intervalCount - oilBands.Length);
             var military = rules.Military;
-            long interval = military.MaintenanceInterval;
-            long first = (long)bandPage * count;
-            for (int i = 0; i < count; i++)
+            int step = military.MaintenanceInterval;
+            for (int i = 0; i < oilBands.Length; i++)
             {
                 var band = oilBands[i];
-                long end = (military.ExemptIntervals + first + i) * interval;
-                long start = first + i == 0 ? 0 : end - interval + 1;
-                bool visible = start <= int.MaxValue;
-                band.bar.transform.parent.gameObject.SetActive(visible);
-                band.range.gameObject.SetActive(visible);
-                if (!visible) continue;
-                int oil = military.RequiredOil((int)start, 0);
-                float height = oil / (float)Math.Max(1L, first + count - 1);
-                band.bar.rectTransform.anchorMax = new Vector2(1, height);
-                var label = band.amount.rectTransform;
-                label.anchorMin = label.anchorMax = new Vector2(0, height);
+                int index = first + i;
+                long lower = (long)index * step;
+                long upper = Math.Min(int.MaxValue, lower + step);
+                int start = index == 0 ? 0 : (int)lower + 1;
+                int oil = military.RequiredOil(start, 0);
+                var color = intervalColors[oil % intervalColors.Length];
+                band.column.anchoredPosition = new Vector2(index * IntervalWidth, 0);
+                band.bar.color = color;
                 band.amount.text = $"원유 {oil}";
-                band.range.text = $"{start}~{Math.Min(int.MaxValue, end)}";
+                band.range.text = $"{start}~{upper}";
+                for (int seat = 0; seat < strengths.Length; seat++)
+                {
+                    var segment = band.segments[seat];
+                    segment.color = color;
+                    float fraction = Mathf.Clamp01((strengths[seat] - lower) / (float)step);
+                    segment.rectTransform.anchorMax = new Vector2(fraction, 1);
+                }
             }
         }
 

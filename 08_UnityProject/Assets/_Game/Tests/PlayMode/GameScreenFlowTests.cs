@@ -587,24 +587,79 @@ namespace StrategyBoardGame.Tests.PlayMode
                 EventSystem.current.RaycastAll(pointer, hits);
                 Assert.That(hits, Is.Not.Empty, name);
                 Assert.That(hits[0].gameObject, Is.EqualTo(button.gameObject), name);
+                Assert.That(button.colors.highlightedColor, Is.Not.EqualTo(button.colors.normalColor));
+                Assert.That(button.colors.pressedColor, Is.Not.EqualTo(button.colors.highlightedColor));
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerUpHandler);
                 ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             }
 
+            var background = Find<Image>("MenuBackground");
+            Assert.That(background.rectTransform.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(background.rectTransform.anchorMax, Is.EqualTo(Vector2.one));
+            var content = Find<RectTransform>("PageContent");
+            Assert.That(content.childCount, Is.EqualTo(10));
+            var sample = Find<Image>("victory_points").sprite;
+            Assert.That(sample, Is.Not.Null);
+
+            void CheckSlot(Image slot)
+            {
+                Assert.That(slot.isActiveAndEnabled && slot.preserveAspect && !slot.raycastTarget, Is.True, slot.name);
+                var rect = slot.rectTransform.rect;
+                Assert.That(rect.width > 0 && rect.height > 0, Is.True, slot.name);
+                var original = slot.sprite;
+                slot.sprite = null;
+                Canvas.ForceUpdateCanvases();
+                Assert.That(slot.canvasRenderer.GetMesh().vertexCount, Is.Zero, slot.name);
+                slot.sprite = sample;
+                Canvas.ForceUpdateCanvases();
+                Assert.That(slot.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0), slot.name);
+                Assert.That(slot.rectTransform.rect, Is.EqualTo(rect), slot.name);
+                slot.sprite = original;
+            }
+
+            CheckSlot(background);
+            var slots = new HashSet<string>();
             yield return Press("rules");
-            for (int i = 1; i <= 8; i++)
+            for (int i = 1; i <= 10; i++)
             {
                 yield return null;
-                Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo($"{i}  /  8"));
-                Assert.That(Find<TMP_Text>("Description").isTextOverflowing, Is.False);
+                Assert.That(Find<TMP_Text>("PageCounter").text, Is.EqualTo($"{i} / 10"));
+                var page = content.Cast<Transform>().Single(child => child.gameObject.activeSelf);
+                Assert.That(page.GetSiblingIndex(), Is.EqualTo(i - 1));
+                AssertHangulMeshesUse(page.Find("Heading").GetComponent<TMP_Text>().font);
+                foreach (var label in page.GetComponentsInChildren<TMP_Text>())
+                {
+                    Assert.That(label.isTextOverflowing, Is.False, label.text);
+                    Assert.That(label.textBounds.size.x, Is.LessThanOrEqualTo(label.rectTransform.rect.width + 2), label.text);
+                    Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1), label.text);
+                }
+                foreach (var filter in page.GetComponentsInChildren<EmptySpriteFilter>())
+                {
+                    var slot = filter.GetComponent<Image>();
+                    CheckSlot(slot);
+                    slots.Add(slot.name.Substring(0, 5));
+                }
                 Assert.That(Find<Button>("previous").IsInteractable(), Is.EqualTo(i > 1));
-                Assert.That(Find<Button>("next").IsInteractable(), Is.EqualTo(i < 8));
-                if (i < 8) yield return Press("next");
+                Assert.That(Find<Button>("next").IsInteractable(), Is.EqualTo(i < 10));
+                if (i < 10) yield return Press("next");
             }
+            Assert.That(slots, Is.EquivalentTo(Enumerable.Range(1, 13).Select(id => $"SS-{id:00}")));
             yield return Press("previous");
-            Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo("7  /  8"));
+            Assert.That(Find<TMP_Text>("PageCounter").text, Is.EqualTo("9 / 10"));
             yield return Press("close");
             yield return Press("rules");
-            Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo("1  /  8"));
+            Assert.That(Find<TMP_Text>("PageCounter").text, Is.EqualTo("1 / 10"));
+
+            var next = Find<Button>("next");
+            var previous = Find<Button>("previous");
+            for (int i = 0; i < 15; i++) next.onClick.Invoke();
+            Assert.That(Find<TMP_Text>("PageCounter").text, Is.EqualTo("10 / 10"));
+            for (int i = 0; i < 15; i++) previous.onClick.Invoke();
+            Assert.That(content.Cast<Transform>().Single(child => child.gameObject.activeSelf), Is.EqualTo(content.GetChild(0)));
+            Assert.That(Find<TMP_Text>("PageCounter").text, Is.EqualTo("1 / 10"));
+
             yield return Press("close");
             yield return Press("tutorial");
             Assert.That(Find<TMP_Text>("Message").text, Is.EqualTo("아직 준비중입니다."));

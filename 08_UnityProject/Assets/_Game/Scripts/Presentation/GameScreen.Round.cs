@@ -116,8 +116,9 @@ namespace StrategyBoardGame.Presentation
             if (previousPhase == MatchPhase.Industry)
             {
                 industryPanel.SetActive(false);
-                status.text = "라운드 정산 · 군사 유지비";
-                yield return Title(report.Round, "라운드 정산 · 군사 유지비", "stat_military", phaseSeconds);
+                bool finalRound = report.Round == rules.Rounds;
+                status.text = finalRound ? "최종 정산 · 군사 유지비" : "라운드 정산 · 군사 유지비";
+                yield return Title(report.Round, status.text, "stat_military", finalRound ? finalSettlementSeconds : phaseSeconds);
             }
             foreach (var (id, paid) in report.Payments)
             {
@@ -195,6 +196,21 @@ namespace StrategyBoardGame.Presentation
                 FloatAtProfile(player.Id, string.Join("\n", lines));
             }
             if (groupLabels.Count > 0) yield return groupSeconds;
+            if (state.Result?.Kind == VictoryKind.Normal)
+            {
+                progressTracks.Render(state);
+                status.text = "최종 연구 승점 · 연구 위치 및 최종 승점";
+                foreach (var player in state.Seats)
+                {
+                    player.VictoryPointsBySource.TryGetValue("Final research", out int gained);
+                    FloatAtProfile(player.Id, $"{Symbol("stat_research_progress")} 연구 {player.Research}\n" +
+                        $"{Symbol("stat_victory_points")} <color=#94FFC2>+{gained}</color>  →  {player.VictoryPoints}점");
+                }
+                yield return finalResearchSeconds;
+                status.text = "최종 순위 확정";
+                yield return Title(report.Round, $"{report.Round}라운드 종료 · 최종 순위 확정", "stat_victory_points", endSeconds);
+                yield break;
+            }
             yield return Title(report.Round, $"{report.Round}라운드 종료", "stat_approval", endSeconds);
             if (state.Phase == MatchPhase.OrderSelection)
             {

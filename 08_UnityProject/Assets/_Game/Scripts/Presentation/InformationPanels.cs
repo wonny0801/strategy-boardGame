@@ -132,12 +132,16 @@ namespace StrategyBoardGame.Presentation
 
         private void RenderRanking(PublicSnapshot snapshot)
         {
-            var ordered = snapshot.Seats.OrderByDescending(player => player.VictoryPoints).ToArray();
+            var result = snapshot.Result;
+            heading.text = result == null ? Titles[1] : result.Kind == VictoryKind.Military
+                ? "최종 순위 · 군사 승리국 우선" : "최종 순위 · 승점 내역";
+            var ordered = result == null ? snapshot.Seats.OrderByDescending(player => player.VictoryPoints).ToArray()
+                : result.Ranking.Select(id => snapshot.Seats.Single(player => player.Id == id)).ToArray();
             for (int i = 0; i < ordered.Length; i++)
             {
                 var player = ordered[i];
-                int place = 1 + ordered.Count(other => other.VictoryPoints > player.VictoryPoints);
-                bool tied = ordered.Count(other => other.VictoryPoints == player.VictoryPoints) > 1;
+                int place = result != null ? i + 1 : 1 + ordered.Count(other => other.VictoryPoints > player.VictoryPoints);
+                bool tied = result == null && ordered.Count(other => other.VictoryPoints == player.VictoryPoints) > 1;
                 string ledger = string.Join(" · ", player.VictoryPointsBySource.Where(entry => entry.Value != 0)
                     .Select(entry => $"{scoreSource(entry.Key)} +{entry.Value}점"));
                 ranking[i].text = $"<b>{(tied ? "공동 " : "")}{place}위 · {GameScreenText.Country(player.Id)} · {player.VictoryPoints}점</b>\n" +

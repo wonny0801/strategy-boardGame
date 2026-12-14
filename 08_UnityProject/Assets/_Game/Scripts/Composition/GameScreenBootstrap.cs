@@ -97,14 +97,14 @@ namespace StrategyBoardGame.Composition
         private void BindSeat(int seat)
         {
             if (seat == boundSeat) return;
-            screen.Bind(session.BindSeat(seat), aiMatch: aiTurns != null);
+            screen.Bind(session.BindSeat(seat), aiMatch: aiTurns != null, localCountry: session.Public.Seats[localSeat].Id);
             boundSeat = seat;
         }
 
         private void Update()
         {
             // Each Update owns at most one turn. Session notifications only refresh or rebind the view.
-            if (aiTurns == null || screen == null || !screen.isActiveAndEnabled || screen.IsPlayingFeedback) return;
+            if (aiTurns == null || session.Public.Result != null || screen == null || !screen.isActiveAndEnabled || screen.IsPlayingFeedback) return;
             if (aiTurns.Advance() is string failure)
             {
                 Debug.LogWarning(failure, this);

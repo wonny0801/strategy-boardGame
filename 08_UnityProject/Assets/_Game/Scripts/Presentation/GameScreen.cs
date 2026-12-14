@@ -51,11 +51,26 @@ namespace StrategyBoardGame.Presentation
         private bool purchaseOpen, submitting, refreshPending, aiMatch;
         private (Guid Match, long Turn, string Slot) localPlacement;
         private string aiFailure;
+        private string localCountry;
+        [Header("Final result")]
+        [SerializeField] private Button newGame;
+        [SerializeField] private Image[] rankPortraits;
+        [SerializeField] private TMP_Text[] rankRows;
+        [SerializeField, Range(.2f, 4)] private float finalSettlementSeconds = 1f, finalResearchSeconds = .9f;
+        [SerializeField, Range(.2f, 5)] private float pointsVictorySeconds = 2.3f, militaryVictorySeconds = 2.6f;
+        private Vector3 artworkScale;
 
         public void Initialize(RuleSet definition, IReadOnlyDictionary<string, string> names)
         {
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
+            artworkScale = victoryArtwork.transform.localScale;
+            newGame.onClick.AddListener(() =>
+            {
+                if (port?.Public.Result == null || IsPlayingFeedback || information.IsOpen || !newGame.interactable) return;
+                newGame.interactable = false;
+                UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(gameObject.scene.path);
+            });
             titleScale = transitionFrame.transform.localScale;
             progressTracks.Initialize(rules);
             information.Initialize(rules, DisplayName, ScoreSource, OpenInformation, CloseInformation, seatColors);
@@ -113,7 +128,7 @@ namespace StrategyBoardGame.Presentation
             }
         }
 
-        public void Bind(GameSession.ActorPort next, bool aiMatch = false)
+        public void Bind(GameSession.ActorPort next, bool aiMatch = false, string localCountry = null)
         {
             if (next == null || previewing) StopFeedback();
             // A disabled bootstrap can detach and restore the same private turn.
@@ -127,6 +142,7 @@ namespace StrategyBoardGame.Presentation
             port = next;
             if (next != null) lastPlayed = next.Public;
             this.aiMatch = aiMatch;
+            this.localCountry = aiMatch ? localCountry : null;
             aiFailure = null;
             active = null;
             purchaseOpen = false;
@@ -208,7 +224,7 @@ namespace StrategyBoardGame.Presentation
 
         private void OpenInformation(int page)
         {
-            if (!isActiveAndEnabled || port == null || port.Public.Result != null) return;
+            if (!isActiveAndEnabled || port == null) return;
             information.SetPage(page);
             RenderPopups();
         }
@@ -643,28 +659,45 @@ namespace StrategyBoardGame.Presentation
         private static string VictoryTitle(VictoryKind kind) =>
             kind == VictoryKind.Military ? "군사 즉시 승리" : "승점 승리";
 
-        private void RenderResult(PublicSnapshot state)
+        private string CountryColor(string id) => ColorUtility.ToHtmlStringRGB(seatColors[Seat(id)]);
+
+        private void RenderResult(PublicSnapshot state, bool reveal = false)
         {
             var result = state.Result;
             resultBackdrop.enabled = result != null;
             militaryResult.gameObject.SetActive(result != null);
+            victoryArtwork.transform.localScale = artworkScale;
+            SetRevealAlpha(1);
             if (result == null) return;
 
-            winnerPortrait.sprite = Portrait(result.Winner);
-            winnerPortrait.enabled = winnerPortrait.sprite != null;
-            victoryArtwork.sprite = result.Kind == VictoryKind.Military ? militaryVictoryArtwork : pointsVictoryArtwork;
-            victoryArtwork.enabled = victoryArtwork.sprite != null;
-            string summary = result.Kind == VictoryKind.Military ? "선포 확정 시점의 승점 · 군사 즉시 승리 순위" : "최종 정산 후 승점 · 최종 순위";
-            militaryResult.text = $"<b>{VictoryTitle(result.Kind)} · 승리국 {GameScreenText.Country(result.Winner)}</b>\n{summary}\n\n" +
-                string.Join("\n\n", result.Ranking.Select((id, index) =>
-                {
-                    var player = state.Seats.Single(seat => seat.Id == id);
-                    string ledger = string.Join(" · ", player.VictoryPointsBySource.Where(entry => entry.Value != 0)
-                        .Select(entry => $"{ScoreSource(entry.Key)} {entry.Value}"));
-                    return $"{index + 1}. {id}국   |   승점 {player.VictoryPoints}   |   군사력 {player.Military}   연구 {player.Research}   산업 {player.Industry}\n" +
-                        $"지지율 {player.Support}%   |   골드 {player.Gold} (+{player.GoldProduction})   원유 {player.Oil} (+{player.OilProduction})   영향력 {player.Influence}\n" +
-                        (ledger.Length == 0 ? "승점 획득 내역 없음" : $"승점 내역 · {ledger}");
-                }));
+            bool military = result.Kind == VictoryKind.Military;
+            var winner = state.Seats[Seat(result.Winner)];
+            winnerPortrait.sprite = Portrait(winner.Id);
+            winnerPortrait.enabled = true;
+            victoryArtwork.sprite = military ? militaryVictoryArtwork : pointsVictoryArtwork;
+            victoryArtwork.enabled = true;
+            newGame.gameObject.SetActive(!reveal);
+            string value = military ? $"군사력 {winner.Military}" : $"{winner.VictoryPoints}점";
+            string accent = military ? "FFAE88" : "FFD990";
+            string personal = localCountry == null ? "" : localCountry == winner.Id ? "  ·  나의 승리" :
+                $"  ·  내 국가 {localCountry}국 {result.Ranking.ToList().IndexOf(localCountry) + 1}위";
+            string note = military ? "선포 확정 시점 · 군사 승리국 우선" : "최종 정산 완료";
+            militaryResult.text = $"<color=#{accent}><b>{state.Round}라운드   /   {VictoryTitle(result.Kind)}{personal}</b></color>\n" +
+                $"<size=155%><b><color=#{CountryColor(winner.Id)}>승리국 {winner.Id}국</color>    {value}</b></size>\n" +
+                $"<size=80%>{note}</size>";
+            for (int i = 0; i < result.Ranking.Count; i++)
+            {
+                var id = result.Ranking[i];
+                var player = state.Seats[Seat(id)];
+                rankPortraits[i].gameObject.SetActive(!reveal);
+                rankRows[i].gameObject.SetActive(!reveal);
+                if (reveal) continue;
+                rankPortraits[i].sprite = Portrait(id);
+                string mine = id == localCountry ? " (나)" : "";
+                string score = i == 0 ? $"<color=#FFD990>{player.VictoryPoints}점</color>" : $"{player.VictoryPoints}점";
+                rankRows[i].text = $"<b><color=#{CountryColor(id)}>{i + 1}. {id}국{mine}</color><pos=28%>{score}</b>" +
+                    $"<pos=48%>군사력 {player.Military}<pos=71%>연구 {player.Research}   산업 {player.Industry}";
+            }
         }
 
         // Board tabs remain usable. Reset is the only command that can interrupt a local preview.
@@ -682,7 +715,7 @@ namespace StrategyBoardGame.Presentation
 
         private void RenderPopups()
         {
-            bool informationAvailable = port != null && port.Public.Result == null;
+            bool informationAvailable = port != null;
             if (!informationAvailable && information.IsOpen) information.SetPage(-1);
             information.SetMenuInteractable(informationAvailable);
             // Suspend command dialogs, retaining their selection until reading or playback ends.
@@ -701,7 +734,7 @@ namespace StrategyBoardGame.Presentation
             technologyPopup.SetActive(technology);
             overlay.SetActive(modal);
             mainInput.interactable = !modal;
-            if (IsPlayingFeedback) LockGameCommands();
+            if (IsPlayingFeedback || port?.Public.Result != null) LockGameCommands();
             mainInput.blocksRaycasts = !modal;
             if ((wasModal != modal || changedPopup) && UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);

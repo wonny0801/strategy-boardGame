@@ -315,6 +315,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             SetFeedback(screen);
             PressSlot("C04", slots);
             Assert.That(screen.IsPlayingFeedback, Is.True);
+            Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             yield return WaitForFeedback(screen);
             Assert.That(Find<Button>("Reset technology turn").isActiveAndEnabled, Is.True);
             Click("Open technology information");
@@ -771,8 +772,9 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Special menu");
             var war = Find<Button>("Declare war");
             Assert.That(war.GetComponentInChildren<TMP_Text>().text, Does.Contain("원유 2 + 골드 30"));
+            SetFeedback(Find<GameScreen>("MainCanvas"), .08f);
             Click("Declare war");
-            Assert.That(Find<TMP_Text>("Status").text, Does.Contain("승리 예정"));
+            Assert.That(Find<GameScreen>("MainCanvas").IsPlayingFeedback, Is.True);
             Assert.That(Find<Button>("Purchase").IsInteractable(), Is.False);
             Assert.That(war.IsInteractable(), Is.False);
             Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.True);
@@ -782,9 +784,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             foreach (var field in new[] { "changeSeconds", "militaryVictorySeconds" })
                 typeof(GameScreen).GetField(field, System.Reflection.BindingFlags.Instance |
                     System.Reflection.BindingFlags.NonPublic).SetValue(screen, .12f);
-            SetFeedback(screen, .08f);
             Click("ConfirmTurn");
+            Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Ended));
             Assert.That(screen.IsPlayingFeedback, Is.True);
+            Assert.That(Find<TMP_Text>("Military Result").isActiveAndEnabled, Is.False);
             yield return WaitForFeedback(screen);
             Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Ended));
             var result = Find<TMP_Text>("Military Result");
@@ -1120,11 +1123,19 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             SetFeedback(screen);
             PressSlot("A04", slots);
-            yield return WaitForFeedback(screen);
+            var field = typeof(GameScreen).GetField("playback",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var placement = field.GetValue(screen);
             Click("ConfirmTurn");
+            Assert.That(field.GetValue(screen), Is.SameAs(placement));
+            float deadline = Time.realtimeSinceStartup + 8;
+            while (field.GetValue(screen) == placement)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
             Assert.That(screen.IsPlayingFeedback, Is.True);
-            var settlement = (IReadOnlyList<ConfirmedAction>)typeof(GameScreen).GetField("playback",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(screen);
+            var settlement = (IReadOnlyList<ConfirmedAction>)field.GetValue(screen);
             Assert.That(settlement.Single().Move, Is.EqualTo(Move.Confirm));
             Assert.That(settlement.Single().Changes.Select(c => c.Stat),
                 Is.EqualTo(new[] { PlayerStat.VictoryPoints }.Concat(Enumerable.Repeat(PlayerStat.Influence, 4))));
@@ -1152,8 +1163,9 @@ namespace StrategyBoardGame.Tests.PlayMode
                 .Single(label => label.gameObject.name == "Seats");
             string first = hud.text.Split('\n')[0].Split(' ').Last().TrimEnd('국');
             Assert.That(summary.text, Does.Contain("산업 차례 · " + first + "국").And.Contain("현재 0단계")
-                .And.Contain("→ 1단계").And.Contain("기본 비용 · 35G").And.Contain("최종 비용 · 35G")
-                .And.Not.Contain("보유 자원").And.Contain("적용 할인").And.Contain("승점 +3").And.Contain("발전 가능"));
+                .And.Contain("→ 1단계").And.Contain("35G").And.Contain("승점 +3").And.Contain("발전 가능"));
+            Assert.That(summary.text, Does.Not.Contain("보유 자원").And.Not.Contain("기본 비용").And.Not.Contain("적용 할인"));
+            Assert.That(summary.text.Split("35G").Length, Is.EqualTo(2));
             Assert.That(confirm.IsInteractable(), Is.False);
             Assert.That(Find<Button>("Special menu").IsInteractable(), Is.False);
 
@@ -1187,7 +1199,11 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("ConfirmTurn");
             confirm.onClick.Invoke();
             Assert.That(confirm.IsInteractable(), Is.False);
-            Assert.That(confirm.GetComponentInChildren<TMP_Text>().text, Does.Contain("예약됨"));
+            Assert.That(confirm.GetComponentInChildren<TMP_Text>().text, Does.Contain("완료"));
+            Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.False);
+            Click("Open industry information");
+            Assert.That(VisibleProfiles(1).Single().name, Is.EqualTo("Industry portrait " + first));
+            Click("Close information");
             Click("Open military information");
             yield return WaitForFeedback(screen);
             Assert.That(Find<RectTransform>("MilitaryPage").gameObject.activeInHierarchy, Is.True);

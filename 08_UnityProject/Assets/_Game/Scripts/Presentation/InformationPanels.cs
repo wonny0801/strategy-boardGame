@@ -29,6 +29,7 @@ namespace StrategyBoardGame.Presentation
             internal Sprite SelectionArtwork => selectionArtwork;
         }
 
+        [SerializeField] private GameObject menu;
         [SerializeField] private Button[] openButtons;
         [SerializeField] private Button closeButton;
         [SerializeField] private GameObject[] pages;
@@ -83,6 +84,7 @@ namespace StrategyBoardGame.Presentation
 
         internal void SetMenuInteractable(bool available)
         {
+            menu.SetActive(available && !IsOpen);
             foreach (var button in openButtons)
                 button.interactable = available;
         }

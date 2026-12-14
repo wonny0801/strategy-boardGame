@@ -42,9 +42,19 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(screen.IsPlayingFeedback, Is.True);
             Named<Button>("Confirm order").onClick.Invoke();
             Assert.That(session.Public.Version, Is.EqualTo(2));
+            Click("Open ranking information");
+            Assert.That(Named<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
+            Click("Close information");
+            Click("Open nation information");
+            var info = Named<RectTransform>("InformationDialog");
+            var summaries = info.GetComponentsInChildren<TMP_Text>().Where(t => t.name == "Details").ToArray();
+            var before = summaries.Select(t => t.text).ToArray();
+            Assert.That(summaries, Has.Length.EqualTo(4));
             var held = new HashSet<long>();
             while (session.Public.Version < 5)
             {
+                Assert.That(info.gameObject.activeInHierarchy, Is.True);
+                Assert.That(Named<Button>("ConfirmTurn").IsInteractable(), Is.False);
                 long version = session.Public.Version;
                 bool locked = screen.IsPlayingFeedback;
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
@@ -56,6 +66,13 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(held, Is.SupersetOf(new long[] { 2, 3, 4 }));
             Assert.That(screen.IsPlayingFeedback, Is.True);
             Assert.That(session.Public.Actions.Any(a => a.Move == Move.Place), Is.True);
+            Assert.That(info.gameObject.activeInHierarchy, Is.True);
+            Assert.That(summaries.Select(t => t.text), Is.Not.EqualTo(before));
+            Click("Close information");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Click("Open technology information");
+            Click("Close information");
+            Named<Button>("ResetTurn").onClick.Invoke();
             var current = session.Public;
             screen.PlayConfirmed(current);
             Assert.That(session.Public, Is.SameAs(current));
@@ -83,26 +100,54 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(actor.Check(Place("A04")), Is.Null);
             Assert.That(actor.Project(view, Place("A04")), Is.Not.Null);
             Assert.That(actor.Submit(Place("missing")), Is.Not.Null);
-            Send(actor, Move.Place, target: "A04");
-            Send(actor, Move.Reset);
+            Assert.That(screen.IsPlayingFeedback, Is.False);
+            Click("Special menu");
+            var free = screen.GetComponentsInChildren<ActionSlotView>(true).Single(s => s.ActionId == "A04");
+            free.Button.onClick.Invoke();
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            Assert.That(actor.LastPrivateAction.Target, Is.EqualTo("A04"));
+            var observer = Enumerable.Range(0, 4).Select(session.BindSeat).First(p => p != actor);
+            Assert.That(observer.LastPrivateAction, Is.Null);
+            Assert.That(observer.Public, Is.SameAs(previous));
+            Click("Open nation information");
+            Assert.That(Named<RectTransform>("InformationDialog").GetComponentsInChildren<TMP_Text>()
+                .Count(t => t.text.Contains("내 차례 상태")), Is.EqualTo(1));
+            Click("Close information");
+            Click("ResetTurn");
+            Assert.That(actor.LastPrivateAction, Is.Null);
             Assert.That(session.Public, Is.SameAs(previous));
             Assert.That(screen.IsPlayingFeedback, Is.False);
-            Send(actor, Move.BuyOil, 1);
-            Send(actor, Move.Place, target: "A04");
-            Send(actor, Move.Confirm);
+            Assert.That(actor.Active.WorkerPlaced, Is.False);
+            Assert.That(free.Availability.text, Is.Empty);
+
+            Click("Purchase");
+            Named<TMP_InputField>("Quantity").text = "1";
+            Click("Buy oil");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            var purchase = actor.LastPrivateAction;
+            yield return WaitForFeedback(screen);
+            Click("Close exchange");
+            free.Button.onClick.Invoke();
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            var token = actor.Active.Token;
+            Named<Button>("ConfirmTurn").onClick.Invoke();
+            Assert.That(actor.Active.Token, Is.EqualTo(token));
+            yield return WaitForFeedback(screen);
+            var bootstrap = Object.FindObjectsByType<GameScreenBootstrap>().Single();
+            bootstrap.enabled = false;
+            bootstrap.enabled = true;
+            yield return null;
+            yield return null;
+            Assert.That(free.Availability.text, Is.EqualTo("미확정"));
+            Click("ConfirmTurn");
             var actions = session.Public.Actions;
+            Assert.That(actions[0], Is.SameAs(purchase));
             Assert.That(actions.Select(a => a.Move), Is.EqualTo(new[] { Move.BuyOil, Move.Place, Move.Confirm }));
             Assert.That(actions[0].Changes.Select(c => c.Stat), Is.EqualTo(new[] { PlayerStat.Gold, PlayerStat.Oil }));
             Assert.That(actions[0].Changes[0].Delta, Is.LessThan(0));
             Assert.That(actions[0].Changes[1].Delta, Is.EqualTo(1));
             Assert.That(actions[1].Target, Is.EqualTo("A04"));
-            Assert.That(screen.IsPlayingFeedback, Is.True);
-            float deadline = Time.realtimeSinceStartup + 8;
-            while (screen.IsPlayingFeedback)
-            {
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                yield return null;
-            }
+            Assert.That(screen.IsPlayingFeedback, Is.False, "Private effects must not repeat on confirmation.");
             Assert.That(session.Public.Slots["A04"], Is.Null);
             var slot = screen.GetComponentsInChildren<ActionSlotView>(true).Single(s => s.ActionId == "A04");
             Assert.That(slot.GetComponentsInChildren<Image>().Any(i => i.sprite && i.sprite.name == "worker_slot_empty"), Is.True);
@@ -111,17 +156,10 @@ namespace StrategyBoardGame.Tests.PlayMode
             pair.Button.onClick.Invoke();
             Assert.That(pair.Availability.text, Is.EqualTo("미확정"));
             string owner = session.Public.Actor;
-            Click("ConfirmTurn");
             Assert.That(screen.IsPlayingFeedback, Is.True);
-            var next = ActingPort(session);
-            var token = next.Active.Token;
-            Named<Button>("ResetTurn").onClick.Invoke();
-            Assert.That(next.Active.Token, Is.EqualTo(token));
-            while (screen.IsPlayingFeedback)
-            {
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                yield return null;
-            }
+            yield return WaitForFeedback(screen);
+            Click("ConfirmTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.False);
             Assert.That(session.Public.Slots["C02"], Is.EqualTo(owner));
             Assert.That(pair.GetComponentsInChildren<Image>().Count(i => i.sprite &&
                 i.sprite.name == "worker_nation_" + owner.ToLowerInvariant()), Is.EqualTo(2));

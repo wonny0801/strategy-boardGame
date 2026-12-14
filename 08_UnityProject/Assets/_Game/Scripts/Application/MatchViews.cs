@@ -6,6 +6,7 @@ using StrategyBoardGame.Domain;
 
 namespace StrategyBoardGame.Application
 {
+    // Immutable applied step. Only PublicSnapshot.Actions publishes it to other seats.
     // No command IDs, turn tokens, candidate plans or private choice handles.
     public sealed class ConfirmedAction
     {

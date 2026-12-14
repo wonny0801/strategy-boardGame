@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using StrategyBoardGame.Application;
 using StrategyBoardGame.Domain;
@@ -13,13 +14,17 @@ namespace StrategyBoardGame.Presentation
         [Header("Action feedback")]
         [SerializeField, Range(0, 1)] private float actionSeconds = .29f;
         [SerializeField, Range(.08f, 1)] private float changeSeconds = .26f;
+        [SerializeField, Range(1, 2)] private float previewSpeed = 1.5f;
         [SerializeField, Range(0, .6f)] private float highlightAlpha = .25f;
         [SerializeField, Range(0, .5f)] private float workerPulse = .22f;
         [SerializeField] private Color[] seatColors = {
             new(.38f,.7f,1), new(1,.4f,.34f), new(.42f,.92f,.53f), new(1,.8f,.31f)
         };
 
-        private PublicSnapshot playback, lastPlayed;
+        private PublicSnapshot lastPlayed;
+        private IReadOnlyList<ConfirmedAction> playback;
+        private readonly HashSet<ConfirmedAction> shownDraft = new();
+        private bool previewing;
         private int actionIndex, changeIndex;
         private float elapsed;
         private Image actorGlow, tileGlow;
@@ -28,30 +33,66 @@ namespace StrategyBoardGame.Presentation
         private Vector3 statOffset;
         private ActionSlotView placing;
         private int workerCount;
-        private string previewSlot;
         public bool IsPlayingFeedback => playback != null;
+
+        private void OnPrivateChanged()
+        {
+            RequestRefresh();
+            var step = port.LastPrivateAction;
+            if (step == null)
+            {
+                shownDraft.Clear();
+                localPlacement = default;
+                purchaseOpen = false;
+                if (previewing) StopFeedback();
+                return;
+            }
+
+            // Replaceable choices already have immediate selection controls. Only applied
+            // effects and acquisitions need a separate animation before confirmation.
+            if (!isActiveAndEnabled || actionSeconds <= 0 ||
+                (step.Changes.Count == 0 && step.Move is not (Move.Place or Move.ActivateSpecial or Move.ChooseTechnology)))
+                return;
+
+            active = port.Active; // Reset must use the token issued after this command.
+            if (step.Move == Move.Place) localPlacement = (active.MatchId, active.Turn, step.Target);
+            if (shownDraft.Add(step)) StartFeedback(new[] { step }, true);
+        }
 
         public void PlayConfirmed(PublicSnapshot snapshot)
         {
             if (snapshot == lastPlayed || snapshot != port?.Public || snapshot.Actions.Count == 0) return;
             lastPlayed = snapshot;
-            if (!isActiveAndEnabled || actionSeconds <= 0) return;
+            // Session publishes the same immutable steps in order. Identity distinguishes
+            // repeated equal purchases; remote seats never received any of these steps.
+            var remaining = snapshot.Actions.Where(step => !shownDraft.Contains(step) &&
+                (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch)).ToArray();
+            shownDraft.Clear();
+            if (remaining.Length == 0)
+            {
+                if (previewing) StopFeedback();
+                return;
+            }
+            if (isActiveAndEnabled && actionSeconds > 0) StartFeedback(remaining, false);
+        }
+
+        private void StartFeedback(IReadOnlyList<ConfirmedAction> actions, bool preview)
+        {
             try
             {
                 StopFeedback();
-                playback = snapshot;
-                previewSlot = localPlacement.Slot;
+                playback = actions;
+                previewing = preview;
                 actionIndex = 0;
                 changeIndex = -1;
                 elapsed = 0;
-                mainInput.interactable = false;
-                overlay.SetActive(false);
+                RenderPopups();
                 BeginAction();
             }
             catch (Exception error) { AbortFeedback(error); }
         }
 
-        private int Seat(string id) => playback.Seats.ToList().FindIndex(p => p.Id == id);
+        private int Seat(string id) => port.Public.Seats.ToList().FindIndex(p => p.Id == id);
 
         private Image Glow(RectTransform target, Color color)
         {
@@ -68,7 +109,7 @@ namespace StrategyBoardGame.Presentation
 
         private void BeginAction()
         {
-            var action = playback.Actions[actionIndex];
+            var action = playback[actionIndex];
             int seat = Seat(action.Actor);
             if (!actorGlow) actorGlow = Glow(profiles[seat].rectTransform, seatColors[seat]);
             if (tileGlow) Destroy(tileGlow.gameObject);
@@ -82,8 +123,8 @@ namespace StrategyBoardGame.Presentation
                 specialBoard.SetActive(special);
                 RenderBoardSelection();
                 tileGlow = Glow((RectTransform)slot.Button.transform, seatColors[seat]);
-                slot.Availability.text = "";
-                if (action.Move == Move.Place && previewSlot != action.Target)
+                slot.Availability.text = previewing && action.Move == Move.Place ? "미확정" : "";
+                if (action.Move == Move.Place)
                 {
                     placing = slot;
                     workerCount = rule.Workers;
@@ -170,8 +211,8 @@ namespace StrategyBoardGame.Presentation
             if (!IsPlayingFeedback) return;
             try
             {
-                elapsed += Time.unscaledDeltaTime;
-                var action = playback.Actions[actionIndex];
+                elapsed += Time.unscaledDeltaTime * (previewing ? previewSpeed : 1f);
+                var action = playback[actionIndex];
                 float duration = changeIndex < 0 ? actionSeconds : changeSeconds;
                 // Keep automatic production and settlement sequences short without netting changes.
                 if (changeIndex >= 0 && action.Changes.Count > 6)
@@ -197,8 +238,7 @@ namespace StrategyBoardGame.Presentation
                 }
                 if (badge) badge.enabled = false;
                 changeIndex = -1;
-                if (++actionIndex >= playback.Actions.Count ||
-                    (playback.Actions[actionIndex].Move == Move.Confirm && playback.Actions[actionIndex].Changes.Count == 0))
+                if (++actionIndex >= playback.Count)
                     StopFeedback();
                 else BeginAction();
             }
@@ -216,6 +256,7 @@ namespace StrategyBoardGame.Presentation
         private void StopFeedback()
         {
             if (!IsPlayingFeedback) return;
+            previewing = false;
             playback = null; // Release the gate before touching transient Unity objects.
             RequestRefresh();
             if (actorGlow) Destroy(actorGlow.gameObject);

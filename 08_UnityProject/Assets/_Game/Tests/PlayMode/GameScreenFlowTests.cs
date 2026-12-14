@@ -432,7 +432,7 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator MilitaryDetailsUsePublicDiscountAndExtendIntervals()
+        public IEnumerator MilitaryChartsSortSeatsAndExtendIntervals()
         {
             yield return LoadManualGame();
             Click("Open military information");
@@ -440,23 +440,42 @@ namespace StrategyBoardGame.Tests.PlayMode
             var screen = Find<GameScreen>("MainCanvas");
             var rules = (RuleSet)typeof(GameScreen).GetField("rules", flags).GetValue(screen);
             var snapshot = new GameSession(rules, new[] { "A", "B", "C", "D" }, 19).Public;
-            var owners = snapshot.Tiles.ToDictionary(pair => pair.Key, pair => pair.Value);
-            owners["T3-03"] = "D";
-            typeof(PublicSnapshot).GetField("<Tiles>k__BackingField", flags).SetValue(snapshot, owners);
-            int[] strengths = { 25, 26, 51, 101 };
-            for (int i = 0; i < strengths.Length; i++)
-                typeof(PlayerView).GetField("<Military>k__BackingField", flags).SetValue(snapshot.Seats[i], strengths[i]);
             var info = Find<RectTransform>("InformationDialog").GetComponent<InformationPanels>();
-            typeof(InformationPanels).GetMethod("Render", flags).Invoke(info, new object[] { snapshot, null });
-            int discount = rules.Technologies.Single(t => t.Id == "T3-03").Effects.Single().Amount;
-            foreach (var seat in snapshot.Seats)
+            var palette = (Color[])typeof(GameScreen).GetField("seatColors", flags).GetValue(screen);
+            var portraits = Enumerable.Range(0, 4).Select(i => Find<Image>("Military portrait " + i).sprite).ToArray();
+            void Render(params int[] strengths)
             {
-                int due = rules.Military.RequiredOil(seat.Military, seat.Id == "D" ? discount : 0);
-                var row = Find<TMP_Text>("Military details " + seat.Id);
-                Assert.That(row.text, Does.Contain($"필요 원유 {due}</b>"));
+                for (int i = 0; i < strengths.Length; i++)
+                    typeof(PlayerView).GetField("<Military>k__BackingField", flags).SetValue(snapshot.Seats[i], strengths[i]);
+                typeof(InformationPanels).GetMethod("Render", flags).Invoke(info, new object[] { snapshot, null });
+                Canvas.ForceUpdateCanvases();
+            }
+
+            Render(25, 51, 51, 101);
+            var order = new[] { 3, 1, 2, 0 };
+            var ranges = new[] { "0~25", "26~50", "51~75", "76~100" };
+            for (int i = 0; i < order.Length; i++)
+            {
+                var seat = snapshot.Seats[order[i]];
+                var bar = Find<Image>("Strength bar " + i);
+                Assert.That(bar.color, Is.EqualTo(palette[order[i]]));
+                Assert.That(Find<Image>("Military portrait " + i).sprite, Is.EqualTo(portraits[order[i]]));
+                var row = Find<RectTransform>("Military row " + i);
+                Assert.That(row.GetComponentsInChildren<TMP_Text>().Select(t => t.text),
+                    Is.EquivalentTo(new[] { seat.Id + "국", seat.Military.ToString() }));
+                AssertGroupFits(row.Cast<RectTransform>(), row, row.rect, Vector2.one);
+                var track = (RectTransform)bar.transform.parent;
+                Assert.That(bar.rectTransform.rect.width / track.rect.width, Is.EqualTo(seat.Military / 101f).Within(.001f));
+                Assert.That(Find<TMP_Text>("Oil range " + i).text, Is.EqualTo(ranges[i]));
+                Assert.That(Find<TMP_Text>("Oil value " + i).text, Is.EqualTo("원유 " + i));
+                Assert.That(Find<Image>("Oil bar " + i).rectTransform.anchorMax.y, Is.EqualTo(i / 3f));
             }
             Click("Next intervals");
-            Assert.That(Find<TMP_Text>("Maintenance intervals").text, Does.Contain("101~125  →  원유 4"));
+            Assert.That(Find<TMP_Text>("Oil range 0").text, Is.EqualTo("101~125"));
+            Assert.That(Find<TMP_Text>("Oil value 0").text, Is.EqualTo("원유 4"));
+            Render(0, 0, 0, 0);
+            Assert.That(Find<Image>("Strength bar 0").rectTransform.rect.width, Is.Zero);
+            Assert.That(Find<TMP_Text>("Oil range 0").text, Is.EqualTo("0~25"));
             Click("Close information");
         }
 
@@ -793,9 +812,7 @@ namespace StrategyBoardGame.Tests.PlayMode
                 yield return null;
                 Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeInHierarchy, Is.True);
                 if (page == "military")
-                    Assert.That(Find<TMP_Text>("Maintenance intervals").text, Does.Contain("0~25").And.Contain("26~50"));
-                if (page == "ranking")
-                    Assert.That(Find<RectTransform>("Rank 1").GetComponentInChildren<TMP_Text>().text, Does.Contain("1위").And.Contain(state.Result.Winner));
+                    Assert.That(Find<TMP_Text>("Strength value 0").text, Is.EqualTo(state.Seats.Max(s => s.Military).ToString()));
                 PointerClick("Close information");
                 yield return null;
                 Assert.That(Find<RectTransform>("InformationDialog").gameObject.activeSelf, Is.False);

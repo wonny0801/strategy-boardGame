@@ -92,7 +92,23 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private TMP_Text[] countries, ranking, industry;
         [SerializeField] private TMP_Text industryNotice;
         [SerializeField] private Image[] industryProfiles;
-        [SerializeField] private TMP_Text[] militaryRows;
+        [Serializable]
+        private sealed class MilitaryRow
+        {
+            public Image portrait, bar;
+            public TMP_Text country, amount;
+        }
+
+        [Serializable]
+        private sealed class OilBand
+        {
+            public Image bar;
+            public TMP_Text amount, range;
+        }
+
+        [SerializeField] private MilitaryRow[] militaryRows;
+        [SerializeField] private OilBand[] oilBands;
+        private Sprite[] militaryPortraits;
         [SerializeField] private TMP_Text militaryBands;
         [SerializeField] private Button previousBands, nextBands;
         [SerializeField] private ScoreChart rankingChart;
@@ -114,6 +130,7 @@ namespace StrategyBoardGame.Presentation
         {
             rules = definition;
             seatColors = colors;
+            militaryPortraits = militaryRows.Select(row => row.portrait.sprite).ToArray();
             displayName = name;
             scoreSource = source;
             if (openButtons.Length != Titles.Length || pages.Length != Titles.Length ||
@@ -166,41 +183,53 @@ namespace StrategyBoardGame.Presentation
 
         private void RenderMilitary(PublicSnapshot snapshot, ActiveTurnView own)
         {
-            maximumOil = 3;
-            for (int i = 0; i < snapshot.Seats.Count; i++)
+            // Stable ordering preserves the seat order for ties. Only substitute the local draft.
+            var ordered = snapshot.Seats.Select((player, seat) =>
+                (Player: own?.Preview.Actor == player.Id ? own.Position.Player : player, Seat: seat))
+                .OrderByDescending(entry => entry.Player.Military).ToArray();
+            int maximum = Math.Max(1, ordered[0].Player.Military);
+            for (int i = 0; i < ordered.Length; i++)
             {
-                var player = snapshot.Seats[i];
-                bool mine = own?.Preview.Actor == player.Id;
-                if (mine) player = own.Position.Player;
-                var tiles = mine ? own.Preview.Tiles : snapshot.Tiles;
-                int discount = rules.Technologies.Where(t => tiles[t.Id] == player.Id)
-                    .SelectMany(t => t.Effects).Where(e => e.Kind == EffectKind.ReduceMilitaryOilCost).Sum(e => e.Amount);
-                int basic = rules.Military.RequiredOil(player.Military, 0);
-                int due = mine ? own.MaintenanceByCountry[player.Id].RequiredOil : rules.Military.RequiredOil(player.Military, discount);
-                maximumOil = Math.Max(maximumOil, basic);
-                militaryRows[i].text = $"<b><color=#{ColorUtility.ToHtmlStringRGB(seatColors[i])}>{player.Id}국</color>   군사력 {player.Military}</b>" +
-                    $"<pos=28%>기본 원유 {basic}<pos=49%>기술 감소 {basic - due} (최대 {discount})<pos=81%><b>필요 원유 {due}</b>";
+                var (player, seat) = ordered[i];
+                var row = militaryRows[i];
+                row.portrait.sprite = militaryPortraits[seat];
+                row.country.text = GameScreenText.Country(player.Id);
+                row.country.color = row.bar.color = seatColors[seat];
+                row.amount.text = player.Military.ToString();
+                row.bar.rectTransform.anchorMax = new Vector2((float)player.Military / maximum, 1);
             }
+            maximumOil = rules.Military.RequiredOil(ordered[0].Player.Military, 0);
             ShowBands(bandPage);
         }
 
         private void ShowBands(int pageIndex)
         {
-            const int count = 4;
-            bandPage = Mathf.Clamp(pageIndex, 0, maximumOil / count);
+            int count = oilBands.Length;
+            int lastPage = maximumOil / count;
+            bandPage = Mathf.Clamp(pageIndex, 0, lastPage);
             previousBands.interactable = bandPage > 0;
-            nextBands.interactable = bandPage < maximumOil / count;
+            nextBands.interactable = bandPage < lastPage;
+            militaryBands.text = $"<b>군사력별 기본 유지비</b>    {bandPage + 1} / {lastPage + 1}";
             var military = rules.Military;
             long interval = military.MaintenanceInterval;
-            var bands = Enumerable.Range(bandPage * count, count).Select(index =>
+            long first = (long)bandPage * count;
+            for (int i = 0; i < count; i++)
             {
-                long end = ((long)military.ExemptIntervals + index) * interval;
-                long start = index == 0 ? 0 : end - interval + 1;
-                return start > int.MaxValue ? "" :
-                    $"{start}~{Math.Min(int.MaxValue, end)}  →  원유 {military.RequiredOil((int)start, 0)}";
-            });
-            militaryBands.text = $"<b>군사력별 기본 유지비   {bandPage + 1} / {maximumOil / count + 1}</b>\n" +
-                string.Join("      ", bands) + $"\n원유 부족 시 1개당 {rules.Exchange.OilPriceGold}G로 대납 가능 · 미납 시 군사력 감소";
+                var band = oilBands[i];
+                long end = (military.ExemptIntervals + first + i) * interval;
+                long start = first + i == 0 ? 0 : end - interval + 1;
+                bool visible = start <= int.MaxValue;
+                band.bar.transform.parent.gameObject.SetActive(visible);
+                band.range.gameObject.SetActive(visible);
+                if (!visible) continue;
+                int oil = military.RequiredOil((int)start, 0);
+                float height = oil / (float)Math.Max(1L, first + count - 1);
+                band.bar.rectTransform.anchorMax = new Vector2(1, height);
+                var label = band.amount.rectTransform;
+                label.anchorMin = label.anchorMax = new Vector2(0, height);
+                band.amount.text = $"원유 {oil}";
+                band.range.text = $"{start}~{Math.Min(int.MaxValue, end)}";
+            }
         }
 
         private void RenderCountries(PublicSnapshot snapshot, ActiveTurnView ownTurn)

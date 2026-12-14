@@ -704,12 +704,44 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(Find<Button>("Purchase").IsInteractable(), Is.False);
             Assert.That(war.IsInteractable(), Is.False);
             Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.True);
+            var screen = Find<GameScreen>("MainCanvas");
+            Assert.That(Find<TMP_Text>("Military Result").isActiveAndEnabled, Is.False);
+            winner.PublicChanged += () => screen.PlayConfirmed(session.Public);
+            foreach (var field in new[] { "changeSeconds", "militaryVictorySeconds" })
+                typeof(GameScreen).GetField(field, System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).SetValue(screen, .12f);
+            SetFeedback(screen, .08f);
             Click("ConfirmTurn");
+            Assert.That(screen.IsPlayingFeedback, Is.True);
+            yield return WaitForFeedback(screen);
             Assert.That(session.Public.Phase, Is.EqualTo(MatchPhase.Ended));
             var result = Find<TMP_Text>("Military Result");
             Assert.That(result.gameObject.activeInHierarchy, Is.True);
-            Assert.That(result.text, Does.Contain("1. " + session.Public.Result.Ranking[0]).And.Contain("선포 확정 시점"));
+            Assert.That(result.text, Does.Contain("군사 즉시 승리").And.Contain("선포 확정 시점"));
+            CheckFinalDetails(screen, session.Public);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
+        }
+
+        private static void CheckFinalDetails(GameScreen screen, PublicSnapshot state)
+        {
+            for (int i = 0; i < state.Result.Ranking.Count; i++)
+            {
+                var id = state.Result.Ranking[i];
+                var seat = state.Seats.Single(s => s.Id == id);
+                Assert.That(seat.VictoryPointsBySource.Values.Sum(), Is.EqualTo(seat.VictoryPoints));
+                Assert.That(Find<TMP_Text>($"Final rank {i + 1}").text,
+                    Does.Contain($"{i + 1}. {id}국").And.Contain($"{seat.VictoryPoints}점"));
+            }
+            foreach (string page in new[] { "nation", "ranking", "technology", "industry" })
+            {
+                Click($"Open {page} information");
+                if (page == "ranking")
+                    Assert.That(Find<RectTransform>("Rank 1").GetComponentInChildren<TMP_Text>().text, Does.Contain("1위").And.Contain(state.Result.Winner));
+                Click("Close information");
+                screen.PlayConfirmed(state);
+                Assert.That(screen.IsPlayingFeedback, Is.False);
+                Assert.That(Find<Button>("New game").isActiveAndEnabled, Is.True);
+            }
         }
 
         [UnityTest]
@@ -1160,7 +1192,14 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Assert.That(title.text, Does.Contain("발전 단계"));
                 for (int i = 0; i < 4; i++)
                 {
-                    Send(Move.Place, target: "A04");
+                    Send(Move.Place, target: round == 6 && i == 0 ? "R01" : "A04");
+                    while (Current().Active.ChoiceId != System.Guid.Empty)
+                    {
+                        var actor = Current();
+                        var view = actor.Active;
+                        Assert.That(actor.Submit(new Command(view.MatchId, view.Preview.Actor, view.Turn, view.Token,
+                            System.Guid.NewGuid(), Move.ChooseTechnology, 0, view.TechnologyChoices[0], view.ChoiceId)), Is.Null);
+                    }
                     Send(Move.Confirm);
                 }
                 for (int i = 0; i < 4; i++)
@@ -1201,6 +1240,25 @@ namespace StrategyBoardGame.Tests.PlayMode
                 while (session.Public.Phase == MatchPhase.MilitaryMaintenance)
                 {
                     Send(Move.Confirm);
+                    if (session.Public.Result != null)
+                    {
+                        float timeout = Time.realtimeSinceStartup + 6;
+                        while (!Find<TMP_Text>("Status").text.StartsWith("최종 연구 승점"))
+                        {
+                            Assert.That(screen.IsPlayingFeedback && Time.realtimeSinceStartup < timeout, Is.True);
+                            yield return null;
+                        }
+                        var labels = screen.GetComponentsInChildren<TMP_Text>().Where(t => t.name == "Round change").ToArray();
+                        Assert.That(labels.Length, Is.EqualTo(4));
+                        Assert.That(session.Public.Seats.Any(p => p.Research > 0), Is.True);
+                        foreach (var player in session.Public.Seats)
+                        {
+                            player.VictoryPointsBySource.TryGetValue("Final research", out int gained);
+                            var label = labels.Single(t => t.text.Contains(player.Id + "국"));
+                            Assert.That(label.text, Does.Contain($"연구 {player.Research}").And.Contain($"+{gained}</color>")
+                                .And.Contain($"→ {player.VictoryPoints}점"));
+                        }
+                    }
                     yield return WaitForFeedback(screen);
                 }
                 Assert.That(title.text, Does.Contain(round == 6 ? "6라운드 종료" : $"{round + 1}라운드 시작"));
@@ -1215,8 +1273,8 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(summary.isActiveAndEnabled, Is.False);
             Assert.That(result.isActiveAndEnabled, Is.True);
             Assert.That(result.text, Does.Contain("승점 승리").And.Contain("승리국 " + final.Result.Winner)
-                .And.Contain("1. " + final.Result.Ranking[0]).And.Contain("4. " + final.Result.Ranking[3])
-                .And.Contain("연구").And.Contain("산업").And.Contain("군사력 순위"));
+                .And.Contain("6라운드"));
+            CheckFinalDetails(screen, final);
             Assert.That(Find<Button>("ConfirmTurn").IsInteractable(), Is.False);
             Assert.That(Find<Button>("ResetTurn").IsInteractable(), Is.False);
             screen.Bind(session.BindSeat(2));
@@ -1224,6 +1282,16 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(session.Public, Is.SameAs(final));
             Assert.That(result.text, Does.Contain("승점 승리"));
             session.BindSeat(0).PublicChanged -= Publish;
+            Click("New game");
+            float deadline = Time.realtimeSinceStartup + 8;
+            while (screen)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                yield return null;
+            }
+            yield return null;
+            Assert.That(Find<TMP_Text>("Transition title").text, Does.Contain("1라운드 시작"));
+            Assert.That(Find<TMP_Text>("Military Result").isActiveAndEnabled, Is.False);
         }
 
         private static void AssertPlacement(RectTransform item, Vector2 min, Vector2 max, Vector2 pivot)

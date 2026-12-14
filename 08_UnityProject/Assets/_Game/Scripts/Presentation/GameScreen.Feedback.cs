@@ -80,7 +80,7 @@ namespace StrategyBoardGame.Presentation
             // Session publishes the same immutable steps in order. Identity distinguishes
             // repeated equal purchases; remote seats never received any of these steps.
             var remaining = snapshot.Actions.Where(step => !shownDraft.Contains(step) && step.Move != Move.SelectMaintenanceCoverage &&
-                (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch || step.RoundReport != null || boundary)).ToArray();
+                (step.Move != Move.Confirm || step.Changes.Count != 0 || step.MandatoryResearch || step.RoundReport != null || boundary || snapshot.Result != null)).ToArray();
             shownDraft.Clear();
             if (remaining.Length == 0)
             {
@@ -253,6 +253,7 @@ namespace StrategyBoardGame.Presentation
                     else
                     {
                         foreach (float time in SettleRound(state, action)) yield return time;
+                        if (state.Result != null) continue;
                         firstChange = report.CleanupEnd;
                         if (!report.RankStart.HasValue || firstChange == action.Changes.Count) continue;
                     }
@@ -359,6 +360,25 @@ namespace StrategyBoardGame.Presentation
                     yield return Title(state.Round, $"산업 단계 · {state.Actor}국 차례", "stat_industry", phaseSeconds);
                 }
             }
+            if (!previewing && state.Result != null)
+            {
+                placing = null;
+                if (actorGlow) Destroy(actorGlow.gameObject);
+                if (tileGlow) Destroy(tileGlow.gameObject);
+                normalBoard.SetActive(false);
+                specialBoard.SetActive(false);
+                status.text = VictoryTitle(state.Result.Kind);
+                RenderResult(state, true);
+                SetRevealAlpha(0);
+                yield return state.Result.Kind == VictoryKind.Military ? militaryVictorySeconds : pointsVictorySeconds;
+            }
+        }
+
+        private void SetRevealAlpha(float alpha)
+        {
+            militaryResult.alpha = alpha;
+            winnerPortrait.color = new Color(1, 1, 1, alpha);
+            victoryArtwork.color = new Color(1, 1, 1, alpha);
         }
 
         private void TickFeedback()
@@ -369,6 +389,12 @@ namespace StrategyBoardGame.Presentation
                 elapsed += Time.unscaledDeltaTime * (previewing ? previewSpeed : 1f);
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.05f, timeline.Current));
                 AnimateRound(t, timeline.Current);
+                if (militaryResult.gameObject.activeSelf && port.Public.Result != null)
+                {
+                    float appear = Mathf.SmoothStep(0, 1, t * 4);
+                    SetRevealAlpha(appear);
+                    victoryArtwork.transform.localScale = artworkScale * (.85f + .15f * appear);
+                }
                 if (tileGlow && changeIndex < 0)
                 {
                     var tint = tileGlow.color;

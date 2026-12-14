@@ -568,10 +568,60 @@ namespace StrategyBoardGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MainMenuOpensRulebookAndTutorialThenStartsMatch()
+        {
+            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Is.EqualTo("Assets/_Game/Scenes/MainMenu.unity"));
+            yield return SceneManager.LoadSceneAsync(0);
+            yield return null;
+
+            IEnumerator Press(string name)
+            {
+                yield return null;
+                var button = GameObject.Find(name).GetComponent<Button>();
+                Assert.That(button.IsInteractable(), Is.True, name);
+                var pointer = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(null, button.transform.position)
+                };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                Assert.That(hits, Is.Not.Empty, name);
+                Assert.That(hits[0].gameObject, Is.EqualTo(button.gameObject), name);
+                ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            }
+
+            yield return Press("rules");
+            for (int i = 1; i <= 8; i++)
+            {
+                yield return null;
+                Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo($"{i}  /  8"));
+                Assert.That(Find<TMP_Text>("Description").isTextOverflowing, Is.False);
+                Assert.That(Find<Button>("previous").IsInteractable(), Is.EqualTo(i > 1));
+                Assert.That(Find<Button>("next").IsInteractable(), Is.EqualTo(i < 8));
+                if (i < 8) yield return Press("next");
+            }
+            yield return Press("previous");
+            Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo("7  /  8"));
+            yield return Press("close");
+            yield return Press("rules");
+            Assert.That(Find<TMP_Text>("Page").text, Is.EqualTo("1  /  8"));
+            yield return Press("close");
+            yield return Press("tutorial");
+            Assert.That(Find<TMP_Text>("Message").text, Is.EqualTo("아직 준비중입니다."));
+            yield return Press("accept");
+            yield return Press("play");
+            yield return null;
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo("Assets/_Game/Scenes/Game.unity"));
+            Assert.That(Find<GameScreen>("MainCanvas").isActiveAndEnabled, Is.True);
+            Assert.That(Find<TMP_Text>("HUD").text, Is.Not.Empty);
+        }
+
+        [UnityTest]
         public IEnumerator ReenteringBuiltInGameSceneStartsFreshSession()
         {
             const string gamePath = "Assets/_Game/Scenes/Game.unity";
-            Assert.That(SceneUtility.GetScenePathByBuildIndex(0), Is.EqualTo(gamePath));
+            Assert.That(SceneUtility.GetScenePathByBuildIndex(1), Is.EqualTo(gamePath));
             yield return LoadManualGame(useBuildIndex: true);
 
             var previousScene = SceneManager.GetActiveScene();
@@ -654,7 +704,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             SceneManager.sceneLoaded += Configure;
             try
             {
-                yield return useBuildIndex ? SceneManager.LoadSceneAsync(0, LoadSceneMode.Single)
+                yield return useBuildIndex ? SceneManager.LoadSceneAsync(SceneUtility.GetBuildIndexByScenePath(path), LoadSceneMode.Single)
                     : EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
                 yield return null;
             }
@@ -825,7 +875,8 @@ namespace StrategyBoardGame.Tests.PlayMode
                 };
                 var hits = new List<RaycastResult>();
                 EventSystem.current.RaycastAll(pointer, hits);
-                Assert.That(hits.First().gameObject, Is.EqualTo(target.gameObject), name);
+                Assert.That(hits, Is.Not.Empty, name);
+                Assert.That(hits[0].gameObject, Is.EqualTo(target.gameObject), name);
                 ExecuteEvents.Execute(target.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             }
             foreach (string page in new[] { "nation", "ranking", "technology", "industry", "military" })

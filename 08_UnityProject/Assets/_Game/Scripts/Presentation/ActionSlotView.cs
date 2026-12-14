@@ -15,11 +15,10 @@ namespace StrategyBoardGame.Presentation
             [SerializeField] private Image frame, worker;
             internal bool IsReady => frame != null && worker != null;
 
-            internal void Show(bool needed, Color frameColor, Color workerColor)
+            internal void Show(bool needed, Sprite sprite)
             {
                 frame.gameObject.SetActive(needed);
-                frame.color = frameColor;
-                worker.color = workerColor;
+                worker.sprite = sprite;
             }
         }
 
@@ -27,8 +26,7 @@ namespace StrategyBoardGame.Presentation
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text caption, cost, effects, occupant, availability;
         [SerializeField] private WorkerSlot firstWorker, secondWorker;
-        [SerializeField] private Color emptyFrame, emptyWorker;
-        [SerializeField] private Color countryA, countryB, countryC, countryD;
+        [SerializeField] private Sprite emptySlot, countryA, countryB, countryC, countryD;
         [SerializeField] private Image firstFieldIcon, secondFieldIcon;
 
         public string ActionId => actionId;
@@ -39,6 +37,7 @@ namespace StrategyBoardGame.Presentation
 
         internal bool HasRequiredReferences => button != null && caption != null &&
             firstWorker?.IsReady == true && secondWorker?.IsReady == true &&
+            emptySlot != null && countryA != null && countryB != null && countryC != null && countryD != null &&
             cost != null && effects != null && occupant != null && availability != null &&
             firstFieldIcon != null && secondFieldIcon != null;
 
@@ -54,10 +53,9 @@ namespace StrategyBoardGame.Presentation
             bool closed = acquisition && exchangeOwner != null;
             bool unlimited = definition.Occupancy == Occupancy.Unlimited;
             string workerCountry = closed || (unlimited && !selected) ? null : occupyingCountry;
-            Color? tint = WorkerTint(workerCountry);
-            Color frame = tint.HasValue ? Color.Lerp(emptyFrame, tint.Value, 0.5f) : emptyFrame;
-            firstWorker.Show(definition.Workers >= 1, frame, tint ?? emptyWorker);
-            secondWorker.Show(definition.Workers >= 2, frame, tint ?? emptyWorker);
+            Sprite sprite = WorkerSprite(workerCountry);
+            firstWorker.Show(definition.Workers >= 1, sprite);
+            secondWorker.Show(definition.Workers >= 2, sprite);
 
             string country = closed ? exchangeOwner : workerCountry;
             string token = GameScreenText.CountryToken(occupant, country, GameScreenText.Country(country));
@@ -69,13 +67,13 @@ namespace StrategyBoardGame.Presentation
             button.interactable = legal;
         }
 
-        private Color? WorkerTint(string country) => country switch
+        private Sprite WorkerSprite(string country) => country switch
         {
             "A" => countryA,
             "B" => countryB,
             "C" => countryC,
             "D" => countryD,
-            _ => null
+            _ => emptySlot
         };
 
         private string CostIcons(Cost value) => string.Join("  ", new[]

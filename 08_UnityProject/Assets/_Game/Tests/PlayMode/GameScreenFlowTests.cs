@@ -110,17 +110,18 @@ namespace StrategyBoardGame.Tests.PlayMode
             var slots = Find<GameScreen>("MainCanvas").GetComponentsInChildren<ActionSlotView>(true);
             var free = slots.Single(slot => slot.ActionId == "A04");
             Click("Special menu");
-            var neutral = Workers(free).Single();
+            const string neutral = "worker_slot_empty";
+            Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
             PressSlot("A04", slots);
             Assert.That(free.Occupant.text, Is.EqualTo("무제한"));
             Assert.That(free.Availability.text, Is.EqualTo("미확정"));
-            Assert.That(Workers(free).Single(), Is.Not.EqualTo(neutral));
+            Assert.That(Workers(free).Single(), Is.EqualTo(CurrentWorker()));
             Click("ResetTurn");
             Assert.That(free.Availability.text, Is.Empty);
             Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
             Click("Normal menu");
 
-            var colors = new HashSet<Color>();
+            var owners = new HashSet<string>();
             foreach (string id in new[] { "C02", "A02", "A03", "P01" })
             {
                 var tile = slots.Single(slot => slot.ActionId == id);
@@ -131,8 +132,8 @@ namespace StrategyBoardGame.Tests.PlayMode
                 var preview = Workers(tile);
                 Assert.That(preview, Has.Length.EqualTo(count), id);
                 Assert.That(preview.Distinct().Count(), Is.EqualTo(1), id);
-                Assert.That(preview[0], Is.Not.EqualTo(neutral), id);
-                Assert.That(colors.Add(preview[0]), Is.True, id);
+                Assert.That(preview[0], Is.EqualTo(CurrentWorker()), id);
+                Assert.That(owners.Add(preview[0]), Is.True, id);
                 Click("ConfirmTurn");
                 Assert.That(tile.Availability.text, Is.Empty, id);
                 Assert.That(tile.Occupant.text, Is.Empty, id);
@@ -144,11 +145,22 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(Workers(unaffordable), Is.EqualTo(Enumerable.Repeat(neutral, 2)));
             Click("Special menu");
             Assert.That(Workers(free).Single(), Is.EqualTo(neutral));
-
-            static Color[] Workers(ActionSlotView tile) => tile.GetComponentsInChildren<Image>()
-                .Where(image => image.name == "WorkerImage" && image.enabled)
-                .Select(image => image.color).ToArray();
         }
+
+        private static string CurrentWorker()
+        {
+            string actor = Find<TMP_Text>("HUD").text.Split('\n')[0].Split(' ').Last().TrimEnd('국');
+            return "worker_nation_" + actor.ToLowerInvariant();
+        }
+
+        private static string[] Workers(ActionSlotView tile) => tile.GetComponentsInChildren<Image>()
+                .Where(image => image.name == "WorkerImage" && image.enabled)
+                .Select(image =>
+                {
+                    Assert.That(image.color, Is.EqualTo(Color.white));
+                    Assert.That(image.sprite, Is.Not.Null);
+                    return image.sprite.name;
+                }).ToArray();
 
         [UnityTest]
         public IEnumerator ProfilePolishFitsMaximumResourceAmountsAndLargeScores()
@@ -481,6 +493,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Assert.That(declare.IsInteractable(), Is.False);
             Assert.That(declare.GetComponentInChildren<TMP_Text>().text, Does.Contain("유지비"));
             PressSlot("S01", slots);
+            Assert.That(Workers(s01), Is.Not.Empty.And.All.EqualTo(CurrentWorker()));
             Assert.That(s01.Occupant.text, Does.Contain("예약").And.Contain("icon_nation_"));
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ConfirmTurn");
@@ -488,8 +501,11 @@ namespace StrategyBoardGame.Tests.PlayMode
             {
                 for (int seat = 0; seat < 3; seat++)
                 {
+                    var free = slots.Single(slot => slot.ActionId == "A04");
                     PressSlot("A04", slots);
+                    Assert.That(Workers(free).Single(), Is.EqualTo(CurrentWorker()));
                     Click("ConfirmTurn");
+                    Assert.That(Workers(free).Single(), Is.EqualTo("worker_slot_empty"));
                 }
                 Click("Normal menu");
                 PressSlot(stage == 0 ? "A03" : "A02", slots);
@@ -503,6 +519,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             Click("Special menu");
             Click("Acquire exchange");
             Assert.That(s01.Availability.text, Does.Contain("폐쇄"));
+            Assert.That(Workers(s01), Is.Not.Empty.And.All.EqualTo("worker_slot_empty"));
             Assert.That(exchange.text, Does.Not.Contain("없음"));
             Assert.That(acquire.IsInteractable(), Is.False);
             Click("ResetTurn");
@@ -808,8 +825,13 @@ namespace StrategyBoardGame.Tests.PlayMode
 
             var screen = Find<GameScreen>("MainCanvas");
             var slots = screen.GetComponentsInChildren<ActionSlotView>(true);
+            var treasury = slots.Single(slot => slot.ActionId == "A02");
+            string owner = CurrentWorker();
+            PressSlot("A02", slots);
+            Click("ConfirmTurn");
+            Assert.That(Workers(treasury).Single(), Is.EqualTo(owner));
             Click("Special menu");
-            for (int i = 0; i < 20; i++)
+            for (int i = 1; i < 20; i++)
             {
                 PressSlot("A04", slots);
                 Click("ConfirmTurn");
@@ -887,6 +909,7 @@ namespace StrategyBoardGame.Tests.PlayMode
             }
             Assert.That(hud.text, Does.Contain("라운드 2").And.Contain("발전"));
             Assert.That(mainInput.blocksRaycasts, Is.True);
+            Assert.That(Workers(treasury).Single(), Is.EqualTo("worker_slot_empty"));
             PressSlot("P01", slots);
             Click("ConfirmTurn");
         }

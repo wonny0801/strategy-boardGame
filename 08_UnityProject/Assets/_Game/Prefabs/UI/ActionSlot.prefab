@@ -290,12 +290,11 @@ MonoBehaviour:
   secondWorker:
     frame: {fileID: 780000000010000012}
     worker: {fileID: 780000000010000016}
-  emptyFrame: {r: 0.24, g: 0.32, b: 0.43, a: 1}
-  emptyWorker: {r: 0.48, g: 0.58, b: 0.73, a: 0.62}
-  countryA: {r: 0.31, g: 0.69, b: 1, a: 1}
-  countryB: {r: 1, g: 0.4, b: 0.5, a: 1}
-  countryC: {r: 0.34, g: 0.96, b: 0.54, a: 1}
-  countryD: {r: 1, g: 0.9, b: 0.38, a: 1}
+  emptySlot: {fileID: 21300000, guid: dd25780d49a2e7c4db12537957ad3db2, type: 3}
+  countryA: {fileID: 21300000, guid: ffd3dbb328aa38048a607a7040aba5a5, type: 3}
+  countryB: {fileID: 21300000, guid: 23f67e07d636ead48b952b41c5208603, type: 3}
+  countryC: {fileID: 21300000, guid: 177c5ec475272f745914e37f6c1983f5, type: 3}
+  countryD: {fileID: 21300000, guid: 750ea4a8768484b4fa30226cb9e07ef4, type: 3}
   cost: {fileID: 610000000000000023}
   effects: {fileID: 610000000000000033}
   occupant: {fileID: 610000000000000043}
@@ -1224,14 +1223,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.48, g: 0.58, b: 0.73, a: 0.62}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 96fd48a8b30a261488f7ea48c2043c13, type: 3}
+  m_Sprite: {fileID: 21300000, guid: dd25780d49a2e7c4db12537957ad3db2, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1375,14 +1374,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.48, g: 0.58, b: 0.73, a: 0.62}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 96fd48a8b30a261488f7ea48c2043c13, type: 3}
+  m_Sprite: {fileID: 21300000, guid: dd25780d49a2e7c4db12537957ad3db2, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

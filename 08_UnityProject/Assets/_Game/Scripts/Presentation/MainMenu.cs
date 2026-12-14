@@ -1,4 +1,3 @@
-using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -8,14 +7,6 @@ namespace StrategyBoardGame.Presentation
 {
     public sealed class MainMenu : MonoBehaviour
     {
-        [Serializable]
-        private sealed class Page
-        {
-            public string title;
-            [TextArea(3, 8)] public string description;
-            public Sprite illustration;
-        }
-
         [Header("Menu")]
         [SerializeField] private GameObject home;
         [SerializeField] private Button play;
@@ -26,14 +17,11 @@ namespace StrategyBoardGame.Presentation
 
         [Header("Rulebook")]
         [SerializeField] private GameObject book;
-        [SerializeField] private TMP_Text heading;
-        [SerializeField] private TMP_Text body;
         [SerializeField] private TMP_Text counter;
-        [SerializeField] private Image picture;
         [SerializeField] private Button previous;
         [SerializeField] private Button next;
         [SerializeField] private Button close;
-        [SerializeField] private Page[] pages;
+        [SerializeField] private GameObject[] pages;
 
         private int index;
 
@@ -70,12 +58,10 @@ namespace StrategyBoardGame.Presentation
         private void DisplayPage(int number)
         {
             index = Mathf.Clamp(number, 0, pages.Length - 1);
-            var page = pages[index];
-            heading.text = page.title;
-            body.text = page.description;
-            counter.text = $"{index + 1}  /  {pages.Length}";
-            picture.sprite = page.illustration;
-            picture.gameObject.SetActive(page.illustration != null);
+            for (int i = 0; i < pages.Length; i++)
+                pages[i].SetActive(i == index);
+
+            counter.text = $"{index + 1} / {pages.Length}";
             previous.interactable = index > 0;
             next.interactable = index < pages.Length - 1;
         }

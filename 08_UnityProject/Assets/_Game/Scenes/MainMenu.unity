@@ -472,7 +472,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC804\uB7B5 \uBCF4\uB4DC\uAC8C\uC784"
+  m_text: ORDERFALL
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 073937351f217b34b83ab08a6507665a, type: 2}
   m_sharedMaterial: {fileID: -5032257060218326342, guid: 073937351f217b34b83ab08a6507665a, type: 2}

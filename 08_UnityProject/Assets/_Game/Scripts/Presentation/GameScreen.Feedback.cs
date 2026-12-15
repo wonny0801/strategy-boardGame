@@ -102,6 +102,8 @@ namespace StrategyBoardGame.Presentation
             try
             {
                 StopFeedback();
+                foreach (var profile in profiles)
+                    profile.transform.parent.GetComponent<UnityEngine.UI.Outline>().enabled = false;
                 playback = actions;
                 previewing = preview;
                 checkPreview = preview;
@@ -395,7 +397,7 @@ namespace StrategyBoardGame.Presentation
             if (!IsPlayingFeedback) return;
             try
             {
-                elapsed += Time.unscaledDeltaTime * (previewing ? previewSpeed : 1f);
+                elapsed += Time.unscaledDeltaTime * menu.Rate * (previewing ? previewSpeed : 1f);
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.05f, timeline.Current));
                 AnimateRound(t, timeline.Current);
                 if (militaryResult.gameObject.activeSelf && port.Public.Result != null)

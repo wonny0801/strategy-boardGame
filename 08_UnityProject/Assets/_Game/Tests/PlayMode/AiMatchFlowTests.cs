@@ -26,6 +26,75 @@ namespace StrategyBoardGame.Tests.PlayMode
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [UnityTest]
+        public IEnumerator R4SettingsAndExitFlow()
+        {
+            const string key = "Feedback.Speed";
+            int previous = PlayerPrefs.GetInt(key, -1);
+            try
+            {
+                yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(0);
+                yield return null;
+                var menu = Object.FindAnyObjectByType<SessionMenu>();
+                menu.Escape();
+                Click("Cancel exit");
+                Click("Open settings");
+                foreach (int rate in new[] { 2, 1, 3 })
+                {
+                    if (menu.Rate != rate) Click("Speed " + rate);
+                    Assert.That(menu.Rate, Is.EqualTo(rate));
+                }
+                menu.Escape();
+                Click("play");
+                yield return null;
+                yield return null;
+                menu = Object.FindAnyObjectByType<SessionMenu>();
+                Assert.That(menu.Rate, Is.EqualTo(3));
+                menu.Escape();
+                Click("Home button");
+                Click("Accept exit");
+                yield return null;
+                yield return null;
+                Assert.That(Object.FindAnyObjectByType<MainMenu>(), Is.Not.Null);
+            }
+            finally
+            {
+                if (previous < 0) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetInt(key, previous);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator R4PauseRetainsSelectionsAndHoldsAi()
+        {
+            yield return LoadGame();
+            var session = GetField<GameSession>(Object.FindObjectsByType<GameScreenBootstrap>().Single(), "session");
+            var menu = Object.FindAnyObjectByType<SessionMenu>();
+            var human = session.BindSeat(0);
+            Click("Order " + human.Active.OrderChoices.First());
+            var token = human.Active.Token;
+            Click("Pause button");
+            Click("Home button");
+            menu.Escape();
+            Click("Options");
+            menu.Escape();
+            Click("Resume");
+            Assert.That(human.Active.Token, Is.EqualTo(token));
+            Click("Confirm order");
+            var before = session.Public;
+            menu.Escape();
+            Click("Quit");
+            yield return null;
+            yield return null;
+            Assert.That(session.Public, Is.SameAs(before));
+            menu.Escape();
+            Assert.That(menu.IsOpen, Is.True);
+            menu.Escape();
+            yield return null;
+            Assert.That(session.Public.Version, Is.GreaterThan(before.Version));
+        }
+
+        [UnityTest]
         public IEnumerator RulebookPreservesOrderSelectionAndHoldsAiTurnsUntilClosed()
         {
             yield return LoadGame();

@@ -193,9 +193,28 @@ namespace StrategyBoardGame.Tests.PlayMode
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 yield return null;
             }
+            void CheckBorder(string actor)
+            {
+                var colors = GetField<Color[]>(screen, "seatColors");
+                for (int i = 0; i < session.Public.Seats.Count; i++)
+                {
+                    string id = session.Public.Seats[i].Id;
+                    var edges = GetField<Image[]>(Named<TurnBorder>("Profile " + id), "edges");
+                    Assert.That(edges.Length, Is.EqualTo(4));
+                    foreach (var edge in edges)
+                    {
+                        Assert.That(edge.enabled, Is.EqualTo(id == actor), id);
+                        Assert.That(edge.raycastTarget, Is.False);
+                        if (edge.enabled) Assert.That(edge.color, Is.EqualTo(colors[i]));
+                    }
+                }
+            }
+            string actingCountry = session.Public.Actor;
+            CheckBorder(actingCountry);
             Click("Order " + session.BindSeat(0).Active.OrderChoices.First());
             Click("Confirm order");
             Assert.That(screen.IsPlayingFeedback, Is.True);
+            CheckBorder(actingCountry);
             Named<Button>("Confirm order").onClick.Invoke();
             Assert.That(session.Public.Version, Is.EqualTo(2));
             Click("Open ranking information");

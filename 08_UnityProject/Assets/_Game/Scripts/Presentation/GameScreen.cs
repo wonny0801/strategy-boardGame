@@ -73,10 +73,19 @@ namespace StrategyBoardGame.Presentation
         [SerializeField, Range(.2f, 5)] private float pointsVictorySeconds = 2.3f, militaryVictorySeconds = 2.6f;
         private Vector3 artworkScale;
 
+        private TurnBorder[] turnBorders;
+
+        private void HighlightTurn(int seat)
+        {
+            for (int i = 0; i < turnBorders.Length; i++)
+                turnBorders[i].Show(i == seat, seatColors[i]);
+        }
+
         public void Initialize(RuleSet definition, IReadOnlyDictionary<string, string> names)
         {
             rules = definition ?? throw new ArgumentNullException(nameof(definition));
             displayNames = names ?? throw new ArgumentNullException(nameof(names));
+            turnBorders = profiles.Select(label => label.transform.parent.GetComponent<TurnBorder>()).ToArray();
             confirmBase = confirm.image.color;
             labelBase = confirmLabel.color;
             artworkScale = victoryArtwork.transform.localScale;
@@ -460,6 +469,7 @@ namespace StrategyBoardGame.Presentation
             RenderSpecialActions(state);
             RenderBoardNotice(published);
             progressTracks.Render(state);
+            HighlightTurn(result == null ? Seat(state.Actor) : -1);
             for (int i = 0; i < profiles.Length; i++)
             {
                 var player = state.Seats[i];
@@ -467,7 +477,6 @@ namespace StrategyBoardGame.Presentation
                 string Icon(string name, string fallback = "") => GameScreenText.Icon(label, "icon_" + name, fallback);
                 string Resource(string name, string fallback, int value) => $"<nobr>{Icon(name, fallback)}{value}</nobr>";
                 string turn = result != null || state.Actor != player.Id ? "" : active != null ? "내 차례" : player.Id + "국 차례";
-                label.transform.parent.GetComponent<UnityEngine.UI.Outline>().enabled = turn.Length > 0;
                 string warning = GameScreenText.SupportWarning(player, rules);
                 string output = warning.Length == 0 ? $"+{player.GoldProduction}" : $"<color=#FFAA87>0/{player.GoldProduction}</color>";
                 label.text = $"<b>{GameScreenText.Country(player.Id)}  {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점</b>" +

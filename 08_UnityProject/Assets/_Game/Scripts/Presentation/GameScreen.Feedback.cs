@@ -102,8 +102,6 @@ namespace StrategyBoardGame.Presentation
             try
             {
                 StopFeedback();
-                foreach (var profile in profiles)
-                    profile.transform.parent.GetComponent<UnityEngine.UI.Outline>().enabled = false;
                 playback = actions;
                 previewing = preview;
                 checkPreview = preview;
@@ -247,6 +245,8 @@ namespace StrategyBoardGame.Presentation
             for (actionIndex = 0; actionIndex < playback.Count; actionIndex++)
             {
                 var action = playback[actionIndex];
+                // The published state may already point to the next seat during playback.
+                HighlightTurn(Seat(action.Actor));
                 bool confirmStep = action.Move == Move.Confirm && !action.MandatoryResearch;
                 var report = action.RoundReport;
                 int firstChange = 0;
@@ -378,6 +378,7 @@ namespace StrategyBoardGame.Presentation
                 if (tileGlow) Destroy(tileGlow.gameObject);
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
+                HighlightTurn(-1);
                 status.text = VictoryTitle(state.Result.Kind);
                 RenderResult(state, true);
                 SetRevealAlpha(0);

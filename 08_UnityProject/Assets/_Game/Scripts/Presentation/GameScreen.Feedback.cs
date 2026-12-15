@@ -33,7 +33,7 @@ namespace StrategyBoardGame.Presentation
         private ConfirmedAction[] confirmedEffects;
         private int actionIndex, changeIndex;
         private float elapsed;
-        private Image actorGlow, tileGlow;
+        private Image tileGlow;
         private TextMeshProUGUI badge;
         private RectTransform origin, destination, changeProfile;
         private Vector3 statOffset;
@@ -102,8 +102,6 @@ namespace StrategyBoardGame.Presentation
             try
             {
                 StopFeedback();
-                foreach (var profile in profiles)
-                    profile.transform.parent.GetComponent<UnityEngine.UI.Outline>().enabled = false;
                 playback = actions;
                 previewing = preview;
                 checkPreview = preview;
@@ -233,11 +231,8 @@ namespace StrategyBoardGame.Presentation
 
         private void Focus(string country, RectTransform target = null)
         {
-            if (actorGlow) Destroy(actorGlow.gameObject);
             if (tileGlow) Destroy(tileGlow.gameObject);
-            int seat = Seat(country);
-            actorGlow = Glow(profiles[seat].rectTransform, seatColors[seat]);
-            tileGlow = target ? Glow(target, seatColors[seat]) : null;
+            tileGlow = target ? Glow(target, seatColors[Seat(country)]) : null;
         }
 
         private IEnumerator<float> Timeline()
@@ -247,13 +242,14 @@ namespace StrategyBoardGame.Presentation
             for (actionIndex = 0; actionIndex < playback.Count; actionIndex++)
             {
                 var action = playback[actionIndex];
+                // The published state may already point to the next seat during playback.
+                HighlightTurn(Seat(action.Actor));
                 bool confirmStep = action.Move == Move.Confirm && !action.MandatoryResearch;
                 var report = action.RoundReport;
                 int firstChange = 0;
                 if (report != null)
                 {
                     placing = null;
-                    if (actorGlow) Destroy(actorGlow.gameObject);
                     if (tileGlow) Destroy(tileGlow.gameObject);
                     if (report.ProductionEnd is int produced)
                     {
@@ -374,10 +370,10 @@ namespace StrategyBoardGame.Presentation
             if (!previewing && state.Result != null)
             {
                 placing = null;
-                if (actorGlow) Destroy(actorGlow.gameObject);
                 if (tileGlow) Destroy(tileGlow.gameObject);
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
+                HighlightTurn(-1);
                 status.text = VictoryTitle(state.Result.Kind);
                 RenderResult(state, true);
                 SetRevealAlpha(0);
@@ -459,10 +455,9 @@ namespace StrategyBoardGame.Presentation
             playback = null; // Release the gate before touching transient Unity objects.
             ClearRoundVisuals();
             RequestRefresh();
-            if (actorGlow) Destroy(actorGlow.gameObject);
             if (tileGlow) Destroy(tileGlow.gameObject);
             if (badge) Destroy(badge.gameObject);
-            actorGlow = tileGlow = null;
+            tileGlow = null;
             badge = null;
             placing = null;
         }

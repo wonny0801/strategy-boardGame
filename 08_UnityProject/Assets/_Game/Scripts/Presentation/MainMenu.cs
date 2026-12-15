@@ -16,8 +16,21 @@ namespace StrategyBoardGame.Presentation
 
         [SerializeField] private RulebookView rulebook;
 
+        [SerializeField] private SessionMenu menu;
+        [SerializeField] private Button settings, exit;
+        [SerializeField] private TMPro.TMP_Text title;
+
+        public void Escape()
+        {
+            if (home.activeSelf) menu.Quit();
+            else Show(home);
+        }
+
         private void Awake()
         {
+            title.text = UnityEngine.Application.productName;
+            settings.onClick.AddListener(menu.Settings);
+            exit.onClick.AddListener(menu.Quit);
             play.onClick.AddListener(StartMatch);
             rulebook.Initialize(() => Show(home));
             rules.onClick.AddListener(() => Show(rulebook.gameObject));

@@ -21,6 +21,82 @@ namespace StrategyBoardGame.Tests.PlayMode
     public sealed class GameScreenFlowTests
     {
         [UnityTest]
+        public IEnumerator R4MenuHitTargetsAndResultLayout()
+        {
+            yield return SceneManager.LoadSceneAsync(0);
+            yield return null;
+            void CheckHit(string name)
+            {
+                Canvas.ForceUpdateCanvases();
+                var target = Find<Button>(name);
+                var rect = (RectTransform)target.transform;
+                var pointer = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+                };
+                var hits = new List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                Assert.That(hits, Is.Not.Empty, name + " " + pointer.position + " depth " + target.image.depth);
+                Assert.That(hits.First().gameObject, Is.EqualTo(target.gameObject), name);
+            }
+
+            CheckHit("exit");
+            CheckHit("Open settings");
+            Click("exit");
+            yield return null;
+            CheckHit("Cancel exit");
+            CheckHit("Accept exit");
+            Click("Cancel exit");
+            yield return LoadManualGame();
+            CheckHit("Pause button");
+            Click("Pause button");
+            yield return null;
+            CheckHit("Resume");
+            CheckHit("Options");
+            Click("Options");
+            yield return null;
+            CheckHit("Close settings");
+            var result = Find<RectTransform>("Military Result");
+            var information = Find<RectTransform>("InformationMenu");
+            foreach (var resolution in new[] { new Vector2(1280, 720), new Vector2(1920, 1080) })
+            {
+                var canvas = new Rect(Vector2.zero, resolution / (resolution.x / 1920));
+                var bounds = ResolveBounds(result, Find<RectTransform>("MainCanvas"), canvas);
+                AssertGroupFits(new[] { "New game", "Result home", "Victory artwork", "Final score legend", "Final rank 4" }
+                    .Select(Find<RectTransform>), result, bounds, resolution);
+                var info = ResolveBounds(information, Find<RectTransform>("PopupCanvas"), canvas);
+                AssertGroupFits(information.Cast<RectTransform>(), information, info, resolution);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator R4HoverShowsInlineIconWithoutBlockingInput()
+        {
+            yield return LoadManualGame();
+            for (int i = 1; i <= 4; i++)
+            {
+                Click("Order " + i);
+                Click("Confirm order");
+            }
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var menu = Object.FindAnyObjectByType<SessionMenu>();
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(SessionMenu).GetField("hoverDelay", flags).SetValue(menu, 0f);
+            var inspect = typeof(SessionMenu).GetMethod("Inspect", flags);
+            var profile = Find<RectTransform>("Profile A").GetComponentInChildren<TMP_Text>();
+            var gold = profile.textInfo.characterInfo.First(c => c.textElement is TMP_SpriteCharacter s && s.name == "icon_resource_gold");
+            var point = RectTransformUtility.WorldToScreenPoint(null, profile.transform.TransformPoint((gold.bottomLeft + gold.topRight) / 2));
+            inspect.Invoke(menu, new object[] { point });
+            var tip = Find<RectTransform>("Tooltip");
+            Assert.That(tip.gameObject.activeInHierarchy, Is.True);
+            Assert.That(tip.GetComponentInChildren<TMP_Text>().text, Does.StartWith("골드"));
+            Assert.That(tip.GetComponentsInChildren<Graphic>().Any(g => g.raycastTarget), Is.False);
+            inspect.Invoke(menu, new object[] { new Vector2(-100, -100) });
+            Assert.That(tip.gameObject.activeInHierarchy, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator SavedSceneRendersHangulWithPretendardFallback()
         {
             yield return LoadManualGame();

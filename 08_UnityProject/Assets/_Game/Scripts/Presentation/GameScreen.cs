@@ -53,7 +53,20 @@ namespace StrategyBoardGame.Presentation
         private string aiFailure;
         private string localCountry;
         [Header("Final result")]
-        [SerializeField] private Button newGame;
+        [SerializeField] private Button newGame, resultHome, menuButton;
+        [SerializeField] private SessionMenu menu;
+        internal bool HasOverlay => overlay.activeSelf;
+        public bool Paused => menu && menu.IsOpen;
+        public bool Finishing => port?.Public.Result != null && IsPlayingFeedback;
+        public bool Finished => port?.Public.Result != null && !IsPlayingFeedback;
+
+        public bool CloseTopPanel()
+        {
+            if (information.IsOpen) CloseInformation();
+            else if (purchasePopup.activeSelf) ShowPurchase(false);
+            else return false;
+            return true;
+        }
         [SerializeField] private Image[] rankPortraits;
         [SerializeField] private TMP_Text[] rankRows;
         [SerializeField, Range(.2f, 4)] private float finalSettlementSeconds = 1f, finalResearchSeconds = .9f;
@@ -67,9 +80,14 @@ namespace StrategyBoardGame.Presentation
             confirmBase = confirm.image.color;
             labelBase = confirmLabel.color;
             artworkScale = victoryArtwork.transform.localScale;
+            menuButton.onClick.AddListener(menu.Pause);
+            resultHome.onClick.AddListener(() =>
+            {
+                if (Finished && !Paused && !information.IsOpen) menu.ReturnHome();
+            });
             newGame.onClick.AddListener(() =>
             {
-                if (port?.Public.Result == null || IsPlayingFeedback || information.IsOpen || !newGame.interactable) return;
+                if (Paused || port?.Public.Result == null || IsPlayingFeedback || information.IsOpen || !newGame.interactable) return;
                 newGame.interactable = false;
                 UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(gameObject.scene.path);
             });
@@ -227,6 +245,7 @@ namespace StrategyBoardGame.Presentation
         // Session events are published while its command guard is still held.
         private void LateUpdate()
         {
+            if (Paused) return;
             TickFeedback();
             if (!IsPlayingFeedback && refreshPending && !submitting) Refresh();
             UpdateConfirmation();
@@ -342,7 +361,7 @@ namespace StrategyBoardGame.Presentation
         private void Submit(Move move, int amount = 0, string target = null)
         {
             if (IsPlayingFeedback && !(CanEditPreview && move is Move.Reset or Move.Confirm)) return;
-            if (!isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
+            if (Paused || !isActiveAndEnabled || information.IsOpen || active == null || submitting || port.Public.Actor != active.Preview.Actor) return;
             if (move == Move.Confirm && IsVoting && (!TryVoteAmount(out int votes) || votes != active.PendingVoteAmount)) return;
             if (move == Move.ActivateSpecial && (overlay.activeSelf || !specialBoard.activeInHierarchy)) return;
             if (move == Move.Place)
@@ -447,7 +466,8 @@ namespace StrategyBoardGame.Presentation
                 var label = profiles[i];
                 string Icon(string name, string fallback = "") => GameScreenText.Icon(label, "icon_" + name, fallback);
                 string Resource(string name, string fallback, int value) => $"<nobr>{Icon(name, fallback)}{value}</nobr>";
-                string turn = state.Actor != player.Id ? "" : active != null ? "내 차례" : "행동국";
+                string turn = result != null || state.Actor != player.Id ? "" : active != null ? "내 차례" : player.Id + "국 차례";
+                label.transform.parent.GetComponent<UnityEngine.UI.Outline>().enabled = turn.Length > 0;
                 string warning = GameScreenText.SupportWarning(player, rules);
                 string output = warning.Length == 0 ? $"+{player.GoldProduction}" : $"<color=#FFAA87>0/{player.GoldProduction}</color>";
                 label.text = $"<b>{GameScreenText.Country(player.Id)}  {Icon("stat_victory_points", "승점")} {player.VictoryPoints}점</b>" +
@@ -719,6 +739,7 @@ namespace StrategyBoardGame.Presentation
             victoryArtwork.sprite = military ? militaryVictoryArtwork : pointsVictoryArtwork;
             victoryArtwork.enabled = true;
             newGame.gameObject.SetActive(!reveal);
+            resultHome.gameObject.SetActive(!reveal);
             string value = military ? $"군사력 {winner.Military}" : $"{winner.VictoryPoints}점";
             string accent = military ? "FFAE88" : "FFD990";
             string personal = localCountry == null ? "" : localCountry == winner.Id ? "  ·  나의 승리" :

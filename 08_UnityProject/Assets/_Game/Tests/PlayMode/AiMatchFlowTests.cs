@@ -199,7 +199,9 @@ namespace StrategyBoardGame.Tests.PlayMode
                 for (int i = 0; i < session.Public.Seats.Count; i++)
                 {
                     string id = session.Public.Seats[i].Id;
-                    var edges = GetField<Image[]>(Named<TurnBorder>("Profile " + id), "edges");
+                    var profile = Named<TurnBorder>("Profile " + id);
+                    Assert.That(profile.GetComponentsInChildren<Image>().Any(image => image.name == "Action highlight"), Is.False, id);
+                    var edges = GetField<Image[]>(profile, "edges");
                     Assert.That(edges.Length, Is.EqualTo(4));
                     foreach (var edge in edges)
                     {

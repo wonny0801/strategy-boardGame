@@ -33,7 +33,7 @@ namespace StrategyBoardGame.Presentation
         private ConfirmedAction[] confirmedEffects;
         private int actionIndex, changeIndex;
         private float elapsed;
-        private Image actorGlow, tileGlow;
+        private Image tileGlow;
         private TextMeshProUGUI badge;
         private RectTransform origin, destination, changeProfile;
         private Vector3 statOffset;
@@ -231,11 +231,8 @@ namespace StrategyBoardGame.Presentation
 
         private void Focus(string country, RectTransform target = null)
         {
-            if (actorGlow) Destroy(actorGlow.gameObject);
             if (tileGlow) Destroy(tileGlow.gameObject);
-            int seat = Seat(country);
-            actorGlow = Glow(profiles[seat].rectTransform, seatColors[seat]);
-            tileGlow = target ? Glow(target, seatColors[seat]) : null;
+            tileGlow = target ? Glow(target, seatColors[Seat(country)]) : null;
         }
 
         private IEnumerator<float> Timeline()
@@ -253,7 +250,6 @@ namespace StrategyBoardGame.Presentation
                 if (report != null)
                 {
                     placing = null;
-                    if (actorGlow) Destroy(actorGlow.gameObject);
                     if (tileGlow) Destroy(tileGlow.gameObject);
                     if (report.ProductionEnd is int produced)
                     {
@@ -374,7 +370,6 @@ namespace StrategyBoardGame.Presentation
             if (!previewing && state.Result != null)
             {
                 placing = null;
-                if (actorGlow) Destroy(actorGlow.gameObject);
                 if (tileGlow) Destroy(tileGlow.gameObject);
                 normalBoard.SetActive(false);
                 specialBoard.SetActive(false);
@@ -460,10 +455,9 @@ namespace StrategyBoardGame.Presentation
             playback = null; // Release the gate before touching transient Unity objects.
             ClearRoundVisuals();
             RequestRefresh();
-            if (actorGlow) Destroy(actorGlow.gameObject);
             if (tileGlow) Destroy(tileGlow.gameObject);
             if (badge) Destroy(badge.gameObject);
-            actorGlow = tileGlow = null;
+            tileGlow = null;
             badge = null;
             placing = null;
         }
